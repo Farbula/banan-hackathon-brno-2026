@@ -89,7 +89,7 @@
         sc.outlookIncomeAdjPct ? `příjmy 2028+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
         sc.baseMode === "zpp" ? "základ: čistý plán ZPP" : "",
       ].filter(Boolean);
-      a.innerHTML = `<div class="interp">🧭 ${esc(sc.interpretation)}</div>
+      a.innerHTML = `<div class="interp">${esc(sc.interpretation)}</div>
         <div class="params"><b>${esc(D.insNames[sc.ins])}</b> · ${params.length ? params.join(" · ") : "beze změn proti vyhlášce"}</div>
         ${resultTiles(sum)}
         <div class="expl"><span class="spin"></span> Píšu vysvětlení…</div>
@@ -99,7 +99,7 @@
       results.nepodporovano = sc.unsupported || "";
       const ex = await api("/api/explain", { question: q, scenario: sc, results });
       a.querySelector(".expl").innerHTML = `<p>${esc(ex.answer)}</p><ul>${ex.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` +
-        (sc.unsupported ? `<p class="warn">⚠️ Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
+        (sc.unsupported ? `<p class="warn">Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
     } catch (e) {
       a.innerHTML = `<span class="neg">Chyba: ${esc(e.message)}</span>`;
     } finally {
@@ -141,7 +141,7 @@
         const bad = c.rows.filter((r) => !r.match);
         html += `<h3>Kontrola proti ručně ověřeným hodnotám</h3>` + (bad.length
           ? `<table><tr><th>Segment</th><th>Sloupec</th><th>Ověřeno</th><th>AI</th></tr>${bad.map((r) => `<tr><td>${esc(segName(r.key))}</td><td>${r.col === "base" ? "výchozí rok" : "rok vyhlášky"}</td><td>${nf(0).format(r.truth)}</td><td class="neg">${r.ai == null ? "chybí" : nf(0).format(r.ai)}</td></tr>`).join("")}</table>`
-          : `<p class="pos">✅ Všechna čísla sedí na tis. Kč.</p>`);
+          : `<p class="pos">✓ Všechna čísla sedí na tis. Kč.</p>`);
       } else {
         html += `<p class="hint">Pro tento rok nemáme ručně ověřené hodnoty, výsledek zkontrolujte proti dokumentu.</p>`;
       }
@@ -155,7 +155,7 @@
       if (btn) btn.onclick = () => {
         // nahradí indexy ÚV 2027 hodnotami z PDF (u segmentů, které AI našla)
         Object.entries(c.segments).forEach(([k, v]) => { if (D.mz["2027"].seg[k]) { D.mz["2027"].seg[k][0] = v[0]; D.mz["2027"].seg[k][1] = v[1]; } });
-        btn.textContent = "✅ Simulátor teď počítá s parametry z PDF";
+        btn.textContent = "✓ Simulátor teď počítá s parametry z PDF";
         btn.disabled = true;
         A.render();
       };
