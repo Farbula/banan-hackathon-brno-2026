@@ -6,7 +6,11 @@
   const charts = {};
 
   // ------------------------------------------------------------ formátování
-  const nf = (d) => new Intl.NumberFormat("cs-CZ", { minimumFractionDigits: d, maximumFractionDigits: d });
+  // typografické minus (−) místo spojovníku
+  const nf = (d) => {
+    const f = new Intl.NumberFormat("cs-CZ", { minimumFractionDigits: d, maximumFractionDigits: d });
+    return { format: (v) => f.format(v).replace(/^-/, "−") };
+  };
   const bn = (v, d = 1) => nf(d).format(v / 1e6) + " mld. Kč"; // vstup v tis. Kč
   const mil = (v) => nf(0).format(v / 1e3); // tis. Kč -> mil. Kč
   const pct = (v, d = 1) => (v > 0 ? "+" : "") + nf(d).format(v) + " %";
@@ -18,9 +22,67 @@
   function chart(id, cfg) {
     if (charts[id]) charts[id].destroy();
     if (!window.Chart) { document.getElementById(id).parentElement.innerHTML = '<p class="hint">Graf se nenačetl (chybí připojení ke CDN Chart.js).</p>'; return; }
+    // bez svislé mřížky na ose kategorií
+    if (cfg.type !== "doughnut") {
+      cfg.options = cfg.options || {};
+      cfg.options.scales = cfg.options.scales || {};
+      const cat = cfg.options.indexAxis === "y" ? "y" : "x";
+      cfg.options.scales[cat] = Object.assign({ grid: { display: false } }, cfg.options.scales[cat]);
+    }
     charts[id] = new Chart(document.getElementById(id), cfg);
   }
-  const COLORS = ["#1f5c99", "#2e9e6a", "#d08b2c", "#8e5cc4", "#c0392b", "#4aa3c7", "#7a8a99", "#b55d8f", "#5f7f3b"];
+  // barvy grafů (stejné jako v style.css)
+  const C = {
+    accent: "#3355ff", violet: "#7a5cff", green: "#12b886", amber: "#ff9f0a", red: "#e5383b",
+    ink: "#1d1d1f", gray: "#c7c7cc", grayDark: "#8e8e93",
+  };
+  const COLORS = ["#3355ff", "#12b886", "#ff9f0a", "#7a5cff", "#ff5c7a", "#22b8cf", "#8e8e93", "#e64980", "#82c91e"];
+  const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
+
+  // jednotný vzhled všech grafů
+  if (window.Chart) {
+    const d = Chart.defaults;
+    d.font.family = getComputedStyle(document.body).fontFamily;
+    d.font.size = 12;
+    d.color = "#6e6e73";
+    d.borderColor = "rgba(0,0,0,0.06)";
+    d.animation.duration = 500;
+    d.plugins.legend.position = "bottom";
+    d.plugins.legend.labels.usePointStyle = true;
+    d.plugins.legend.labels.pointStyle = "circle";
+    d.plugins.legend.labels.boxWidth = 8;
+    d.plugins.legend.labels.boxHeight = 8;
+    d.plugins.legend.labels.padding = 18;
+    Object.assign(d.plugins.tooltip, {
+      backgroundColor: "rgba(29,29,31,0.94)", padding: 12, cornerRadius: 12, boxPadding: 6,
+      usePointStyle: true, titleColor: "#fff", bodyColor: "rgba(255,255,255,0.85)",
+    });
+    d.plugins.tooltip.titleFont = { weight: "600" };
+    d.elements.bar.borderRadius = 8;
+    d.elements.bar.borderSkipped = false;
+    d.elements.line.borderWidth = 2.5;
+    d.elements.line.tension = 0;
+    d.elements.point.radius = 4;
+    d.elements.point.hoverRadius = 6;
+    d.elements.point.borderWidth = 2;
+    d.elements.point.backgroundColor = "#fff";
+    d.elements.arc.borderWidth = 0;
+    try {
+      d.scale.border.display = false;
+      d.scales.category.grid.display = false;
+    } catch (e) { /* starší Chart.js */ }
+  }
+
+  // vyplní dráhu posuvníku od nuly k hodnotě
+  function paintRanges() {
+    document.querySelectorAll("input[type=range]").forEach((r) => {
+      const min = +r.min, max = +r.max, v = +r.value;
+      const p0 = ((Math.min(Math.max(0, min), max) - min) / (max - min)) * 100;
+      const pv = ((v - min) / (max - min)) * 100;
+      const a = Math.min(p0, pv), b = Math.max(p0, pv);
+      r.style.setProperty("--range-bg", `linear-gradient(to right, #e8e8ed ${a}%, #3355ff ${a}%, #3355ff ${b}%, #e8e8ed ${b}%)`);
+    });
+  }
 
   // ------------------------------------------------------------ ovládání
   const sel = document.getElementById("ins");
@@ -65,22 +127,32 @@
     document.querySelectorAll("#scenare input[type=range]").forEach((r) => (r.value = 0));
     document.querySelectorAll("#scenare input[type=checkbox]").forEach((c) => (c.checked = c.id === "outCostUseMz"));
     document.getElementById("baseMode").value = "os";
-    document.querySelectorAll("#scenare .val").forEach((v) => (v.textContent = v.id === "outVal" ? "jako ÚV 2027" : "0"));
+    document.querySelectorAll("#scenare .val").forEach((v) => (v.textContent = v.id === "outVal" ? "jako ÚV 2027" : v.id === "incVal" ? "0 %" : "0 p. b."));
     render();
   };
 
   // ------------------------------------------------------------ přehled
-  function kpi(label, value, delta, deltaCls) {
-    return `<div class="kpi"><div class="l">${label}</div><div class="v ${deltaCls === "v" ? "" : ""}">${value}</div><div class="d ${deltaCls || ""}">${delta || ""}</div></div>`;
+  function kpi(label, value, delta, deltaCls, variant) {
+    return `<div class="kpi ${variant || ""}"><div class="l">${label}</div><div class="v">${value}</div><div class="d ${deltaCls || ""}">${delta || ""}</div></div>`;
   }
+  // "−0,67 mld. Kč" -> číslo velkým písmem, jednotka menším
+  const bigNum = (v, d) => `${nf(d).format(v / 1e6)}<span class="unit">mld. Kč</span>`;
   function renderOverview() {
     const s = M.series(state.ins, state.opt);
     const y26 = s[2], y27 = s[3];
     const f = M.forecast(state.ins, state.opt);
+    const share = (y27.saldo / y27.income) * 100;
+    document.getElementById("hero").innerHTML = `
+      <div>
+        <div class="eyebrow">Saldo 2027 · ${insName(state.ins)}</div>
+        <div class="big ${cls(y27.saldo)}">${bigNum(y27.saldo, 2)}</div>
+        <div class="cap"><span class="pill">${nf(1).format(share)} % příjmů</span>prognóza podle ÚV 2027</div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="l">Náklady na zdr. služby 2027</div><div class="v">${bn(y27.health)}</div><div class="d">${pct(growth(y27.health, y26.health))} proti plánu 2026</div></div>
+        <div class="hero-stat"><div class="l">Příjmy 2027</div><div class="v">${bn(y27.income)}</div><div class="d">${pct(growth(y27.income, y26.income))} proti plánu 2026</div></div>
+      </div>`;
     document.getElementById("kpis").innerHTML = [
-      kpi("Náklady na zdravotní služby 2027", bn(y27.health), pct(growth(y27.health, y26.health)) + " proti plánu 2026"),
-      kpi("Příjmy 2027", bn(y27.income), pct(growth(y27.income, y26.income)) + " proti plánu 2026"),
-      kpi("Saldo 2027", `<span class="${cls(y27.saldo)}">${bn(y27.saldo, 2)}</span>`, `${nf(1).format((y27.saldo / y27.income) * 100)} % příjmů`),
       kpi("Saldo 2026 (plán ZPP)", `<span class="${cls(y26.saldo)}">${bn(y26.saldo, 2)}</span>`, "výchozí stav"),
       kpi("Náklady na pojištěnce 2027", nf(0).format((y27.health * 1000) / y27.insured) + " Kč", `${nf(0).format(y27.insured)} pojištěnců`),
       kpi("Výhled saldo 2029", `<span class="${cls(s[5].saldo)}">${bn(s[5].saldo, 1)}</span>`, "model, ne vyhláška", "warn"),
@@ -88,33 +160,38 @@
 
     chart("chTime", {
       data: {
-        labels: s.map((p) => `${p.year} (${p.kind})`),
+        labels: s.map((p) => [p.year, p.kind]),
         datasets: [
-          { type: "bar", label: "Příjmy", data: s.map((p) => p.income / 1e6), backgroundColor: "#2e9e6a99" },
-          { type: "bar", label: "Náklady na zdr. služby", data: s.map((p) => p.health / 1e6), backgroundColor: "#1f5c9999" },
-          { type: "bar", label: "Ostatní čerpání (fondy)", data: s.map((p) => p.other / 1e6), backgroundColor: "#7a8a9966" },
-          { type: "line", label: "Saldo", data: s.map((p) => p.saldo / 1e6), borderColor: "#c0392b", backgroundColor: "#c0392b", yAxisID: "y2", tension: 0 },
+          { type: "bar", label: "Příjmy", data: s.map((p) => p.income / 1e6), backgroundColor: C.green, order: 2 },
+          { type: "bar", label: "Náklady na zdr. služby", data: s.map((p) => p.health / 1e6), backgroundColor: C.accent, order: 2 },
+          { type: "bar", label: "Ostatní čerpání (fondy)", data: s.map((p) => p.other / 1e6), backgroundColor: C.gray, order: 2 },
+          { type: "line", label: "Saldo", data: s.map((p) => p.saldo / 1e6), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
         ],
       },
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        datasets: { bar: { categoryPercentage: 0.7, barPercentage: 0.85 } },
         scales: { y: { title: { display: true, text: "mld. Kč" } }, y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "saldo mld. Kč" } } },
-        plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${nf(2).format(c.raw)} mld. Kč` } } },
+        plugins: { tooltip: { callbacks: { title: (it) => it[0].label.replace(",", " · "), label: (c) => ` ${c.dataset.label}: ${nf(2).format(c.raw)} mld. Kč` } } },
       },
     });
 
     const drivers = M.SEG.map((k) => ({ k, d: f.seg[k] - D.costs.ZPP2026[state.ins].seg[k] })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 10);
     chart("chDrivers", {
       type: "bar",
-      data: { labels: drivers.map((x) => segName(x.k)), datasets: [{ label: "Změna 2027 vs plán 2026 (mil. Kč)", data: drivers.map((x) => x.d / 1e3), backgroundColor: drivers.map((x) => (x.d >= 0 ? "#1f5c99" : "#2e9e6a")) }] },
-      options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => nf(0).format(c.raw) + " mil. Kč" } } } },
+      data: { labels: drivers.map((x) => segName(x.k)), datasets: [{ label: "Změna 2027 vs plán 2026 (mil. Kč)", data: drivers.map((x) => x.d / 1e3), backgroundColor: drivers.map((x) => (x.d >= 0 ? C.accent : C.green)), barPercentage: 0.7 }] },
+      options: {
+        indexAxis: "y", maintainAspectRatio: false,
+        scales: { y: { ticks: { callback(v) { const t = this.getLabelForValue(v); return t.length > 30 ? t.slice(0, 29) + "…" : t; } } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + nf(0).format(c.raw) + " mil. Kč" } } },
+      },
     });
 
     const byGroup = GROUPS.map((g) => SEGS.filter((s) => s.group === g).reduce((a, s) => a + f.seg[s.key], 0));
     chart("chStruct", {
       type: "doughnut",
-      data: { labels: GROUPS, datasets: [{ data: byGroup.map((v) => v / 1e6), backgroundColor: COLORS }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { position: "right" }, tooltip: { callbacks: { label: (c) => `${c.label}: ${nf(1).format(c.raw)} mld. Kč (${nf(1).format((c.raw * 1e6 / f.health) * 100)} %)` } } } },
+      data: { labels: GROUPS, datasets: [{ data: byGroup.map((v) => v / 1e6), backgroundColor: COLORS, hoverOffset: 6, spacing: 2, borderRadius: 4 }] },
+      options: { maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { padding: 12 } }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${nf(1).format(c.raw)} mld. Kč (${nf(1).format((c.raw * 1e6 / f.health) * 100)} %)` } } } },
     });
   }
 
@@ -150,13 +227,17 @@
     chart("chSeg", {
       type: "bar",
       data: {
-        labels: s.map((p) => `${p.year} (${p.kind})`),
+        labels: s.map((p) => [p.year, p.kind]),
         datasets: [
-          { type: "bar", label: "Náklady (mil. Kč)", data: s.map((p) => p.seg[k] / 1e3), backgroundColor: s.map((p) => (+p.year >= 2027 ? "#1f5c9966" : "#1f5c99")) },
-          { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && s[i - 1].seg[k] ? growth(p.seg[k], s[i - 1].seg[k]) : null)), borderColor: "#d08b2c", backgroundColor: "#d08b2c", yAxisID: "y2" },
+          { type: "bar", label: "Náklady (mil. Kč)", data: s.map((p) => p.seg[k] / 1e3), backgroundColor: s.map((p) => (+p.year >= 2027 ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, order: 2 },
+          { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && s[i - 1].seg[k] ? growth(p.seg[k], s[i - 1].seg[k]) : null)), borderColor: C.amber, pointBorderColor: C.amber, yAxisID: "y2", order: 1 },
         ],
       },
-      options: { maintainAspectRatio: false, scales: { y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "%" } } } },
+      options: {
+        maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        scales: { y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "%" } } },
+        plugins: { tooltip: { callbacks: { title: (it) => it[0].label.replace(",", " · ") } } },
+      },
     });
     const note = k === "jpl" ? "Jednodenní péče je samostatný řádek až od roku 2026, dříve byla součástí nemocnic." : k === "stoma" ? "Rok 2026: reforma stomatologie (konec amalgámu), růst přes 25 % podle DZ ÚV 2026." : "";
     document.getElementById("segNote").textContent = note;
@@ -175,16 +256,20 @@
     chart("chInsSaldo", {
       type: "bar",
       data: { labels: rows.map((r) => insName(r.i)), datasets: [
-        { label: "2025 skutečnost", data: rows.map((r) => r.s25 / 1e6), backgroundColor: "#7a8a9988" },
-        { label: "2026 plán", data: rows.map((r) => r.s26 / 1e6), backgroundColor: "#d08b2c99" },
-        { label: "2027 prognóza", data: rows.map((r) => r.f.saldo / 1e6), backgroundColor: rows.map((r) => (r.f.saldo >= 0 ? "#2e9e6a" : "#c0392b")) },
+        { label: "2025 skutečnost", data: rows.map((r) => r.s25 / 1e6), backgroundColor: C.gray },
+        { label: "2026 plán", data: rows.map((r) => r.s26 / 1e6), backgroundColor: alpha(C.violet, 0.55) },
+        { label: "2027 prognóza", data: rows.map((r) => r.f.saldo / 1e6), backgroundColor: rows.map((r) => (r.f.saldo >= 0 ? C.green : C.red)) },
       ] },
-      options: { maintainAspectRatio: false },
+      options: {
+        maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        datasets: { bar: { categoryPercentage: 0.75, barPercentage: 0.85, borderRadius: 4 } },
+        plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${nf(2).format(c.raw)} mld. Kč` } } },
+      },
     });
     chart("chInsPer", {
       type: "bar",
-      data: { labels: rows.map((r) => insName(r.i)), datasets: [{ label: "Kč na pojištěnce 2027", data: rows.map((r) => r.per), backgroundColor: "#1f5c99" }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      data: { labels: rows.map((r) => insName(r.i)), datasets: [{ label: "Kč na pojištěnce 2027", data: rows.map((r) => r.per), backgroundColor: rows.map((r) => (r.i === state.ins ? C.accent : alpha(C.accent, 0.3))), barPercentage: 0.6 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + nf(0).format(c.raw) + " Kč" } } } },
     });
   }
 
@@ -196,7 +281,7 @@
     document.getElementById("scenKpis").innerHTML = [
       kpi(`Náklady 2027 – ${insName(state.ins)}`, bn(f.health, 2), d(f.health, base.health, false)),
       kpi("Příjmy 2027", bn(f.income, 2), d(f.income, base.income)),
-      kpi("Saldo 2027", `<span class="${cls(f.saldo)}">${bn(f.saldo, 2)}</span>`, d(f.saldo, base.saldo)),
+      kpi("Saldo 2027", `<span class="${cls(f.saldo)}">${bn(f.saldo, 2)}</span>`, d(f.saldo, base.saldo), "", "dark"),
       kpi("Saldo 2028 (výhled)", `<span class="${cls(f.outlook[0].saldo)}">${bn(f.outlook[0].saldo, 2)}</span>`, `růst mezd MF ${nf(1).format(D.mfWages["2028"])} %`),
       kpi("Saldo 2029 (výhled)", `<span class="${cls(f.outlook[1].saldo)}">${bn(f.outlook[1].saldo, 2)}</span>`, `růst mezd MF ${nf(1).format(D.mfWages["2029"])} %`),
     ].join("");
@@ -267,6 +352,7 @@
     const active = document.querySelector(".tab.active").id;
     const fn = ({ prehled: renderOverview, struktury: renderStruct, pojistovny: renderInsurers, scenare: renderScen, overeni: renderCheck, metodika: renderMethod })[active];
     if (fn) fn();
+    paintRanges();
   }
 
   // nastaví scénář (např. od AI asistenta) včetně ovládacích prvků na záložce Scénáře
