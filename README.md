@@ -25,4 +25,7 @@ Potom otvor Pull Request do `dev`.
 
 ## Tím
 
-- Martin (Farbula)
+- Peter (Farbula)
+- Legersky0
+- matkurbel-cmd
+- lolo6prsty
