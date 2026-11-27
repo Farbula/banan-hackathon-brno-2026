@@ -35,10 +35,10 @@
   }
   // barvy grafů (stejné jako v style.css)
   const C = {
-    accent: "#3355ff", violet: "#7a5cff", green: "#12b886", amber: "#ff9f0a", red: "#e5383b",
-    ink: "#1d1d1f", gray: "#c7c7cc", grayDark: "#8e8e93",
+    accent: "#2345c8", violet: "#8d97ad", green: "#117a4b", amber: "#c98a1b", red: "#c4282d",
+    ink: "#16181d", gray: "#cfcfc8", grayDark: "#5e636e",
   };
-  const COLORS = ["#3355ff", "#12b886", "#ff9f0a", "#7a5cff", "#ff5c7a", "#22b8cf", "#8e8e93", "#e64980", "#82c91e"];
+  const COLORS = ["#2345c8", "#5b77dc", "#9db0ee", "#117a4b", "#6fb08f", "#c98a1b", "#5e636e", "#a3a7b0", "#d6d8dc", "#3d414a"];
   const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
 
   // jednotný vzhled všech grafů
@@ -46,7 +46,7 @@
     const d = Chart.defaults;
     d.font.family = getComputedStyle(document.body).fontFamily;
     d.font.size = 12;
-    d.color = "#6e6e73";
+    d.color = "#5e636e";
     d.borderColor = "rgba(0,0,0,0.06)";
     d.animation.duration = 500;
     d.plugins.legend.position = "bottom";
@@ -56,7 +56,7 @@
     d.plugins.legend.labels.boxHeight = 8;
     d.plugins.legend.labels.padding = 18;
     Object.assign(d.plugins.tooltip, {
-      backgroundColor: "rgba(29,29,31,0.94)", padding: 12, cornerRadius: 12, boxPadding: 6,
+      backgroundColor: "rgba(19,22,28,0.95)", padding: 12, cornerRadius: 10, boxPadding: 6,
       usePointStyle: true, titleColor: "#fff", bodyColor: "rgba(255,255,255,0.85)",
     });
     d.plugins.tooltip.titleFont = { weight: "600" };
@@ -82,7 +82,7 @@
       const p0 = ((Math.min(Math.max(0, min), max) - min) / (max - min)) * 100;
       const pv = ((v - min) / (max - min)) * 100;
       const a = Math.min(p0, pv), b = Math.max(p0, pv);
-      r.style.setProperty("--range-bg", `linear-gradient(to right, #e8e8ed ${a}%, #3355ff ${a}%, #3355ff ${b}%, #e8e8ed ${b}%)`);
+      r.style.setProperty("--range-bg", `linear-gradient(to right, #e6e6e1 ${a}%, #2345c8 ${a}%, #2345c8 ${b}%, #e6e6e1 ${b}%)`);
     });
   }
 
