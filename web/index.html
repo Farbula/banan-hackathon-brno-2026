@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulátor dopadů úhradové vyhlášky</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Simulátor dopadů úhradové vyhlášky</h1>
+      <p class="sub">Kolik bude péče stát, kdo to zaplatí a jestli na to budou peníze. ÚV 2025 → 2027, výhled do 2029.</p>
+    </div>
+    <div class="controls">
+      <label>Pojišťovna
+        <select id="ins"></select>
+      </label>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button data-tab="prehled" class="active">Přehled</button>
+    <button data-tab="struktury">Struktury péče</button>
+    <button data-tab="pojistovny">Srovnání pojišťoven</button>
+    <button data-tab="scenare">Scénáře</button>
+    <button data-tab="overeni">Ověření výpočtu</button>
+    <button data-tab="metodika">Metodika a zdroje</button>
+    <button data-tab="ai" class="ai-tab">✨ AI asistent</button>
+  </nav>
+
+  <main>
+    <section id="prehled" class="tab active">
+      <div class="kpis" id="kpis"></div>
+      <div class="card">
+        <h2>Příjmy, náklady a saldo v čase</h2>
+        <p class="hint">2024–2025 skutečnost (výroční zprávy) · 2026 zdravotně pojistný plán · 2027 prognóza podle ÚV 2027 · 2028–2029 výhled (model, ne vyhláška)</p>
+        <div class="chart"><canvas id="chTime"></canvas></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Co nejvíc táhne růst nákladů 2027</h2>
+          <div class="chart"><canvas id="chDrivers"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>Struktura nákladů 2027</h2>
+          <div class="chart"><canvas id="chStruct"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="struktury" class="tab">
+      <div class="card">
+        <h2>Druhy péče (segmenty)</h2>
+        <p class="hint">Kliknutím na řádek zobrazíte vývoj segmentu. Částky v mil. Kč. Odkaz ukazuje paragraf a přílohu ÚV 2027.</p>
+        <div class="chips" id="groupChips"></div>
+        <div class="tablewrap"><table id="segTable"></table></div>
+      </div>
+      <div class="card">
+        <h2 id="segTitle">Vývoj segmentu</h2>
+        <div class="chart"><canvas id="chSeg"></canvas></div>
+        <p class="hint" id="segNote"></p>
+      </div>
+    </section>
+
+    <section id="pojistovny" class="tab">
+      <div class="card">
+        <h2>Pojišťovny v roce 2027</h2>
+        <div class="tablewrap"><table id="insTable"></table></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2>Saldo 2027 (mld. Kč)</h2><div class="chart"><canvas id="chInsSaldo"></canvas></div></div>
+        <div class="card"><h2>Náklady na pojištěnce (Kč / rok)</h2><div class="chart"><canvas id="chInsPer"></canvas></div></div>
+      </div>
+    </section>
+
+    <section id="scenare" class="tab">
+      <div class="grid2">
+        <div class="card">
+          <h2>Předpoklady 2027</h2>
+          <label class="row">Výchozí základ 2026
+            <select id="baseMode">
+              <option value="os">Plán ZPP 2026 korigovaný na očekávanou skutečnost (metodika MZ)</option>
+              <option value="zpp">Čistý plán pojišťoven ZPP 2026</option>
+            </select>
+          </label>
+          <label class="row">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
+            <input type="range" id="incAdj" min="-3" max="3" step="0.1" value="0">
+          </label>
+          <h3>Změna růstu nákladů po skupinách (p. b.)</h3>
+          <div id="groupSliders"></div>
+          <button id="reset" class="secondary">Vrátit výchozí nastavení</button>
+        </div>
+        <div class="card">
+          <h2>Rizika a příležitosti podle MZ</h2>
+          <p class="hint">Citlivostní analýza z důvodové zprávy k ÚV 2027 (str. 8–10). Zaškrtnuté položky se promítnou do salda.</p>
+          <div id="sensList"></div>
+          <h3>Výhled 2028–2029</h3>
+          <label class="row">Růst nákladů ročně <span class="val" id="outVal">jako ÚV 2027</span>
+            <input type="range" id="outCost" min="0" max="10" step="0.1" value="0">
+          </label>
+          <label class="check"><input type="checkbox" id="outCostUseMz" checked> použít indexy segmentů z ÚV 2027</label>
+          <label class="row">Růst příjmů oproti růstu mezd (MF) <span class="val" id="outIncVal">0 p. b.</span>
+            <input type="range" id="outInc" min="-3" max="3" step="0.1" value="0">
+          </label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Výsledek scénáře</h2>
+        <div class="kpis" id="scenKpis"></div>
+      </div>
+    </section>
+
+    <section id="overeni" class="tab">
+      <div class="card">
+        <h2>Test na minulosti: rok 2025</h2>
+        <p class="hint">Vezmeme skutečné náklady 2024, použijeme růsty z odůvodnění ÚV 2025 a porovnáme se skutečností 2025 z výročních zpráv. Rok 2025 je jediný, kde máme vyhlášku i celoroční skutečnost.</p>
+        <div class="kpis" id="bt25Kpis"></div>
+        <div class="tablewrap"><table id="bt25Table"></table></div>
+      </div>
+      <div class="card">
+        <h2>Kontrola plánu 2026</h2>
+        <p class="hint">Očekávaná skutečnost 2025 × růsty z důvodové zprávy ÚV 2026 vs. zdravotně pojistný plán, který pojišťovny samy sestavily.</p>
+        <div class="tablewrap"><table id="bt26Table"></table></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Jak přesné byly odhady MZ</h2>
+          <div class="tablewrap"><table id="mzAcc"></table></div>
+        </div>
+        <div class="card">
+          <h2>Kontroly dat a výpočtu</h2>
+          <ul id="checks" class="checks"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="metodika" class="tab">
+      <div class="card prose" id="method"></div>
+    </section>
+
+    <section id="ai" class="tab">
+      <div id="aiStatus" class="banner"></div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Zeptej se simulátoru</h2>
+          <p class="hint">AI převede otázku na parametry scénáře. Čísla počítá ověřený model simulátoru, ne AI. AI je pak jen popíše.</p>
+          <div class="examples" id="aiExamples"></div>
+          <div class="ask">
+            <textarea id="aiQ" rows="3" placeholder="Např.: Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?"></textarea>
+            <button id="aiAsk" class="primary">Zeptat se</button>
+          </div>
+          <div id="aiLog"></div>
+        </div>
+        <div class="card">
+          <h2>Čtečka vyhlášky</h2>
+          <p class="hint">AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a riziko z citlivostní analýzy. U let 2025–2027 výsledek porovnáme s ručně ověřenými hodnotami.</p>
+          <div class="ask">
+            <select id="exDoc"></select>
+            <button id="exRun" class="primary">Vytěžit</button>
+          </div>
+          <label class="upload">nebo nahrát vlastní PDF (např. nový návrh): <input type="file" id="exFile" accept="application/pdf"></label>
+          <div id="exOut"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>Data: MZ ČR (úhradové vyhlášky a důvodové zprávy 2025–2027), výroční zprávy a zdravotně pojistné plány pojišťoven, MF ČR (makroekonomická predikce 11/2026). Hack jak Brno 2026 · výzva VoZP ČR.</footer>
+
+  <script src="data.js"></script>
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+  <script src="assistant.js"></script>
+</body>
+</html>
