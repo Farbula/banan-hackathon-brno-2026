@@ -17,6 +17,8 @@
   const cls = (v) => (v >= 0 ? "pos" : "neg");
   const growth = (a, b) => (b ? (a / b - 1) * 100 : 0);
   const segName = (k) => SEGS.find((s) => s.key === k).name;
+  // název bez závorky na konci, do vět: "Nemocnice – akutní péče (bez …)" -> "Nemocnice – akutní péče"
+  const shortSeg = (k) => segName(k).replace(/\s*\([^)]*\)\s*$/, "");
   const insName = (i) => D.insNames[i];
 
   function chart(id, cfg) {
@@ -104,11 +106,37 @@
   const gs = document.getElementById("groupSliders");
   GROUPS.forEach((g) => {
     const id = "g_" + GROUPS.indexOf(g);
-    gs.insertAdjacentHTML("beforeend", `<label class="row">${g} <span class="val" id="${id}v">0 p. b.</span><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"></label>`);
+    gs.insertAdjacentHTML("beforeend", `<label class="row">${g} <span class="val" id="${id}v">0 p. b.</span><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="impact" id="${id}i"></span></label>`);
   });
   GROUPS.forEach((g, n) => {
     const el = document.getElementById("g_" + n);
     el.oninput = () => { state.opt.groupAdjPct[g] = +el.value; document.getElementById("g_" + n + "v").textContent = pct(+el.value).replace("%", "p. b."); render(); };
+  });
+  // ruční změna ovládání ruší označení připraveného scénáře
+  ["input", "change"].forEach((ev) => document.querySelector("#scenare .grid2").addEventListener(ev, () => { state.preset = null; }, true));
+
+  // připravené scénáře
+  const SENS = D.mz["2027"].sensitivity;
+  const PRESETS = [
+    { id: "vyhlaska", name: "Podle vyhlášky", desc: "Výchozí prognóza MZ bez úprav", sc: {} },
+    { id: "rizika", name: "Naplní se rizika", desc: "Všechna rizika z citlivostní analýzy MZ", sc: { sensitivity: SENS.filter((s) => s.value < 0).map((s) => s.id) } },
+    { id: "prilezitosti", name: "Vyjdou příležitosti", desc: "Všechny příležitosti z citlivostní analýzy MZ", sc: { sensitivity: SENS.filter((s) => s.value > 0).map((s) => s.id) } },
+    { id: "nemocnice", name: "Dražší nemocnice", desc: "Úhrady nemocnicím rostou o 1 p. b. rychleji", sc: { groupAdj: [{ group: "Nemocnice", pp: 1 }] } },
+    { id: "prijmy", name: "Slabší výběr pojistného", desc: "Příjmy 2027 o 2 % pod predikcí MZ", sc: { incomeAdjPct: -2 } },
+  ].filter((p) => !p.sc.groupAdj || p.sc.groupAdj.every((g) => GROUPS.includes(g.group)));
+  state.preset = "vyhlaska";
+  document.getElementById("presets").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-preset]");
+    if (!b) return;
+    const p = PRESETS.find((x) => x.id === b.dataset.preset);
+    applyScenario(Object.assign({ ins: state.ins }, p.sc));
+    state.preset = p.id;
+    render();
+  });
+  // odkazy mezi záložkami (tlačítka s data-go)
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    if (b) { showTab(b.dataset.go); window.scrollTo({ top: 0, behavior: "smooth" }); }
   });
   const sl = document.getElementById("sensList");
   D.mz["2027"].sensitivity.forEach((s) => {
@@ -128,6 +156,7 @@
     document.querySelectorAll("#scenare input[type=checkbox]").forEach((c) => (c.checked = c.id === "outCostUseMz"));
     document.getElementById("baseMode").value = "os";
     document.querySelectorAll("#scenare .val").forEach((v) => (v.textContent = v.id === "outVal" ? "jako ÚV 2027" : v.id === "incVal" ? "0 %" : "0 p. b."));
+    state.preset = "vyhlaska";
     render();
   };
 
@@ -142,11 +171,25 @@
     const y26 = s[2], y27 = s[3];
     const f = M.forecast(state.ins, state.opt);
     const share = (y27.saldo / y27.income) * 100;
+    const drivers = M.SEG.map((k) => ({ k, d: f.seg[k] - D.costs.ZPP2026[state.ins].seg[k] })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 10);
+    const top = drivers[0];
+    const gap = bn(Math.abs(y27.saldo), 2);
+    // podmět a shoda slovesa: "Celý systém vybere" / "Zaměstnanecké pojišťovny vyberou"
+    const who = state.ins === "ALL" ? "Celý systém" : state.ins === "SZP" ? "Zaměstnanecké pojišťovny" : insName(state.ins);
+    const collect = state.ins === "SZP" ? "vyberou" : "vybere";
+    const verdict = y27.saldo < 0
+      ? `${who} v roce 2027 podle vyhlášky <b>utratí o ${gap} víc, než ${collect}</b> (${nf(1).format(Math.abs(share))} % příjmů).`
+      : `${who} v roce 2027 podle vyhlášky <b>${collect} o ${gap} víc, než utratí</b> (${nf(1).format(share)} % příjmů).`;
+    const gH = growth(y27.health, y26.health);
     document.getElementById("hero").innerHTML = `
       <div>
-        <div class="eyebrow">Saldo 2027 · ${insName(state.ins)}</div>
+        <div class="eyebrow"><span class="status ${cls(y27.saldo)}">${y27.saldo < 0 ? "Deficit" : "Přebytek"}</span>Saldo 2027 · ${insName(state.ins)}</div>
         <div class="big ${cls(y27.saldo)}">${bigNum(y27.saldo, 2)}</div>
-        <div class="cap"><span class="pill">${nf(1).format(share)} % příjmů</span>prognóza podle ÚV 2027</div>
+        <p class="verdict">${verdict} Náklady na péči ${gH >= 0 ? "porostou" : "klesnou"} o ${nf(1).format(Math.abs(gH))} %, nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()} (${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč).</p>
+        <div class="hero-actions">
+          <button class="btn-light" data-go="scenare">Zkusit scénář →</button>
+          <button class="btn-ghost" data-go="pojistovny">Porovnat pojišťovny</button>
+        </div>
       </div>
       <div class="hero-stats">
         <div class="hero-stat"><div class="l">Náklady na zdr. služby 2027</div><div class="v">${bn(y27.health)}</div><div class="d">${pct(growth(y27.health, y26.health))} proti plánu 2026</div></div>
@@ -176,7 +219,13 @@
       },
     });
 
-    const drivers = M.SEG.map((k) => ({ k, d: f.seg[k] - D.costs.ZPP2026[state.ins].seg[k] })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 10);
+    // nadpisy grafů říkají závěr, ne jen název ukazatele
+    const s29 = s[5].saldo, d29 = s29 - y27.saldo;
+    document.getElementById("timeTitle").textContent = Math.abs(d29) < 5e4
+      ? `Do roku 2029 zůstane saldo kolem ${bn(s29, 1)}`
+      : `Do roku 2029 se saldo ${d29 > 0 ? "zlepší" : "zhorší"} na ${bn(s29, 2)}`;
+    document.getElementById("driversTitle").textContent = `Nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()}: ${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč`;
+
     chart("chDrivers", {
       type: "bar",
       data: { labels: drivers.map((x) => segName(x.k)), datasets: [{ label: "Změna 2027 vs plán 2026 (mil. Kč)", data: drivers.map((x) => x.d / 1e3), backgroundColor: drivers.map((x) => (x.d >= 0 ? C.accent : C.green)), barPercentage: 0.7 }] },
@@ -188,6 +237,8 @@
     });
 
     const byGroup = GROUPS.map((g) => SEGS.filter((s) => s.group === g).reduce((a, s) => a + f.seg[s.key], 0));
+    const bigG = byGroup.indexOf(Math.max(...byGroup));
+    document.getElementById("structTitle").textContent = `${GROUPS[bigG]} spotřebují ${nf(0).format((byGroup[bigG] / f.health) * 100)} % peněz na péči`;
     chart("chStruct", {
       type: "doughnut",
       data: { labels: GROUPS, datasets: [{ data: byGroup.map((v) => v / 1e6), backgroundColor: COLORS, hoverOffset: 6, spacing: 2, borderRadius: 4 }] },
@@ -250,6 +301,12 @@
       const p26 = D.costs.ZPP2026[i].total;
       return { i, f, g: growth(f.health, p26), per: (f.health * 1000) / f.insured, s26: D.fund.ZPP2026[i].saldo, s25: D.fund.VZ2025[i].saldo };
     }).sort((a, b) => a.f.saldo / a.f.income - b.f.saldo / b.f.income);
+    const losers = rows.filter((r) => r.f.saldo < 0).length;
+    const worst = rows[0], best = rows[rows.length - 1];
+    const sh = (r) => pct((r.f.saldo / r.f.income) * 100);
+    document.getElementById("insLede").innerHTML = losers
+      ? `V roce 2027 skončí v deficitu <b>${losers} ze ${rows.length} pojišťoven</b>. Nejhůř vychází ${insName(worst.i)} (${sh(worst)} příjmů), nejlépe ${insName(best.i)} (${sh(best)}).`
+      : `Všech ${rows.length} pojišťoven skončí v roce 2027 v přebytku. Nejtěsněji ${insName(worst.i)} (${sh(worst)} příjmů).`;
     const t = document.getElementById("insTable");
     t.innerHTML = `<tr><th>Pojišťovna</th><th>Pojištěnci</th><th>Náklady 2027<br>mld. Kč</th><th>Růst vs plán 2026</th><th>Příjmy 2027<br>mld. Kč</th><th>Saldo 2025<br>skutečnost</th><th>Saldo 2026<br>plán</th><th>Saldo 2027<br>prognóza</th><th>Saldo / příjmy</th><th>Náklady na pojištěnce</th></tr>` +
       rows.map((r) => `<tr class="${r.i === state.ins ? "sel" : ""}"><td>${r.i} ${insName(r.i)}</td><td>${nf(0).format(r.f.insured)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
@@ -276,6 +333,33 @@
   // ------------------------------------------------------------ scénáře
   function renderScen() {
     const base = M.forecast(state.ins, M.DEFAULTS), f = M.forecast(state.ins, state.opt);
+
+    // karty připravených scénářů s výsledným saldem pro vybranou pojišťovnu
+    document.getElementById("presets").innerHTML = PRESETS.map((p) => {
+      const r = M.forecast(state.ins, optFrom(p.sc));
+      return `<button class="preset ${state.preset === p.id ? "on" : ""}" data-preset="${p.id}">
+        <span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span>
+        <span class="p-val ${cls(r.saldo)}">${bn(r.saldo, 2)}</span></button>`;
+    }).join("");
+
+    // dopad každého posuvníku na saldo 2027 (vše ostatní beze změny)
+    const impact = (mut) => { const o = JSON.parse(JSON.stringify(state.opt)); mut(o); return f.saldo - M.forecast(state.ins, o).saldo; };
+    const impTxt = (v) => Math.abs(v) < 500 ? "" : `${v >= 0 ? "zlepší" : "zhorší"} saldo 2027 o ${nf(0).format(Math.abs(v) / 1e3)} mil. Kč`;
+    const setImp = (id, v) => { const el = document.getElementById(id); el.textContent = impTxt(v); el.className = "impact " + (v >= 0 ? "pos" : "neg"); };
+    GROUPS.forEach((g, n) => setImp(`g_${n}i`, impact((o) => (o.groupAdjPct[g] = 0))));
+    setImp("incImp", impact((o) => (o.incomeAdjPct = 0)));
+
+    // slovní shrnutí: o kolik a proč se saldo změnilo
+    const dS = f.saldo - base.saldo;
+    const parts = [
+      { v: f.income - base.income, t: (v) => (v >= 0 ? "vyšší příjmy" : "nižší příjmy") },
+      { v: -(f.health - base.health), t: (v) => (v >= 0 ? "nižší náklady na péči" : "vyšší náklady na péči") },
+      { v: f.sens - base.sens, t: (v) => (v >= 0 ? "příležitosti z analýzy MZ" : "rizika z analýzy MZ") },
+    ].filter((p) => Math.abs(p.v) >= 500).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+    document.getElementById("scenLede").innerHTML = Math.abs(dS) < 500
+      ? `Nastavení odpovídá vyhlášce: saldo 2027 vychází <b class="${cls(f.saldo)}">${bn(f.saldo, 2)}</b>. Vyberte připravený scénář nebo posuňte posuvník.`
+      : `Saldo 2027 se proti vyhlášce <b class="${cls(dS)}">${dS > 0 ? "zlepší" : "zhorší"} o ${bn(Math.abs(dS), 2)}</b> na ${bn(f.saldo, 2)}.` +
+        (parts.length ? ` Hlavní důvod: ${parts[0].t(parts[0].v)} (${parts[0].v >= 0 ? "+" : "−"}${bn(Math.abs(parts[0].v), 2)}).` : "");
     // good = true, pokud je kladná změna pro pojišťovnu dobrá (příjmy, saldo); u nákladů naopak
     const d = (a, b, good = true) => `<span class="${cls(good ? a - b : b - a)}">${(a - b >= 0 ? "+" : "") + nf(2).format((a - b) / 1e6)} mld. proti výchozí prognóze</span>`;
     document.getElementById("scenKpis").innerHTML = [
@@ -297,6 +381,8 @@
     const bt = M.backtest2025(state.ins);
     const perIns = D.insurers.map((i) => M.backtest2025(i).errPct);
     const mae = perIns.reduce((a, v) => a + Math.abs(v), 0) / perIns.length;
+    const mzErr = M.mzOwnAccuracy()[0].errPct;
+    document.getElementById("btLede").innerHTML = `Model jsme pustili na rok 2025, kde už známe skutečnost. Odhad nákladů pro ${insName(state.ins)} se trefil s odchylkou <b class="${Math.abs(bt.errPct) < 3 ? "pos" : "warn"}">${pct(bt.errPct, 2)}</b>. Ministerstvo se tehdy u celého systému spletlo o ${pct(mzErr, 1)}.`;
     document.getElementById("bt25Kpis").innerHTML = [
       kpi(`Výpočet 2025 – ${insName(state.ins)}`, bn(bt.pred, 2), "skutečnost 2024 × růsty ÚV 2025"),
       kpi("Skutečnost 2025", bn(bt.actual, 2), "výroční zprávy"),
@@ -356,15 +442,24 @@
   }
 
   // nastaví scénář (např. od AI asistenta) včetně ovládacích prvků na záložce Scénáře
+  // scénář ve tvaru od AI asistenta / připraveného scénáře -> parametry modelu
+  function optFrom(sc) {
+    const o = JSON.parse(JSON.stringify(M.DEFAULTS));
+    o.baseMode = sc.baseMode || "os";
+    o.incomeAdjPct = sc.incomeAdjPct || 0;
+    o.outlookIncomeAdjPct = sc.outlookIncomeAdjPct || 0;
+    (sc.groupAdj || []).forEach((g) => (o.groupAdjPct[g.group] = g.pp));
+    (sc.sensitivity || []).forEach((id) => (o.sensitivity[id] = true));
+    return o;
+  }
   function applyScenario(sc) {
     state.ins = sc.ins || state.ins;
     sel.value = state.ins;
-    state.opt = JSON.parse(JSON.stringify(M.DEFAULTS));
-    state.opt.baseMode = sc.baseMode || "os";
-    state.opt.incomeAdjPct = sc.incomeAdjPct || 0;
-    state.opt.outlookIncomeAdjPct = sc.outlookIncomeAdjPct || 0;
-    (sc.groupAdj || []).forEach((g) => (state.opt.groupAdjPct[g.group] = g.pp));
-    (sc.sensitivity || []).forEach((id) => (state.opt.sensitivity[id] = true));
+    state.opt = optFrom(sc);
+    state.preset = null;
+    document.getElementById("outCostUseMz").checked = true;
+    document.getElementById("outCost").value = 0;
+    document.getElementById("outVal").textContent = "jako ÚV 2027";
     document.getElementById("baseMode").value = state.opt.baseMode;
     document.getElementById("incAdj").value = state.opt.incomeAdjPct;
     document.getElementById("incVal").textContent = pct(state.opt.incomeAdjPct);
