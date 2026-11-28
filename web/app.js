@@ -616,6 +616,8 @@
     if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].replace(/\s*\S*$/, "") + "…"; }
     return out.length > 1 ? out : out[0];
   }
+  // mobil: vysvětlení pod saldem je schované za tlačítkem „i“ (stav drží i při přepnutí pojišťovny)
+  let heroMore = false;
   function renderOverview() {
     const s = M.series(state.ins, state.opt);
     const y26 = s[2], y27 = s[3];
@@ -636,8 +638,11 @@
         <div class="eyebrow"><span class="status ${f.band.hi < 0 ? "neg" : f.band.lo > 0 ? "pos" : "unsure"}">${f.band.hi < 0 ? "Deficit" : f.band.lo > 0 ? "Přebytek" : "Na hraně"}</span>Saldo ${Y0} · ${insName(state.ins)}</div>
         <div class="big ${cls(y27.saldo)}">${bigNum(y27.saldo, 2)}</div>
         ${rangeBar(f.band, y27.saldo)}
+        <button type="button" class="hero-more" aria-expanded="${heroMore}" aria-controls="heroText"><span class="i">i</span><span class="t">${heroMore ? "Skrýt vysvětlení" : "Co to znamená"}</span></button>
+        <div class="hero-text${heroMore ? " open" : ""}" id="heroText"><div>
         <p class="band-note" title="Typická chyba modelu na minulých letech: náklady ±${nf(1).format(f.band.costPct)} %, příjmy ±${nf(1).format(f.band.incPct)} %. Podrobně v Metodice.">Rozpětí podle minulých chyb modelu: <b>${rng(f.band)}</b>. ${bandVerdict(f.band)}</p>
         <p class="verdict">${verdict} Náklady na péči ${gH >= 0 ? "porostou" : "klesnou"} o ${nf(1).format(Math.abs(gH))} %, nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()} (${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč).</p>
+        </div></div>
         <div class="hero-actions">
           <button class="btn-light" data-go="scenare" data-scen="ins">Zkusit scénář →</button>
           <button class="btn-ghost" data-go="pojistovny">Porovnat pojišťovny</button>
@@ -647,6 +652,13 @@
         <div class="hero-stat"><div class="l">Náklady na zdr. služby ${Y0}</div><div class="v">${bn(y27.health)}</div><div class="d">${pct(growth(y27.health, y26.health))} proti plánu ${Ym1}</div></div>
         <div class="hero-stat"><div class="l">Příjmy ${Y0}</div><div class="v">${bn(y27.income)}</div><div class="d">${pct(growth(y27.income, y26.income))} proti plánu ${Ym1}</div></div>
       </div>`;
+    const more = document.querySelector("#hero .hero-more");
+    more.onclick = () => {
+      heroMore = !heroMore;
+      more.setAttribute("aria-expanded", heroMore);
+      more.querySelector(".t").textContent = heroMore ? "Skrýt vysvětlení" : "Co to znamená";
+      document.getElementById("heroText").classList.toggle("open", heroMore);
+    };
     countTo(document.getElementById("heroNum"), "hero", y27.saldo, (v) => nf(2).format(v / 1e6), 0);
     document.getElementById("kpis").innerHTML = [
       kpi(`Saldo ${Ym1} (plán ZPP)`, `<span class="${cls(y26.saldo)}">${bn(y26.saldo, 2)}</span>`, `výchozí stav · vývoj ${s[0].year}–${Ym1}`, "", "", spark(s.slice(0, 3).map((p) => p.saldo))),

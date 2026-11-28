@@ -996,3 +996,21 @@ tr.sel td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245
 .sel-pop button.on { font-weight: 600; background: var(--accent-soft); }
 .sel-pop button.on::after { content: "✓"; font-size: 13px; color: var(--ink); }
 .sel-pop button:disabled { color: var(--faint); cursor: default; background: none; }
+
+/* hlavní karta na mobilu: rozpětí a vysvětlení schované za tlačítkem „i“ (na počítači vždy vidět) */
+.hero-more { display: none; }
+@media (max-width: 700px) {
+  .hero-more {
+    display: inline-flex; align-items: center; gap: 8px; margin: 2px 0 12px; padding: 6px 12px 6px 6px; border: 0; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.82); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  }
+  .hero-more .i {
+    display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9); color: #0d0e14; font-size: 12px; font-weight: 700; font-style: italic; font-family: Georgia, serif;
+  }
+  .hero-more[aria-expanded="true"] .i { background: var(--banan-yellow, #FFD43B); }
+  .hero-text { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.3s ease, opacity 0.3s ease; }
+  .hero-text > * { min-height: 0; overflow: hidden; }
+  .hero-text.open { grid-template-rows: 1fr; opacity: 1; }
+}
+@media print { .hero-more { display: none !important; } .hero-text { display: block !important; opacity: 1 !important; } }
