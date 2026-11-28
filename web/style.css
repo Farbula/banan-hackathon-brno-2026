@@ -637,13 +637,20 @@ body.printing .chart { height: 240px; }
   .card, .kpi, .hero, .result-card { box-shadow: none !important; border: 1px solid #ccc !important; background: #fff !important; break-inside: avoid; page-break-inside: avoid; }
   .hero, .hero * { color: #1d1d1f !important; }
   .grid2 { grid-template-columns: minmax(0, 1fr) !important; }
-  main { width: 700px !important; margin: 0 !important; }
+  main { width: auto !important; max-width: none !important; margin: 0 !important; }
   .chart { height: 240px !important; }
   /* pojistka: plátno grafu nikdy nepřeteče kartu a nezdeformuje se */
   .chart canvas { max-width: 100% !important; height: auto !important; }
   /* dlouhé tabulky a texty se smí zalomit přes stránku, jinak by po nadpisu zůstala prázdná stránka */
   .card:has(.tablewrap), .card.prose, .card:has(table) { break-inside: auto; page-break-inside: auto; }
   tr { break-inside: avoid; }
+  /* tabulky se musí vejít do šířky stránky: menší písmo, užší buňky, zalamování záhlaví */
+  table { width: 100% !important; font-size: 9px !important; }
+  th, td { padding: 3px 4px !important; white-space: normal !important; overflow-wrap: anywhere; }
+  td { white-space: nowrap !important; }
+  td:first-child, th:first-child { min-width: 0 !important; width: 24%; white-space: normal !important; }
+  th { font-size: 8px !important; line-height: 1.2; }
+  td .ref, td .tag { font-size: 8px !important; }
   .tablewrap { overflow: visible !important; }
   th { position: static !important; }
   .tab { animation: none !important; }
