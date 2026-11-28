@@ -292,12 +292,12 @@
   function closeNav(focusBack) { if (document.body.classList.contains("nav-open")) setNav(false, focusBack); }
   if (menuBtn) menuBtn.addEventListener("click", () => setNav(!document.body.classList.contains("nav-open")));
   document.getElementById("scrim").addEventListener("click", () => closeNav(true));
-  // logo = na úvod: záložka Pojišťovny, nahoru, na mobilu zavřít menu (Ctrl/⌘ + klik otevře novou kartu)
+  // logo = kontakty a tým (návrh): záložka Kontakty mimo menu, nahoru, na mobilu zavřít menu (Ctrl/⌘ + klik otevře novou kartu)
   document.querySelectorAll(".home-link").forEach((a) => a.addEventListener("click", (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
     e.preventDefault();
     closeNav(false);
-    showTab("prehled");
+    showTab("kontakt");
     window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeNav(true); });
@@ -318,6 +318,7 @@
     // na záložce AI asistent se PDF neexportuje (chat není zpráva)
     const pdfEx = document.getElementById("pdfExport");
     if (pdfEx) pdfEx.hidden = id === "ai";
+    document.body.classList.toggle("on-contact", id === "kontakt");
     const pt = document.getElementById("pageTitle");
     if (pt) pt.textContent = b.querySelector(".lbl") ? b.querySelector(".lbl").textContent : b.textContent;
     document.title = (id === "prehled" ? "" : pt.textContent + " · ") + "Simulátor dopadů úhradové vyhlášky · tým Banán";
@@ -1517,7 +1518,7 @@
     });
     document.body.classList.toggle("no-ins", noIns);
     // Srovnání pojišťoven ukazuje všechny pojišťovny, Metodika na pojišťovně nezávisí: výběr tam nedává smysl
-    document.body.classList.toggle("no-picker", active === "pojistovny" || active === "metodika" || active === "ai");
+    document.body.classList.toggle("no-picker", active === "pojistovny" || active === "metodika" || active === "ai" || active === "kontakt");
     sel.disabled = noIns;
     const fn = RENDERERS[active];
     if (fn) fn();
