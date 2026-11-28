@@ -7,6 +7,8 @@
   const { bn, pct, nf } = A.fmt;
   const T = M.T, Y0 = M.ty(0), Ym1 = M.ty(-1), Ym2 = M.ty(-2), Ym3 = M.ty(-3), Yp1 = M.ty(1), Yp2 = M.ty(2);
   const insName = (i) => D.insNames[i];
+  // „scénář pro …“: celý systém místo „Všechny pojišťovny“
+  const proName = (i) => (i === "ALL" ? "celý systém" : insName(i));
   const segName = (k) => D.segments.find((s) => s.key === k).name;
   const shortSeg = (k) => segName(k).replace(/\s*\([^)]*\)\s*$/, "");
   const growth = (a, b) => (b ? (a / b - 1) * 100 : 0);
@@ -24,12 +26,13 @@
   const has = (text, stems) => stems.some((st) => text.includes(st));
 
   // ------------------------------------------------------------ živá čísla pro šablony
-  function ctx() {
-    const ins = A.state.ins, opt = A.state.opt;
+  // over = { ins, opt }: počítat pro scénář z chatu, ne pro to, co je zrovna nastavené na stránce
+  function ctx(over) {
+    const ins = (over && over.ins) || A.state.ins, opt = (over && over.opt) || A.state.opt;
     const f = M.forecast(ins, opt), base = M.forecast(ins, M.DEFAULTS);
     const p26 = D.costs[KP.plan1][ins], fz26 = D.fund[KP.plan1][ins];
     const drivers = M.SEG.map((k) => ({ k, d: f.seg[k] - p26.seg[k] })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
-    return { ins, name: insName(ins), opt, f, base, p26, fz26, drivers, u: M.uncertainty(ins), rc: M.reconcile(), mzT: D.mz[Y0] };
+    return { ins, name: insName(ins), opt, f, base, p26, fz26, drivers, u: M.uncertainty(ins), rc: M.reconcile(), mzT: D.mz[Y0], chat: !!over };
   }
   const mzGrowth = (keys) => {
     const s = D.mz[Y0].seg;
@@ -269,15 +272,22 @@
       id: "scen", sec: ["scenare"], q: "Proč scénář mění saldo právě o tolik?",
       keys: ["scenar", "posuvn", "o tolik", "zmen", "nastaven"],
       a: (c) => {
-        const dS = c.f.saldo - c.base.saldo;
+        const dS = c.f.saldo - c.base.saldo, dO = c.f.outlook[1].saldo - c.base.outlook[1].saldo;
         const parts = [
           ["příjmy", c.f.income - c.base.income], ["náklady na péči", -(c.f.health - c.base.health)], ["rizika a příležitosti MZ", c.f.sens - c.base.sens],
         ].filter((p) => Math.abs(p[1]) >= 500);
         return {
-          answer: Math.abs(dS) < 500
-            ? `Scénář je teď stejný jako vyhláška, saldo ${Y0} pro ${c.name} je ${bn(c.f.saldo, 2)}. Posuňte posuvník nebo vyberte připravený scénář a zeptejte se znovu.`
-            : `Scénář mění saldo ${Y0} pro ${c.name} o ${sgn(dS)} mld. Kč na ${bn(c.f.saldo, 2)}. Rozklad: ` + parts.map((p) => `${p[0]} ${sgn(p[1])} mld.`).join(", ") + ".",
-          reasons: [
+          answer: Math.abs(dS) < 500 && Math.abs(dO) >= 500
+            ? `Scénář saldo ${Y0} pro ${proName(c.ins)} nemění (${bn(c.f.saldo, 2)}), týká se až výhledu: saldo ${Yp2} se změní o ${sgn(dO)} mld. Kč na ${bn(c.f.outlook[1].saldo, 2)}. ` +
+              `Příjmy od roku ${Yp1} rostou jinak než objem mezd podle predikce MF, náklady zůstávají stejné.`
+            : Math.abs(dS) < 500
+            ? `Scénář je stejný jako vyhláška, saldo ${Y0} pro ${proName(c.ins)} je ${bn(c.f.saldo, 2)}.${c.chat ? "" : " Posuňte posuvník nebo vyberte připravený scénář a zeptejte se znovu."}`
+            : `Scénář mění saldo ${Y0} pro ${proName(c.ins)} o ${sgn(dS)} mld. Kč na ${bn(c.f.saldo, 2)}. Rozklad: ` + parts.map((p) => `${p[0]} ${sgn(p[1])} mld. Kč`).join(", ") + ".",
+          reasons: c.chat ? [
+            "Úprava růstu skupiny o 1 p. b. změní náklady o 1 % základu této skupiny.",
+            "Rizika a příležitosti MZ se pojišťovně připíšou podle jejího podílu na nákladech.",
+            "Tlačítkem „Otevřít ve Scénářích“ si scénář nastavíte na stránce a u každého posuvníku uvidíte, o kolik sám mění saldo.",
+          ] : [
             "Úprava růstu skupiny o 1 p. b. změní náklady o 1 % základu této skupiny.",
             "Úprava příjmů v % se týká příjmů pojišťovny.",
             "U každého posuvníku je napsáno, o kolik sám mění saldo.",
@@ -349,9 +359,15 @@
   }
 
   // odpověď ve stejném tvaru jako /api/why (+ demo, suggestions)
-  function why(question, section) {
+  const exact = (q) => FAQ.find((e) => e.q === String(q || "").trim());
+  function why(question, section, over) {
+    const c = ctx(over);
+    const ex = exact(question);
+    if (ex) {
+      const sugg = FAQ.filter((e) => e !== ex && e.sec.includes(section)).slice(0, 2).map((e) => e.q);
+      return Object.assign({ not_in_data: "" }, ex.a(c), { demo: true, matched: ex.q, suggestions: sugg });
+    }
     const r = rank(question, section);
-    const c = ctx();
     if (!r[0].score) {
       const sugg = FAQ.filter((e) => e.sec.includes(section)).slice(0, 3).map((e) => e.q);
       return {
@@ -387,6 +403,7 @@
   };
 
   function scenario(question) {
+    if (exact(question)) return { kind: "explain", interpretation: "Otázka na vysvětlení, ne nový scénář.", demo: true };
     const t = " " + norm(question) + " ";
     const tokens = t.split(/[^a-z0-9]+/).filter(Boolean);
     const sc = { kind: "scenario", ins: A.state.ins, baseMode: "os", incomeAdjPct: 0, groupAdj: [], sensitivity: [], outlookIncomeAdjPct: 0, interpretation: "", unsupported: "", demo: true };
@@ -427,6 +444,7 @@
       }
       if (has(cl, ["prijm", "prijem", "vyber", "pojistn", "poistn", "inkas"])) {
         sc.incomeAdjPct = unitMld ? Math.round((v * 1e6 / D.mz[Y0].income) * 10000) / 100 : v; seen.push("příjmy");
+        if (unitMld) sc.incomeMld = v;
         if (unitMld && sc.sensitivity.includes("vyber")) sc.sensitivity = sc.sensitivity.filter((x) => x !== "vyber");
         return;
       }
@@ -447,12 +465,12 @@
     const parts = [
       ...sc.groupAdj.map((g) => `${g.group} ${pct(g.pp).replace("%", "p. b.")}`),
       ...sc.sensitivity.map((id) => sens.find((s) => s.id === id).label),
-      sc.incomeAdjPct ? `příjmy ${Y0} ${pct(sc.incomeAdjPct)}` : "",
-      sc.outlookIncomeAdjPct ? `příjmy ${Yp1}+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
+      sc.incomeAdjPct ? (sc.incomeMld ? `výběr pojistného celého systému ${sc.incomeMld > 0 ? "+" : ""}${nf(1).format(sc.incomeMld)} mld. Kč, tedy příjmy každé pojišťovny ${pct(sc.incomeAdjPct)}` : `příjmy ${Y0} ${pct(sc.incomeAdjPct)}`) : "",
+      sc.outlookIncomeAdjPct ? `příjmy ${Yp1}–${Yp2} ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")} ročně proti růstu mezd` : "",
       sc.baseMode === "own" ? `základ ${Ym1}: nezávislý odhad skutečnosti` : sc.baseMode === "zpp" ? `základ ${Ym1}: plán pojišťoven` : "",
     ].filter(Boolean);
     sc.interpretation = parts.length
-      ? `Rozumím tomu jako scénář pro ${insName(sc.ins)}: ${parts.join(", ")}${/\.$/.test(parts[parts.length - 1]) ? "" : "."}`
+      ? `Rozumím tomu jako scénář pro ${proName(sc.ins)}: ${parts.join(", ")}${/\.$/.test(parts[parts.length - 1]) ? "" : "."}`
       : `Ve větě jsem nenašel změnu, kterou umím nastavit. Ukazuji výchozí prognózu pro ${insName(sc.ins)}.`;
     // žádná změna k nastavení: je to otázka na vysvětlení (např. „Která pojišťovna dopadne nejhůř?“),
     // ne scénář. Výchozí prognózu ukázat jen tehdy, když se ptá na konkrétní pojišťovnu a nic jiného nesedí.
@@ -475,9 +493,12 @@
       ["příležitosti z analýzy MZ", "rizika z analýzy MZ", s.dopad_rizik_MZ_mld],
     ].filter((p) => Math.abs(p[2]) >= 0.005).sort((x, y) => Math.abs(y[2]) - Math.abs(x[2]));
     const fm = (v) => (v > 0 ? "+" : "") + nf(2).format(v);
-    const answer = Math.abs(d) < 0.005
-      ? `Saldo ${Y0} pro ${results.pojistovna} zůstává ${nf(2).format(s[kS])} mld. Kč jako ve výchozí prognóze.`
-      : `Saldo ${Y0} pro ${results.pojistovna} se proti výchozí prognóze ${d > 0 ? "zlepší" : "zhorší"} o ${nf(2).format(Math.abs(d))} mld. Kč na ${nf(2).format(s[kS])} mld. Kč.` +
+    const kO = `saldo_${Yp2}_mld`, dO = s[kO] - b[kO];
+    const answer = Math.abs(d) < 0.005 && Math.abs(dO) >= 0.005
+      ? `Saldo ${Y0} pro ${proName(sc.ins)} se nemění (${nf(2).format(s[kS])} mld. Kč), scénář se projeví až ve výhledu: saldo ${Yp2} ${dO > 0 ? "se zlepší" : "se zhorší"} o ${nf(2).format(Math.abs(dO))} mld. Kč na ${nf(2).format(s[kO])} mld. Kč. Výhled je model, ne vyhláška.`
+      : Math.abs(d) < 0.005
+      ? `Saldo ${Y0} pro ${proName(sc.ins)} zůstává ${nf(2).format(s[kS])} mld. Kč jako ve výchozí prognóze.`
+      : `Saldo ${Y0} pro ${proName(sc.ins)} se proti výchozí prognóze ${d > 0 ? "zlepší" : "zhorší"} o ${nf(2).format(Math.abs(d))} mld. Kč na ${nf(2).format(s[kS])} mld. Kč.` +
         (parts.length ? ` Hlavní důvod: ${parts[0][2] > 0 ? parts[0][0] : parts[0][1]} (${fm(parts[0][2])} mld. Kč).` : "") +
         ` Rozpětí podle minulých chyb modelu: ${rng(f.band)}.`;
     const highlights = [
@@ -513,5 +534,5 @@
     };
   }
 
-  window.DEMO = { why, scenario, explain, extract, FAQ, questionsFor: (section) => FAQ.filter((e) => e.sec.includes(section)).map((e) => e.q) };
+  window.DEMO = { why, scenario, explain, extract, FAQ, isPrefilled: (q) => !!exact(q), questionsFor: (section) => FAQ.filter((e) => e.sec.includes(section)).map((e) => e.q) };
 })();
