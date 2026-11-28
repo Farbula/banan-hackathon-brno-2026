@@ -65,19 +65,21 @@ html[data-uploaded] .trust { display: none; }
 /* ============================================================ hero: stav a škála pásma neistoty */
 .hero .status.unsure { background: rgba(255, 212, 59, 0.16); color: var(--banan-yellow); }
 .range { position: relative; max-width: 520px; margin: 2px 0 6px; padding-top: 14px; }
-.range-track { position: relative; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.range { pointer-events: none; user-select: none; }
+.range-track { position: relative; height: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .range-band {
-  position: absolute; top: 0; bottom: 0; border-radius: 999px;
+  position: absolute; top: 0; bottom: 0; border-radius: 2px;
   background: linear-gradient(90deg, rgba(255, 122, 124, 0.55), rgba(255, 212, 59, 0.55) 55%, rgba(94, 230, 154, 0.55));
 }
-.range-zero { position: absolute; top: -6px; bottom: -6px; width: 1px; background: rgba(255, 255, 255, 0.5); }
+.range-zero { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 1px dashed rgba(255, 255, 255, 0.45); }
 .range-zero i {
   position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
   font-style: normal; font-size: 10px; font-weight: 600; color: rgba(255, 255, 255, 0.6);
 }
+/* odhad salda: tenká značka (ne kulatý jezdec, ať to nevypadá jako posuvník) */
 .range-dot {
-  position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
-  background: #fff; box-shadow: 0 0 0 3px rgba(13, 14, 20, 0.9), 0 0 0 5px rgba(255, 255, 255, 0.35);
+  position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 1px;
+  background: #fff; box-shadow: 0 0 0 1px rgba(13, 14, 20, 0.85);
   transition: left 0.6s var(--ease-out);
 }
 .range-band, .range-zero { transition: left 0.6s var(--ease-out), right 0.6s var(--ease-out); }
