@@ -260,6 +260,21 @@
     clearTimeout(msg._t); msg._t = setTimeout(() => (msg.textContent = ""), 3500);
   };
 
+  // ------------------------------------------------------------ přepínač vzhledu (patička)
+  function paintLook() {
+    const look = document.documentElement.dataset.look === "plain" ? "plain" : "banana";
+    document.querySelectorAll(".look-switch [data-look]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.look === look));
+  }
+  document.querySelector(".look-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-look]");
+    if (!b) return;
+    if (b.dataset.look === "plain") document.documentElement.dataset.look = "plain";
+    else delete document.documentElement.dataset.look;
+    try { localStorage.setItem("look", b.dataset.look); } catch (err) { /* bez úložiště se volba nepamatuje */ }
+    paintLook();
+  });
+  paintLook();
+
   // ------------------------------------------------------------ lišta se saldem (mobil)
   const resultCard = document.getElementById("resultCard"), bar = document.getElementById("scenBar");
   let resultVisible = true;

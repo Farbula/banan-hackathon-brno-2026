@@ -481,6 +481,35 @@ footer {
 }
 .foot-logo { height: 26px; width: auto; color: var(--banan-ink); }
 
+/* nenápadný přepínač vzhledu v patičce */
+.look-switch { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; font-size: 11px; color: var(--faint); }
+.look-switch span { margin-right: 4px; }
+.look-switch button {
+  border: 0; background: transparent; color: var(--faint); cursor: pointer;
+  font: inherit; font-size: 11px; padding: 3px 8px; border-radius: 999px;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.look-switch button:hover { color: var(--ink); }
+.look-switch button[aria-pressed="true"] { background: rgba(13, 14, 20, 0.07); color: var(--ink); }
+
+/* ============================================================ čistý vzhled (bez grafiky) */
+/* stejné barvy a ovládání, ale bez vzorů a září, klidné neutrální pozadí */
+html[data-look="plain"] {
+  --bg: #f6f5f1;
+  --fill: #f4f3ee;
+  --fill-2: #e9e7df;
+  --line: rgba(0, 0, 0, 0.07);
+  --faint: #8a877d;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.05), 0 16px 40px rgba(0, 0, 0, 0.08);
+}
+html[data-look="plain"] body { background: var(--bg); }
+html[data-look="plain"] .topbar { background: rgba(246, 245, 241, 0.85); }
+html[data-look="plain"] .card { box-shadow: var(--shadow); }
+html[data-look="plain"] .hero { background: #0d0e14; }
+html[data-look="plain"] nav button:hover { background: rgba(0, 0, 0, 0.04); }
+html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
+
 /* ============================================================ AI assistant */
 .banner {
   display: flex; align-items: center; gap: 10px;
