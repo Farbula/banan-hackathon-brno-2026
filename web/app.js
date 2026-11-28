@@ -750,7 +750,8 @@
   function renderStruct() {
     const chips = document.getElementById("groupChips");
     chips.innerHTML = [`<button data-g="" class="${state.group ? "" : "on"}">Vše</button>`, ...GROUPS.map((g) => `<button data-g="${g}" class="${state.group === g ? "on" : ""}">${g}</button>`)].join("");
-    chips.querySelectorAll("button").forEach((b) => (b.onclick = () => { state.group = b.dataset.g || null; renderStruct(); }));
+    // výběr skupiny nahoře zároveň přepne graf na celou skupinu („Vše“ = všechny náklady)
+    chips.querySelectorAll("button").forEach((b) => (b.onclick = () => { state.group = b.dataset.g || null; state.seg = state.group ? "g:" + state.group : "all"; renderStruct(); }));
 
     const s = M.series(state.ins, state.opt);
     const cols = s.slice(0, 4);
@@ -782,7 +783,7 @@
         body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${v.map((n) => `<td>${mil(n)}</td>`).join("")}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
       });
     });
-    if (!state.group) body += `<tr class="total"><td>Náklady na zdravotní služby celkem</td>${tot.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
+    if (!state.group) body += `<tr class="total seg ${state.seg === "all" ? "sel" : ""}" data-k="all" title="Zobrazit vývoj všech nákladů"><td>Náklady na zdravotní služby celkem</td>${tot.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
     document.getElementById("segMzNote").innerHTML = `<b>Δ % z dat</b> = naše prognóza ${Y0} proti plánu ${Ym1} pro ${insName(state.ins)}. <b>Růst dle MZ</b> = tabulka ${mzSrc} za celý systém (odhad ${Y0} / očekávaná skutečnost ${Ym1}), u skupin a celku ze součtu segmentů. ` +
       `Rozdíl vzniká hlavně tím, že MZ měří růst od očekávané skutečnosti ${Ym1}, kdežto pojišťovny plánovaly jinak (korekce OS / ZPP), a u jednotlivé pojišťovny jinou skladbou péče. Úpravy ve Scénářích se promítnou jen do Δ % z dat.`;
     const t = document.getElementById("segTable");
@@ -792,9 +793,9 @@
     // vybraný řádek: segment (klíč) nebo celá skupina ("g:Primární péče") = součet jejích segmentů
     const k = state.seg;
     const grpName = k.startsWith("g:") ? k.slice(2) : null;
-    const keys = grpName ? SEGS.filter((x) => x.group === grpName).map((x) => x.key) : [k];
+    const keys = k === "all" ? SEGS.map((x) => x.key) : grpName ? SEGS.filter((x) => x.group === grpName).map((x) => x.key) : [k];
     const val = (p) => keys.reduce((a, kk) => a + (p.seg[kk] || 0), 0);
-    document.getElementById("segTitle").textContent = `Vývoj: ${grpName ? grpName + " (celá skupina)" : segName(k)} (${insName(state.ins)})`;
+    document.getElementById("segTitle").textContent = `Vývoj: ${k === "all" ? "Náklady na zdravotní služby celkem" : grpName ? grpName + " (celá skupina)" : segName(k)} (${insName(state.ins)})`;
     chart("chSeg", {
       type: "bar",
       data: {
