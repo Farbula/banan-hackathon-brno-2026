@@ -577,8 +577,8 @@ html[data-look="plain"] body { background: var(--bg); }
 html[data-look="plain"] .topbar { background: rgba(246, 245, 241, 0.85); }
 html[data-look="plain"] .sidebar { background: rgba(255, 255, 255, 0.7); }
 html[data-look="plain"] #tabs button:hover { background: rgba(0, 0, 0, 0.04); }
-/* aktivní položka při najetí myší: pozadí zesvětlí, text a ikona žluté jako proužek po straně */
-html[data-look="plain"] #tabs button.active:not(.ai-tab):hover, html[data-look="plain"] #tabs button.active:not(.ai-tab):hover .ico { color: var(--banan-yellow); }
+/* aktivní položka při najetí myší: pozadí zesvětlí, proto text a ikona černé */
+html[data-look="plain"] #tabs button.active:not(.ai-tab):hover, html[data-look="plain"] #tabs button.active:not(.ai-tab):hover .ico { color: var(--ink); }
 html[data-look="plain"] .card { box-shadow: var(--shadow); }
 html[data-look="plain"] .hero { background: #0d0e14; }
 html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
