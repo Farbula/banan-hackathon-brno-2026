@@ -498,7 +498,7 @@
     const rows = D.insurers.map((i) => {
       const f = M.forecast(i, state.opt);
       const p26 = D.costs.ZPP2026[i].total;
-      return { i, f, g: growth(f.health, p26), per: (f.health * 1000) / f.insured, s26: D.fund.ZPP2026[i].saldo, s25: D.fund.VZ2025[i].saldo };
+      return { i, f, g: growth(f.health, p26), per: (f.health * 1000) / f.insuredStd, s26: D.fund.ZPP2026[i].saldo, s25: D.fund.VZ2025[i].saldo };
     }).sort((a, b) => a.f.saldo / a.f.income - b.f.saldo / b.f.income);
     const losers = rows.filter((r) => r.f.saldo < 0).length;
     const worst = rows[0], best = rows[rows.length - 1];
@@ -507,8 +507,8 @@
       ? `V roce 2027 skončí v deficitu <b>${losers} ze ${rows.length} pojišťoven</b>. Nejhůř vychází ${insName(worst.i)} (${sh(worst)} příjmů), nejlépe ${insName(best.i)} (${sh(best)}).`
       : `Všech ${rows.length} pojišťoven skončí v roce 2027 v přebytku. Nejtěsněji ${insName(worst.i)} (${sh(worst)} příjmů).`;
     const t = document.getElementById("insTable");
-    t.innerHTML = `<tr><th>Pojišťovna</th><th>Pojištěnci</th><th>Náklady 2027<br>mld. Kč</th><th>Růst vs plán 2026</th><th>Příjmy 2027<br>mld. Kč</th><th>Saldo 2025<br>skutečnost</th><th>Saldo 2026<br>plán</th><th>Saldo 2027<br>prognóza</th><th>Saldo / příjmy</th><th>Náklady na pojištěnce</th></tr>` +
-      rows.map((r) => `<tr class="${r.i === state.ins ? "sel" : ""}"><td>${r.i} ${insName(r.i)}</td><td>${nf(0).format(r.f.insured)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
+    t.innerHTML = `<tr><th>Pojišťovna</th><th>Standardizovaní<br>pojištěnci</th><th>Náklady 2027<br>mld. Kč</th><th>Růst vs plán 2026</th><th>Příjmy 2027<br>mld. Kč</th><th>Saldo 2025<br>skutečnost</th><th>Saldo 2026<br>plán</th><th>Saldo 2027<br>prognóza</th><th>Saldo / příjmy</th><th>Náklady na std.<br>pojištěnce</th></tr>` +
+      rows.map((r) => `<tr class="${r.i === state.ins ? "sel" : ""}"><td>${r.i} ${insName(r.i)}</td><td title="Skutečný počet: ${nf(0).format(r.f.insured)} (index ${nf(3).format(r.f.insuredStd / r.f.insured)})">${nf(0).format(r.f.insuredStd)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
     chart("chInsSaldo", {
       type: "bar",
       data: { labels: rows.map((r) => insName(r.i)), datasets: [
@@ -524,7 +524,7 @@
     });
     chart("chInsPer", {
       type: "bar",
-      data: { labels: rows.map((r) => insName(r.i)), datasets: [{ label: "Kč na pojištěnce 2027", data: rows.map((r) => r.per), backgroundColor: rows.map((r) => (r.i === state.ins ? C.accent : alpha(C.accent, 0.3))), barPercentage: 0.6 }] },
+      data: { labels: rows.map((r) => insName(r.i)), datasets: [{ label: "Kč na standardizovaného pojištěnce 2027", data: rows.map((r) => r.per), backgroundColor: rows.map((r) => (r.i === state.ins ? C.accent : alpha(C.accent, 0.3))), barPercentage: 0.6 }] },
       options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + nf(0).format(c.raw) + " Kč" } } } },
     });
   }
@@ -627,6 +627,7 @@
       <p><b>3. Příjmy.</b> Predikce MZ 605 mld. Kč pro rok 2027 rozdělená podle podílu pojišťovny na příjmech v plánu 2026 (předpoklad stabilního přerozdělování).</p>
       <p><b>4. Ostatní čerpání</b> (fondy, provoz) roste jako u MZ: fond prevence a ostatní fondy z 20,0 na 21,3 mld. Kč.</p>
       <p><b>5. Saldo</b> = příjmy − náklady na zdravotní služby − ostatní čerpání + vybrané položky citlivostní analýzy MZ.</p>
+      <p><b>Standardizovaní pojištěnci</b> (srovnání pojišťoven). Pojištěnci přepočtení podle nákladovosti: starší a chronicky nemocní se počítají víc, mladí a zdraví méně. Pojistné po přerozdělení se mezi pojišťovny dělí právě podle nich, proto je počítáme jako <code>všichni pojištěnci × podíl pojišťovny na pojistném po přerozdělení</code> (ř. 3 Základního fondu, ZPP 2026). Náklady na standardizovaného pojištěnce lze mezi pojišťovnami srovnávat bez vlivu věkové struktury. Saldo ani náklady v mld. Kč se tím nemění.</p>
       <p><b>6. Výhled 2028–2029</b> není vyhláška. Náklady rostou indexy ÚV 2027 (nebo zvoleným tempem), příjmy rostou s objemem mezd a platů podle predikce MF z listopadu 2026 (5,3 % a 4,8 %).</p>
       <h2>Ověření</h2>
       <p>Rok 2025: skutečnost 2024 × růsty z odůvodnění ÚV 2025 porovnaná se skutečností 2025. Rok 2026: očekávaná skutečnost 2025 × růsty z DZ ÚV 2026 porovnaná s plány pojišťoven. Všechny sešity procházejí kontrolou, že součet segmentů dává řádek „celkem“.</p>
@@ -645,12 +646,39 @@
       </ul>`;
   }
 
+  const RENDERERS = { prehled: renderOverview, struktury: renderStruct, pojistovny: renderInsurers, scenare: renderScen, overeni: renderCheck, metodika: renderMethod };
   function render() {
     const active = document.querySelector(".tab.active").id;
-    const fn = ({ prehled: renderOverview, struktury: renderStruct, pojistovny: renderInsurers, scenare: renderScen, overeni: renderCheck, metodika: renderMethod })[active];
+    const fn = RENDERERS[active];
     if (fn) fn();
     paintRanges();
     paintSegmented();
+  }
+
+  // Text části stránky pro AI asistenta (nadpisy, věty, tabulky po řádcích). Čísla počítá model,
+  // AI je jen vysvětluje. Neaktivní část se před čtením vykreslí (grafy se překreslí při zobrazení).
+  function sectionText(id) {
+    const el = document.getElementById(id);
+    if (!el || !RENDERERS[id]) return "";
+    RENDERERS[id]();
+    const out = [];
+    let line = "";
+    const flush = () => { const t = line.replace(/\s+/g, " ").trim(); if (t) out.push(t); line = ""; };
+    (function walk(n) {
+      if (n.nodeType === 3) { line += n.textContent; return; }
+      if (n.nodeType !== 1 || ["SCRIPT", "STYLE", "CANVAS", "SELECT", "BUTTON", "INPUT", "TEXTAREA"].includes(n.tagName)) return;
+      const block = /^(H\d|P|LI|TR|DIV|SECTION|TABLE|UL|OL|DETAILS|SUMMARY|LABEL)$/.test(n.tagName);
+      if (block) flush();
+      n.childNodes.forEach((c, i) => {
+        if ((c.tagName === "TD" || c.tagName === "TH") && i) line += " | ";
+        if (c.tagName === "BR") line += " ";
+        walk(c);
+      });
+      if (n.title) line += ` (${n.title})`;
+      if (block) flush();
+    })(el);
+    flush();
+    return out.join("\n");
   }
 
   // nastaví scénář (např. od AI asistenta) včetně ovládacích prvků na záložce Scénáře
@@ -674,7 +702,7 @@
   }
   function showTab(id) { document.querySelector(`#tabs button[data-tab="${id}"]`).click(); }
 
-  window.APP = { state, render, applyScenario, showTab, GROUPS, fmt: { bn, pct, nf, cls, mil } };
+  window.APP = { state, render, applyScenario, showTab, sectionText, GROUPS, fmt: { bn, pct, nf, cls, mil } };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře
   if (scenarioFromHash()) { syncControls(); showTab("scenare"); } else render();
   // grafy měří popisky písmem; po načtení webového písma je překreslíme, aby se neusekly

@@ -4,6 +4,7 @@ Spuštění:  .venv/bin/python tools/build_data.py
 Všechny částky v tis. Kč (stejně jako zdrojové sešity).
 """
 import json
+import os
 import re
 import warnings
 from pathlib import Path
@@ -12,7 +13,7 @@ import openpyxl
 
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "data" / "ucty-pojistoven"
+D = Path(os.environ.get("UHRADOVKA_DATA", ROOT / "data")) / "ucty-pojistoven"
 OUT = ROOT / "web" / "data.js"
 
 INSURERS = ["111", "201", "205", "207", "209", "211", "213"]
@@ -201,6 +202,8 @@ def load_fund_vz(path):
         out[ins] = {
             "income": d["I."][ins], "spending": e["II."][ins], "health": e["1"][ins],
             "saldo": saldo[ins], "insured": z["2"][ins],
+            # ř. 3: pojistné po přerozdělení – základ pro standardizované pojištěnce
+            "premium": d["3"][ins],
         }
     return out
 
@@ -212,7 +215,7 @@ def load_fund_zpp(path, period):
     d_idx = next(i for i, r in enumerate(rs) if str(r[0] or "").strip() == "D.")
     start, cols = zpp_columns(rs[d_idx:], period)
     part = rs[d_idx:]
-    inc = spe = hea = sal = None
+    inc = spe = hea = sal = prem = None
     sect = "D."
     for r in part[start:]:
         code = str(r[0] or "").strip()
@@ -222,6 +225,8 @@ def load_fund_zpp(path, period):
         vals = {k: num(r[j]) for j, k in cols.items()}
         if sect == "D." and code == "I." and inc is None:
             inc = vals
+        if sect == "D." and code == "3" and prem is None:
+            prem = vals
         if sect == "E." and code == "II." and spe is None:
             spe = vals
         if sect == "E." and code == "1" and hea is None:
@@ -234,7 +239,7 @@ def load_fund_zpp(path, period):
     out = {}
     for ins in INSURERS + ["SZP", "ALL"]:
         out[ins] = {"income": inc[ins], "spending": spe[ins], "health": hea[ins],
-                    "saldo": sal[ins], "insured": z["2"][ins]}
+                    "saldo": sal[ins], "insured": z["2"][ins], "premium": prem[ins]}
     return out
 
 

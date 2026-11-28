@@ -18,6 +18,7 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 ## AI asistent
 
 - **Zeptej se simulátoru:** otázka v češtině → AI vrátí parametry scénáře (JSON) → čísla spočítá `web/model.js` → AI je slovy popíše. AI sama nic nepočítá.
+- **Vysvětli a zdůvodni:** otázka „proč / jak / odkud“ k vybrané části stránky (nebo k celému simulátoru) → AI dostane text této části (tabulky, závěry) a metodiku a odpoví jen z nich, se zdrojem. Každá záložka má tlačítko „Zeptat se AI“. Otázku na vysvětlení položenou do „Zeptej se simulátoru“ AI rozpozná a odpoví stejně.
 - **Čtečka vyhlášky:** AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a citlivostní analýzu. U let 2025–2027 se výsledek porovná s ručně ověřenými hodnotami (počet shodných čísel). U roku 2027 lze simulátor přepočítat s vytěženými parametry.
 - Model `claude-opus-5-5`, strukturovaný výstup (JSON schéma), při odmítnutí automatický záložní model.
 
@@ -25,6 +26,7 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 
 ```bash
 .venv/bin/python tools/build_data.py
+# data mimo repozitář:  UHRADOVKA_DATA=/cesta/k/data .venv/bin/python tools/build_data.py
 ```
 
 ## Soubory
@@ -35,7 +37,7 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 | `web/model.js` | Výpočet: prognóza 2027, výhled, backtest 2025 a 2026, kontrola proti MZ |
 | `web/app.js` | Stránka: přehled, struktury péče, srovnání pojišťoven, scénáře, ověření, metodika |
 | `web/assistant.js` | Záložka AI asistent (dotazy a čtečka vyhlášky) |
-| `server/main.py` | FastAPI: obsluhuje `web/` a `/api/scenario`, `/api/explain`, `/api/extract` |
+| `server/main.py` | FastAPI: obsluhuje `web/` a `/api/scenario`, `/api/explain`, `/api/why`, `/api/extract` |
 | `server/ai.py` | Volání Claude API, JSON schémata, porovnání vytěžených čísel |
 
 ## Ověřené výsledky
@@ -44,3 +46,7 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 - Test na roce 2025: chyba −1,1 % za systém (vlastní odhad MZ tehdy −2,3 %).
 - Kontrola plánu 2026: chyba −0,3 % proti plánům pojišťoven.
 - Ve všech sešitech dává součet segmentů přesně řádek „celkem“.
+
+## Standardizovaní pojištěnci
+
+Srovnání pojišťoven počítá náklady na **standardizovaného pojištěnce**, aby nezáleželo na věkové struktuře klientů. Počty nejsou v datech přímo, odvozujeme je z přerozdělení: `std. pojištěnci = všichni pojištěnci × podíl pojišťovny na pojistném po přerozdělení` (ř. 3 Základního fondu, ZPP 2026). Index (std. / skutečný počet) vychází od 0,92 (ČPZP, OZP) po 1,035 (VZP).

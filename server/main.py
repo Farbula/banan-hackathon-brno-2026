@@ -38,6 +38,14 @@ class ExplainReq(BaseModel):
     results: Dict[str, Any]
 
 
+class WhyReq(BaseModel):
+    question: str
+    section: str
+    section_name: str
+    context: str
+    methodology: str
+
+
 def run(fn, *args):
     try:
         return fn(*args)
@@ -62,6 +70,14 @@ def scenario(req: ScenarioReq):
 @app.post("/api/explain")
 def explain(req: ExplainReq):
     return run(ai.explain, req.question, req.scenario, req.results)
+
+
+@app.post("/api/why")
+def why(req: WhyReq):
+    if not req.question.strip():
+        raise HTTPException(400, "Prázdná otázka.")
+    # strop na velikost vstupu (celá stránka má desítky tisíc znaků)
+    return run(ai.why, req.question, req.section_name, req.context[:60000], req.methodology[:20000])
 
 
 def _extract(pdf_bytes, name):
