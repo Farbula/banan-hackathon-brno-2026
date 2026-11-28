@@ -412,7 +412,7 @@
   const outCostEl = document.getElementById("outCost");
   outCostEl.min = Math.max(0, Math.floor(UV_PCT) - 3); outCostEl.max = Math.ceil(UV_PCT) + 3; outCostEl.step = 0.1;
   outCostEl.value = UV_PCT; outCostEl.dataset.zero = UV_PCT;
-  document.getElementById("outScale").innerHTML = `<span>${nf(0).format(+outCostEl.min)} %</span><span>ÚV ${Y0}: ${nf(1).format(UV_PCT)} %</span><span>${nf(0).format(+outCostEl.max)} %</span>`;
+  document.getElementById("outScale").innerHTML = `<span>${nf(0).format(+outCostEl.min)} %</span><span>${nf(0).format(+outCostEl.max)} %</span>`;
   bind("outCost", (e) => {
     state.opt.outlookCostPct = +e.value;
     document.getElementById("outCostUseMz").checked = false;
@@ -484,7 +484,7 @@
     try {
       const c = JSON.parse(decodeURIComponent(location.hash.slice(8)));
       const o = JSON.parse(JSON.stringify(M.DEFAULTS));
-      o.baseMode = c.b === "zpp" ? "zpp" : "os";
+      o.baseMode = ["zpp", "own"].includes(c.b) ? c.b : "os";
       o.incomeAdjPct = +c.ia || 0;
       Object.entries(c.g || {}).forEach(([k, v]) => { if (GROUPS.includes(k)) o.groupAdjPct[k] = +v; });
       (c.s || []).forEach((id) => { if (SENS.some((x) => x.id === id)) o.sensitivity[id] = true; });
@@ -752,7 +752,18 @@
       return `<td${title ? ` title="${title}"` : ""}>${pct(m)}</td><td class="${Math.abs(diff) < 0.05 ? "" : Math.abs(diff) < 1 ? "warn" : "neg"}">${Math.abs(diff) < 0.05 ? "0,0" : (diff > 0 ? "+" : "") + nf(1).format(diff)}</td>`;
     };
     const mzSrc = `${dcT.name || "Důvodová zpráva k ÚV " + Y0}${dcT.tablePage ? ", str. " + dcT.tablePage : ""}`;
-    const head = `<tr><th>Segment</th>${cols.map((p) => `<th>${p.year}<br><span class="ref">${p.kind}</span></th>`).join("")}<th>Δ ${Y0}/${Ym1}<br>mil. Kč</th><th title="Náš výpočet: prognóza ${Y0} proti plánu ${Ym1} vybrané pojišťovny">Δ %<br><span class="ref">data</span></th><th title="${mzSrc}: odhad ${Y0} proti očekávané skutečnosti ${Ym1}, celý systém">Růst dle MZ<br><span class="ref">DZ ÚV ${Y0}</span></th><th title="Δ % z dat minus růst podle MZ, v procentních bodech">Rozdíl<br><span class="ref">p. b.</span></th><th>Podíl ${Y0}</th></tr>`;
+    // očekávaná skutečnost T−1 podle MZ a nezávislý odhad z dat (MODEL.ownEstimate), vloženo mezi plán a prognózu
+    const oe = M.ownEstimate(state.ins);
+    const sumK = (o, keys) => keys.reduce((a, k) => a + (o[k] || 0), 0);
+    const estCells = (keys) => {
+      if (!oe) return "";
+      const m = sumK(oe.mzSeg, keys), e = sumK(oe.seg, keys), d = growth(e, m);
+      return `<td>${mil(m)}</td><td class="own-est">${mil(e)}<div class="band-cell">${m ? (d > 0 ? "+" : "") + nf(1).format(d) + " % vs MZ" : ""}</div></td>`;
+    };
+    const valCells = (v, keys) => `${v.slice(0, 3).map((n) => `<td>${mil(n)}</td>`).join("")}${estCells(keys)}<td>${mil(v[3])}</td>`;
+    const estHead = oe ? `<th title="${mzSrc}: plán pojišťovny ${Ym1} opravený MZ po segmentech na očekávanou skutečnost">${Ym1}<br><span class="ref">oček. skutečnost MZ</span></th>` +
+      `<th class="own-est" title="Skutečnost ${oe.baseYear} (výroční zprávy) × indexy ÚV ${oe.indexYear} × (1 + ${nf(2).format(oe.biasPct)} %) – o tolik stejný postup podhodnotil test na roce ${oe.baseYear}">${Ym1}<br><span class="ref">nezávislý odhad</span></th>` : "";
+    const head = `<tr><th>Segment</th>${cols.slice(0, 3).map((p) => `<th>${p.year}<br><span class="ref">${p.kind}</span></th>`).join("")}${estHead}<th>${cols[3].year}<br><span class="ref">${cols[3].kind}</span></th><th>Δ ${Y0}/${Ym1}<br>mil. Kč</th><th title="Náš výpočet: prognóza ${Y0} proti plánu ${Ym1} vybrané pojišťovny">Δ %<br><span class="ref">data</span></th><th title="${mzSrc}: odhad ${Y0} proti očekávané skutečnosti ${Ym1}, celý systém">Růst dle MZ<br><span class="ref">DZ ÚV ${Y0}</span></th><th title="Δ % z dat minus růst podle MZ, v procentních bodech">Rozdíl<br><span class="ref">p. b.</span></th><th>Podíl ${Y0}</th></tr>`;
     let body = "";
     const groups = state.group ? [state.group] : GROUPS;
     let tot = [0, 0, 0, 0];
@@ -760,18 +771,26 @@
       const segs = SEGS.filter((x) => x.group === g);
       const gv = cols.map((p) => segs.reduce((a, x) => a + p.seg[x.key], 0));
       gv.forEach((v, i) => (tot[i] += v));
-      body += `<tr class="group"><td>${g}</td>${gv.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
+      body += `<tr class="group"><td>${g}</td>${valCells(gv, segs.map((x) => x.key))}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
       segs.forEach((x) => {
         const v = cols.map((p) => p.seg[x.key]);
-        body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${v.map((n) => `<td>${mil(n)}</td>`).join("")}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
+        body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${valCells(v, [x.key])}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
       });
     });
-    if (!state.group) body += `<tr class="total"><td>Náklady na zdravotní služby celkem</td>${tot.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
+    if (!state.group) body += `<tr class="total"><td>Náklady na zdravotní služby celkem</td>${valCells(tot, groups.flatMap((g) => SEGS.filter((x) => x.group === g).map((x) => x.key)))}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
     document.getElementById("segMzNote").innerHTML = `<b>Δ % z dat</b> = naše prognóza ${Y0} proti plánu ${Ym1} pro ${insName(state.ins)}. <b>Růst dle MZ</b> = tabulka ${mzSrc} za celý systém (odhad ${Y0} / očekávaná skutečnost ${Ym1}), u skupin a celku ze součtu segmentů. ` +
       `Rozdíl vzniká hlavně tím, že MZ měří růst od očekávané skutečnosti ${Ym1}, kdežto pojišťovny plánovaly jinak (korekce OS / ZPP), a u jednotlivé pojišťovny jinou skladbou péče. Úpravy ve Scénářích se promítnou jen do Δ % z dat.`;
+    if (oe) document.getElementById("segMzNote").innerHTML += `<br><b>${Ym1} oček. skutečnost MZ</b> = plán pojišťovny opravený ministerstvem po segmentech (z plánů). <b>${Ym1} nezávislý odhad</b> = skutečnost ${oe.baseYear} z výročních zpráv × indexy ÚV ${oe.indexYear} × (1 + ${nf(2).format(oe.biasPct)} %); přirážka je systematické podhodnocení stejného postupu v testu na roce ${oe.baseYear}. ` +
+      `Za ${insName(state.ins)}: MZ ${bn(oe.mzTotal, 1)}, nezávislý odhad <b>${bn(oe.total, 1)}</b> (${pct(growth(oe.total, oe.mzTotal))}). U jednotlivých segmentů je odhad méně spolehlivý než u součtů.`;
     const t = document.getElementById("segTable");
     t.innerHTML = head + body;
-    t.querySelectorAll("tr.seg").forEach((r) => (r.onclick = () => { state.seg = r.dataset.k; renderStruct(); }));
+    t.querySelectorAll("tr.seg").forEach((r) => (r.onclick = () => {
+      state.seg = r.dataset.k; renderStruct();
+      // graf je až pod dlouhou tabulkou: po kliknutí na řádek k němu sjet, jinak změna není vidět
+      const card = document.getElementById("segTitle").closest(".card");
+      card.classList.add("in");
+      card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    }));
 
     const k = state.seg;
     document.getElementById("segTitle").textContent = `Vývoj: ${segName(k)} (${insName(state.ins)})`;
@@ -1060,8 +1079,8 @@
   //   T−1 = skutečnost × (základ T−1 / skutečnost T−2) – základ T−1 stejný jako v prognóze (ZPP T−1, příp. korekce MZ)
   //   T   = T−1 × index ÚV T vč. úprav ze záložky Scénáře
   function hospForecast(h, opt) {
-    const vz25 = D.costs[KP.a2].ALL.seg, zpp26 = D.costs[KP.plan1].ALL.seg;
-    const base26 = (k) => zpp26[k] * (opt.baseMode === "os" ? M.osAdj(k) : 1);
+    const vz25 = D.costs[KP.a2].ALL.seg;
+    const b26 = M.baseFor("ALL", opt.baseMode), base26 = (k) => b26[k];
     const part = (keys) => {
       const a25 = keys.reduce((a, k) => a + vz25[k], 0);
       const a26 = keys.reduce((a, k) => a + base26(k), 0);
@@ -1306,6 +1325,7 @@
     const o = state.opt, parts = [];
     const preset = PRESETS.find((p) => p.id === state.preset);
     if (o.baseMode === "zpp") parts.push("základ: čistý plán pojišťoven");
+    if (o.baseMode === "own") parts.push(`základ: nezávislý odhad skutečnosti ${Ym1}`);
     if (o.incomeAdjPct) parts.push(`příjmy ${Y0} ${pct(o.incomeAdjPct)}`);
     Object.entries(o.groupAdjPct || {}).filter(([, v]) => v).forEach(([g, v]) => parts.push(`${g} ${pct(v).replace("%", "p. b.")}`));
     SENS.filter((x) => o.sensitivity[x.id]).forEach((x) => parts.push(x.label));
@@ -1418,13 +1438,14 @@
   }
   // Karta s tabulkou, která se vejde na jednu stránku A4, se v tisku nerozdělí (class keep).
   // Delší tabulky se zalomit musí. Výška stránky A4 bez okrajů je asi 1015 px, necháme rezervu.
+  // Celé na jedné stránce zůstanou jen krátké tabulky (do třetiny stránky A4, ~340 px), aby po nich
+  // nezůstávala velká prázdná místa. Delší tabulky se normálně zalomí po řádcích.
   function keepTogether() {
-    const PAGE = 1010; // i při mírném přestřelení Chrome kartu prostě zalomí (avoid je jen přání)
+    const SHORT = 340;
     document.querySelectorAll("main .card").forEach((c) => {
       if (!c.querySelector("table") || !c.offsetHeight) return;
-      if (c.offsetHeight < PAGE) { c.classList.add("keep"); return; }
-      // karta je delší než stránka: aspoň každou tabulku, která se na stránku vejde, nechat celou
-      c.querySelectorAll(".tablewrap").forEach((w) => w.offsetHeight < PAGE && w.classList.add("keep"));
+      if (c.offsetHeight < SHORT) { c.classList.add("keep"); return; }
+      c.querySelectorAll(".tablewrap").forEach((w) => w.offsetHeight > 0 && w.offsetHeight < SHORT && w.classList.add("keep"));
     });
   }
   function clearSnapshots() {
@@ -1545,7 +1566,7 @@
     sens.filter((id) => !SENS.some((x) => x.id === id)).forEach((id) => warn.push(`neznámé riziko „${id}“`));
     applyScenario({
       ins: ins && (ins === "ALL" || ins === "SZP" || D.insurers.includes(ins)) ? ins : state.ins,
-      baseMode: (sc.baseMode || sc.b) === "zpp" ? "zpp" : "os",
+      baseMode: ["zpp", "own"].includes(sc.baseMode || sc.b) ? (sc.baseMode || sc.b) : "os",
       incomeAdjPct: +(sc.incomeAdjPct ?? sc.ia) || 0,
       outlookIncomeAdjPct: +(sc.outlookIncomeAdjPct ?? sc.oi) || 0,
       groupAdj: (sc.groupAdj || Object.entries(groups).map(([group, pp]) => ({ group, pp: +pp }))).filter((g) => GROUPS.includes(g.group)),

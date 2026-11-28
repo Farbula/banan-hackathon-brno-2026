@@ -287,12 +287,16 @@
       },
     },
     {
-      id: "basemode", sec: ["scenare", "metodika"], q: "Co znamená „Podle MZ“ a „Plán pojišťoven“?",
-      keys: ["podle mz", "plan pojist", "zaklad", "vychozi", "korekc", "ocekavan"],
+      id: "basemode", sec: ["scenare", "metodika", "struktury"], q: "Co znamená „Podle MZ“, „Plán pojišťoven“ a „Nezávislý odhad“?",
+      keys: ["podle mz", "plan pojist", "zaklad", "vychozi", "korekc", "ocekavan", "nezavisl", "vlastni odhad"],
       a: (c) => ({
         answer: `„Podle MZ“ vezme plán pojišťovny na rok ${Ym1} a opraví ho po segmentech na očekávanou skutečnost ${Ym1} z důvodové zprávy, stejně jako to dělá ministerstvo. „Plán pojišťoven“ použije plán bez opravy. ` +
           `Za celý systém je očekávaná skutečnost ${bn(c.mzT.total[0], 1)} proti plánu ${c.mzT.total_zpp ? bn(c.mzT.total_zpp, 1) : "pojišťoven"}.`,
-        reasons: ["Doporučujeme „Podle MZ“: jen tak výsledek sedí s oficiálním dopadem vyhlášky."],
+        reasons: [
+          (() => { const e = M.ownEstimate(c.ins); return e ? `„Nezávislý odhad“ nevychází z plánů, ale ze skutečnosti ${e.baseYear} × indexy ÚV ${e.indexYear} × (1 + ${nf(2).format(e.biasPct)} % za podhodnocení metody v testu). Pro ${c.name}: ${bn(e.total, 2)} proti ${bn(e.mzTotal, 2)} podle MZ (${pct(growth(e.total, e.mzTotal))}).` : ""; })(),
+          `S nezávislým odhadem vychází saldo ${Y0} pro ${c.name} ${bn(M.forecast(c.ins, Object.assign({}, c.opt, { baseMode: "own" })).saldo, 2)} místo ${bn(M.forecast(c.ins, Object.assign({}, c.opt, { baseMode: "os" })).saldo, 2)}.`,
+          "Doporučujeme „Podle MZ“: jen tak výsledek sedí s oficiálním dopadem vyhlášky; nezávislý odhad ukazuje riziko, že náklady jsou už letos vyšší.",
+        ].filter(Boolean),
         sources: [dzRef(Y0), "Metodika, krok 1"],
       }),
     },
@@ -435,12 +439,14 @@
       });
     }
     if (has(t, ["plan pojist", "plan poist", "bez korekc", "bez oprav"])) sc.baseMode = "zpp";
+    if (has(t, ["nezavisl", "vlastni odhad", "vlastny odhad", "nas odhad", "vyssi naklady " + Ym1, "naklady " + Ym1 + " budou vyssi", "skutecnost " + Ym1 + " vyssi"])) sc.baseMode = "own";
 
     const parts = [
       ...sc.groupAdj.map((g) => `${g.group} ${pct(g.pp).replace("%", "p. b.")}`),
       ...sc.sensitivity.map((id) => sens.find((s) => s.id === id).label),
       sc.incomeAdjPct ? `příjmy ${Y0} ${pct(sc.incomeAdjPct)}` : "",
       sc.outlookIncomeAdjPct ? `příjmy ${Yp1}+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
+      sc.baseMode === "own" ? `základ ${Ym1}: nezávislý odhad skutečnosti` : sc.baseMode === "zpp" ? `základ ${Ym1}: plán pojišťoven` : "",
     ].filter(Boolean);
     sc.interpretation = parts.length
       ? `Rozumím tomu jako scénář pro ${insName(sc.ins)}: ${parts.join(", ")}${/\.$/.test(parts[parts.length - 1]) ? "" : "."}`
