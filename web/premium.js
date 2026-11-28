@@ -98,8 +98,10 @@
     }), { rootMargin: "0px 0px -6% 0px" });
     const vh = window.innerHeight;
     document.querySelectorAll("main .card, main .grid2 > .card").forEach((el) => {
-      // co je vidět hned po načtení, neschovávat (žádné probliknutí)
-      if (el.getBoundingClientRect().top < vh && el.offsetParent) return;
+      // co je vidět hned po načtení, neschovávat (žádné probliknutí);
+      // karty v neaktivních záložkách taky ne: observer po přepnutí záložky spolehlivě nevystřelí
+      // a karta by zůstala neviditelná (např. graf Vývoj segmentu ve Strukturách péče)
+      if (!el.offsetParent || el.getBoundingClientRect().top < vh) return;
       el.classList.add("reveal");
       io.observe(el);
     });
