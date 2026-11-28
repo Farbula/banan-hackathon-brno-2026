@@ -134,7 +134,11 @@
     hs.value = k; hs.onchange();
   }
   hospChipsEl.addEventListener("click", (e) => { const b = e.target.closest("[data-hosp]"); if (b) pickHosp(b.dataset.hosp); });
-  const isHospTab = () => document.querySelector(".tab.active").id === "nemocnice";
+  state.scenMode = "ins";
+  const isHospTab = () => {
+    const t = document.querySelector(".tab.active").id;
+    return t === "nemocnice" || (t === "scenare" && state.scenMode === "hosp");
+  };
 
   // šipky vlevo/vpravo přepínají jako u přepínače
   [[chipsEl, "ins", () => state.ins, pickIns], [hospChipsEl, "hosp", () => state.hosp, pickHosp]].forEach(([el, key, cur, pick]) =>
@@ -185,42 +189,63 @@
     pk.classList.remove("flash"); void pk.offsetWidth; pk.classList.add("flash");
   }
   const reduceMotionPick = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.getElementById("sideIns").addEventListener("click", goPicker);
+
+  // karta v sidebaru se ukáže, až když hlavní výběr pod nadpisem odjede z obrazovky
+  const pickerSeen = new Map();
+  document.getElementById("pojistovny").addEventListener("click", (e) => {
+    const r = e.target.closest("tr.pick[data-ins]");
+    if (r) pickIns(r.dataset.ins);
+  });
+  function syncSideIns() {
+    const seen = [...pickerSeen.values()].some(Boolean);
+    document.body.classList.toggle("picker-in-view", seen);
+    if (seen && !sideMenu.hidden) setMenu(sideIns, sideMenu, false);
+  }
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => pickerSeen.set(en.target.id, en.isIntersecting));
+      syncSideIns();
+    });
+    ["insPicker", "hospPicker"].forEach((id) => io.observe(document.getElementById(id)));
+  }
 
   // mobilní lišta: tlačítko vpravo nahoře otevře seznam pojišťoven
   const topIns = document.getElementById("topIns");
   const insMenu = document.getElementById("insMenu");
-  function fillInsMenu() {
-    if (isHospTab()) {
-      insMenu.innerHTML = Object.values(HOSPS).map((x) =>
-        `<button type="button" role="option" data-pick="${x.key}" aria-selected="${x.key === state.hosp}"><span class="nm"><b>${x.short}</b><small>${x.name}</small></span></button>`).join("");
-      return;
-    }
-    insMenu.innerHTML = ["ALL", "SZP", ...D.insurers].map((i, n) =>
+  // seznam pojišťoven (nebo nemocnic) pro rozbalovací menu: v mobilní liště i u karty v sidebaru
+  function menuHTML() {
+    if (isHospTab()) return Object.values(HOSPS).map((x) =>
+      `<button type="button" role="option" data-pick="${x.key}" aria-selected="${x.key === state.hosp}"><span class="nm"><b>${x.short}</b><small>${x.name}</small></span></button>`).join("");
+    return ["ALL", "SZP", ...D.insurers].map((i, n) =>
       (n === 2 ? '<div class="ins-menu-sep" role="separator"></div>' : "") +
       `<button type="button" role="option" data-pick="${i}" aria-selected="${i === state.ins}"><span class="ins-code${i.length === 3 ? "" : " agg"}">${i.length === 3 ? i : i === "ALL" ? "Σ" : "ZP"}</span><span class="nm"><b>${shortName(i)}</b>${i.length === 3 ? "" : `<small>${subName(i)}</small>`}</span></button>`).join("");
   }
-  function setInsMenu(open) {
-    if (open) fillInsMenu();
-    insMenu.hidden = !open;
-    topIns.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) (insMenu.querySelector('[aria-selected="true"]') || insMenu.querySelector("[data-pick]")).focus();
+  const sideIns = document.getElementById("sideIns"), sideMenu = document.getElementById("sideMenu");
+  const MENUS = [[topIns, insMenu], [sideIns, sideMenu]];
+  function setMenu(btn, menu, open) {
+    if (open) { MENUS.forEach(([b, m]) => m !== menu && setMenu(b, m, false)); menu.innerHTML = menuHTML(); }
+    menu.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) (menu.querySelector('[aria-selected="true"]') || menu.querySelector("[data-pick]")).focus();
   }
-  topIns.addEventListener("click", (e) => { e.stopPropagation(); setInsMenu(insMenu.hidden); });
-  insMenu.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-pick]");
-    if (!b) return;
-    setInsMenu(false); topIns.focus();
-    if (isHospTab()) pickHosp(b.dataset.pick); else pickIns(b.dataset.pick);
+  const setInsMenu = (open) => setMenu(topIns, insMenu, open);
+  MENUS.forEach(([btn, menu]) => {
+    btn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(btn, menu, menu.hidden); });
+    menu.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (!b) return;
+      setMenu(btn, menu, false); btn.focus();
+      if (isHospTab()) pickHosp(b.dataset.pick); else pickIns(b.dataset.pick);
+    });
+    menu.addEventListener("keydown", (e) => {
+      const items = [...menu.querySelectorAll("[data-pick]")];
+      const k = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault(); items[(k + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+      } else if (e.key === "Escape") { e.stopPropagation(); setMenu(btn, menu, false); btn.focus(); }
+    });
   });
-  insMenu.addEventListener("keydown", (e) => {
-    const items = [...insMenu.querySelectorAll("[data-pick]")];
-    const k = items.indexOf(document.activeElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault(); items[(k + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
-    } else if (e.key === "Escape") { e.stopPropagation(); setInsMenu(false); topIns.focus(); }
-  });
-  document.addEventListener("click", (e) => { if (!insMenu.hidden && !insMenu.contains(e.target)) setInsMenu(false); });
+  document.addEventListener("click", (e) => MENUS.forEach(([b, m]) => { if (!m.hidden && !m.contains(e.target)) setMenu(b, m, false); }));
 
   // ------------------------------------------------------------ výsuvné menu (úzké obrazovky)
   const menuBtn = document.getElementById("menuBtn");
@@ -296,7 +321,7 @@
   const gs = document.getElementById("groupSliders");
   GROUPS.forEach((g) => {
     const id = "g_" + GROUPS.indexOf(g);
-    gs.insertAdjacentHTML("beforeend", `<label class="row">${g} <span class="val" id="${id}v">0 p. b.</span><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="impact" id="${id}i"></span></label>`);
+    gs.insertAdjacentHTML("beforeend", `<label class="row" data-group="${g}"${["Nemocnice", "Centrové léky"].includes(g) ? " data-hosp" : ""}><span class="gname">${g}</span> <span class="val" id="${id}v">0 p. b.</span><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="impact" id="${id}i"></span></label>`);
   });
   GROUPS.forEach((g, n) => {
     const el = document.getElementById("g_" + n);
@@ -330,10 +355,26 @@
     { id: "prijmy", name: "Slabší výběr pojistného", desc: `Příjmy ${Y0} o 2 % pod predikcí MZ`, sc: { incomeAdjPct: -2 } },
   ].filter((p) => !p.sc.groupAdj || p.sc.groupAdj.every((g) => GROUPS.includes(g.group)));
   state.preset = "vyhlaska";
+  // předvolby pro scénář nemocnice: mění jen růst úhrad nemocnic a centrových léků
+  const PRESETS_H = [
+    { id: "vyhlaska", name: "Podle vyhlášky", desc: "Úhrady rostou přesně podle ÚV", sc: {} },
+    { id: "h_nem_up", name: "Štědřejší vyhláška", desc: "Akutní péče v nemocnicích +1 p. b.", sc: { groupAdj: [{ group: "Nemocnice", pp: 1 }] } },
+    { id: "h_nem_down", name: "Úspornější vyhláška", desc: "Akutní péče v nemocnicích −1 p. b.", sc: { groupAdj: [{ group: "Nemocnice", pp: -1 }] } },
+    { id: "h_cl_up", name: "Dražší centrová léčba", desc: "Centrové léky +3 p. b. (nové léky)", sc: { groupAdj: [{ group: "Centrové léky", pp: 3 }] } },
+    { id: "h_both", name: "Nemocnice i léky rostou", desc: "Akutní péče +1 p. b., centrové léky +2 p. b.", sc: { groupAdj: [{ group: "Nemocnice", pp: 1 }, { group: "Centrové léky", pp: 2 }] } },
+  ].filter((p) => !p.sc.groupAdj || p.sc.groupAdj.every((g) => GROUPS.includes(g.group)));
+  const activePresets = () => (isHospTab() ? PRESETS_H : PRESETS);
+  document.getElementById("scenModeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (!b || b.dataset.mode === state.scenMode) return;
+    state.scenMode = b.dataset.mode;
+    if (!activePresets().some((p) => p.id === state.preset)) state.preset = null;
+    render();
+  });
   document.getElementById("presets").addEventListener("click", (e) => {
     const b = e.target.closest("[data-preset]");
     if (!b) return;
-    const p = PRESETS.find((x) => x.id === b.dataset.preset);
+    const p = activePresets().find((x) => x.id === b.dataset.preset);
     applyScenario(Object.assign({ ins: state.ins }, p.sc));
     state.preset = p.id;
     render();
@@ -395,6 +436,7 @@
     if (o.outlookCostPct != null) c.oc = o.outlookCostPct;
     if (o.outlookIncomeAdjPct) c.oi = o.outlookIncomeAdjPct;
     if (state.preset) c.p = state.preset;
+    if (state.scenMode === "hosp") { c.m = "h"; c.h = state.hosp; }
     return "#scenar=" + encodeURIComponent(JSON.stringify(c));
   }
   function scenarioFromHash() {
@@ -409,8 +451,9 @@
       o.outlookCostPct = c.oc == null ? null : +c.oc;
       o.outlookIncomeAdjPct = +c.oi || 0;
       if (c.i && (c.i === "ALL" || c.i === "SZP" || D.insurers.includes(c.i))) state.ins = c.i;
+      if (c.m === "h") { state.scenMode = "hosp"; if (c.h && (window.HOSPITALS || {})[c.h]) state.hosp = c.h; }
       state.opt = o;
-      state.preset = PRESETS.some((p) => p.id === c.p) ? c.p : null;
+      state.preset = [...PRESETS, ...PRESETS_H].some((p) => p.id === c.p) ? c.p : null;
       return true;
     } catch (e) { return false; }
   }
@@ -452,6 +495,13 @@
   function kpi(label, value, delta, deltaCls, variant) {
     return `<div class="kpi ${variant || ""}"><div class="l">${label}</div><div class="v">${value}</div><div class="d ${deltaCls || ""}">${delta || ""}</div></div>`;
   }
+  // pásmo neistoty salda (MODEL.forecast -> band): "−1,37 až +0,04 mld. Kč"
+  const sgn = (v, d = 2) => (v > 0 ? "+" : "") + nf(d).format(v / 1e6);
+  const rng = (b, d = 2) => `${sgn(b.lo, d)} až ${sgn(b.hi, d)} mld. Kč`;
+  // je výsledek jistý i při typické chybě modelu?
+  const bandVerdict = (b) => b.hi < 0 ? "I při typické chybě modelu skončí v deficitu."
+    : b.lo > 0 ? "I při typické chybě modelu skončí v přebytku."
+    : "Při přesnosti modelu nelze vyloučit deficit ani přebytek.";
   // "−0,67 mld. Kč" -> číslo velkým písmem, jednotka menším
   const bigNum = (v, d) => `<span id="heroNum">${nf(d).format(v / 1e6)}</span><span class="unit">mld. Kč</span>`;
   function renderOverview() {
@@ -473,6 +523,7 @@
       <div>
         <div class="eyebrow"><span class="status ${cls(y27.saldo)}">${y27.saldo < 0 ? "Deficit" : "Přebytek"}</span>Saldo ${Y0} · ${insName(state.ins)}</div>
         <div class="big ${cls(y27.saldo)}">${bigNum(y27.saldo, 2)}</div>
+        <p class="band-note" title="Typická chyba modelu na minulých letech: náklady ±${nf(1).format(f.band.costPct)} %, příjmy ±${nf(1).format(f.band.incPct)} %. Podrobně v Metodice.">Rozpětí podle minulých chyb modelu: <b>${rng(f.band)}</b>. ${bandVerdict(f.band)}</p>
         <p class="verdict">${verdict} Náklady na péči ${gH >= 0 ? "porostou" : "klesnou"} o ${nf(1).format(Math.abs(gH))} %, nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()} (${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč).</p>
         <div class="hero-actions">
           <button class="btn-light" data-go="scenare">Zkusit scénář →</button>
@@ -487,7 +538,7 @@
     document.getElementById("kpis").innerHTML = [
       kpi(`Saldo ${Ym1} (plán ZPP)`, `<span class="${cls(y26.saldo)}">${bn(y26.saldo, 2)}</span>`, "výchozí stav"),
       kpi(`Náklady na pojištěnce ${Y0}`, nf(0).format((y27.health * 1000) / y27.insured) + " Kč", `${nf(0).format(y27.insured)} pojištěnců`),
-      kpi(`Výhled saldo ${Yp2}`, `<span class="${cls(s[5].saldo)}">${bn(s[5].saldo, 1)}</span>`, "model, ne vyhláška", "warn"),
+      kpi(`Výhled saldo ${Yp2}`, `<span class="${cls(s[5].saldo)}">${bn(s[5].saldo, 1)}</span>`, `model, ne vyhláška · rozpětí ${rng(s[5].band, 1)}`, "warn"),
     ].join("");
 
     // roky výhledu (model, ne vyhláška) jsou světlejší
@@ -500,13 +551,25 @@
           { type: "bar", label: "Náklady na zdr. služby", data: s.map((p) => p.health / 1e6), backgroundColor: outl(C.accent), order: 2 },
           { type: "bar", label: "Ostatní čerpání (fondy)", data: s.map((p) => p.other / 1e6), backgroundColor: outl(C.gray), order: 2 },
           { type: "line", label: "Saldo", data: s.map((p) => p.saldo / 1e6), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
+          // pásmo neistoty salda od cílového roku: spodní hrana + horní hrana vyplněná k ní
+          { type: "line", label: "", bandEdge: true, data: s.map((p) => (p.band ? p.band.lo / 1e6 : null)), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: false, yAxisID: "y2", order: 0 },
+          { type: "line", label: "Rozpětí salda (chyba modelu)", bandEdge: true, data: s.map((p) => (p.band ? p.band.hi / 1e6 : null)), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: "-1", backgroundColor: alpha(C.ink, 0.12), yAxisID: "y2", order: 0 },
         ],
       },
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
         datasets: { bar: { categoryPercentage: 0.7, barPercentage: 0.85 } },
         scales: { y: { title: { display: true, text: "mld. Kč" } }, y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "saldo mld. Kč" } } },
-        plugins: { tooltip: { callbacks: { title: (it) => it[0].label.replace(",", " · "), label: (c) => ` ${c.dataset.label}: ${nf(2).format(c.raw)} mld. Kč` } } },
+        plugins: {
+          legend: { labels: { filter: (it) => it.text !== "" } },
+          tooltip: {
+            filter: (c) => !(c.dataset.bandEdge && (c.raw == null || c.dataset.label === "")),
+            callbacks: {
+              title: (it) => it[0].label.replace(",", " · "),
+              label: (c) => c.dataset.bandEdge ? ` Rozpětí salda: ${rng(s[c.dataIndex].band)}` : ` ${c.dataset.label}: ${nf(2).format(c.raw)} mld. Kč`,
+            },
+          },
+        },
       },
     });
 
@@ -658,14 +721,21 @@
       data: {
         labels: s.map((p) => [p.year, p.kind]),
         datasets: [
-          { type: "bar", label: "Náklady (mil. Kč)", data: s.map((p) => p.seg[k] / 1e3), backgroundColor: s.map((p) => (+p.year >= T ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, order: 2 },
+          { type: "bar", label: "Náklady (mld. Kč)", data: s.map((p) => p.seg[k] / 1e6), backgroundColor: s.map((p) => (+p.year >= T ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, yAxisID: "y", order: 2 },
           { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && s[i - 1].seg[k] ? growth(p.seg[k], s[i - 1].seg[k]) : null)), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
         ],
       },
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-        scales: { y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "%" } } },
-        plugins: { tooltip: { callbacks: { title: (it) => it[0].label.replace(",", " · ") } } },
+        // obě osy výslovně: bez osy "y" by Chart.js dal sloupce (mil. Kč) na osu procent
+        scales: {
+          y: { position: "left", beginAtZero: true, title: { display: true, text: "mld. Kč" }, ticks: { callback: (v) => nf(v < 1 ? 2 : 1).format(v) } },
+          y2: { position: "right", grace: "15%", grid: { drawOnChartArea: false }, title: { display: true, text: "meziroční růst %" }, ticks: { callback: (v) => nf(1).format(v) + " %" } },
+        },
+        plugins: { tooltip: { callbacks: {
+          title: (it) => it[0].label.replace(",", " · "),
+          label: (c) => c.datasetIndex === 1 ? `Meziroční růst: ${pct(c.raw)}` : `Náklady: ${nf(2).format(c.raw)} mld. Kč`,
+        } } },
       },
     });
     // poznámky k segmentu z dat (config → segments.note / notes podle roku), jen pro roky zobrazené v řadě
@@ -687,9 +757,13 @@
     document.getElementById("insLede").innerHTML = losers
       ? `V roce ${Y0} skončí v deficitu <b>${losers} ze ${rows.length} pojišťoven</b>. Nejhůř vychází ${insName(worst.i)} (${sh(worst)} příjmů), nejlépe ${insName(best.i)} (${sh(best)}).`
       : `Všech ${rows.length} pojišťoven skončí v roce ${Y0} v přebytku. Nejtěsněji ${insName(worst.i)} (${sh(worst)} příjmů).`;
+    // které výsledky platí i při typické chybě modelu
+    const sureNeg = rows.filter((r) => r.f.band.hi < 0).map((r) => insName(r.i)), surePos = rows.filter((r) => r.f.band.lo > 0).map((r) => insName(r.i));
+    document.getElementById("insLede").innerHTML += ` I při typické chybě modelu skončí v deficitu ${sureNeg.length ? "<b>" + sureNeg.join(", ") + "</b>" : "žádná pojišťovna"}` +
+      `${surePos.length ? `, v přebytku <b>${surePos.join(", ")}</b>` : ""}. U ostatních rozhodne odchylka v řádu procent.`;
     const t = document.getElementById("insTable");
-    t.innerHTML = `<tr><th>Pojišťovna</th><th>Standardizovaní<br>pojištěnci</th><th>Náklady ${Y0}<br>mld. Kč</th><th>Růst vs plán ${Ym1}</th><th>Příjmy ${Y0}<br>mld. Kč</th><th>Saldo ${Ym2}<br>skutečnost</th><th>Saldo ${Ym1}<br>plán</th><th>Saldo ${Y0}<br>prognóza</th><th>Saldo / příjmy</th><th>Náklady na std.<br>pojištěnce</th></tr>` +
-      rows.map((r) => `<tr class="${r.i === state.ins ? "sel" : ""}"><td>${r.i} ${insName(r.i)}</td><td title="Skutečný počet: ${nf(0).format(r.f.insured)} (index ${nf(3).format(r.f.insuredStd / r.f.insured)})">${nf(0).format(r.f.insuredStd)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
+    t.innerHTML = `<tr><th>Pojišťovna</th><th>Standardizovaní<br>pojištěnci</th><th>Náklady ${Y0}<br>mld. Kč</th><th>Růst vs plán ${Ym1}</th><th>Příjmy ${Y0}<br>mld. Kč</th><th>Saldo ${Ym2}<br>skutečnost</th><th>Saldo ${Ym1}<br>plán</th><th title="Pod číslem rozpětí podle typické chyby modelu na minulých letech, viz Metodika">Saldo ${Y0}<br>prognóza</th><th>Saldo / příjmy</th><th>Náklady na std.<br>pojištěnce</th></tr>` +
+      rows.map((r) => `<tr class="pick${r.i === state.ins ? " sel" : ""}" data-ins="${r.i}" title="Kliknutím vyberete ${insName(r.i)} pro celou stránku"><td>${r.i} ${insName(r.i)}</td><td title="Skutečný počet: ${nf(0).format(r.f.insured)} (index ${nf(3).format(r.f.insuredStd / r.f.insured)})">${nf(0).format(r.f.insuredStd)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b><div class="band-cell">${sgn(r.f.band.lo)} až ${sgn(r.f.band.hi)}</div></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
     chart("chInsSaldo", {
       type: "bar",
       data: { labels: rows.map((r) => insName(r.i)), datasets: [
@@ -712,6 +786,16 @@
 
   // ------------------------------------------------------------ scénáře
   function renderScen() {
+    const hospNames = { Nemocnice: "Akutní péče v nemocnicích", "Centrové léky": "Centrové léky v nemocnicích" };
+    const hm = isHospTab() && H[state.hosp];
+    document.querySelectorAll("#groupSliders [data-group]").forEach((l) => {
+      l.querySelector(".gname").textContent = hm && hospNames[l.dataset.group] ? hospNames[l.dataset.group] : l.dataset.group;
+    });
+    document.getElementById("groupHead").textContent = hm
+      ? "Rychlejší nebo pomalejší růst úhrad než ve vyhlášce (p. b.)"
+      : "Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)";
+    document.getElementById("scenBarL").textContent = hm ? `Úhrady ${Y0} · ${H[state.hosp].short}` : `Saldo ${Y0}`;
+    if (hm) return renderScenHosp(H[state.hosp]);
     const base = M.forecast(state.ins, M.DEFAULTS), f = M.forecast(state.ins, state.opt);
 
     // karty připravených scénářů s výsledným saldem pro vybranou pojišťovnu
@@ -745,11 +829,11 @@
     document.getElementById("resultTitle").textContent = `Výsledek scénáře · ${insName(state.ins)}`;
     // saldo 2027 je hlavní číslo, proto první a přes celou šířku
     document.getElementById("scenKpis").innerHTML = [
-      kpi(`Saldo ${Y0}`, `<span class="${cls(f.saldo)}" id="scenSaldo">${bn(f.saldo, 2)}</span>`, d(f.saldo, base.saldo), "", "dark wide"),
+      kpi(`Saldo ${Y0}`, `<span class="${cls(f.saldo)}" id="scenSaldo">${bn(f.saldo, 2)}</span>`, `${d(f.saldo, base.saldo)}<br><span class="band-note">rozpětí podle chyb modelu ${rng(f.band)}</span>`, "", "dark wide"),
       kpi(`Náklady ${Y0}`, bn(f.health, 2), d(f.health, base.health, false)),
       kpi(`Příjmy ${Y0}`, bn(f.income, 2), d(f.income, base.income)),
-      kpi(`Saldo ${Yp1} (výhled)`, `<span class="${cls(f.outlook[0].saldo)}">${bn(f.outlook[0].saldo, 2)}</span>`, `růst mezd MF ${nf(1).format(D.mfWages[Yp1])} %`),
-      kpi(`Saldo ${Yp2} (výhled)`, `<span class="${cls(f.outlook[1].saldo)}">${bn(f.outlook[1].saldo, 2)}</span>`, `růst mezd MF ${nf(1).format(D.mfWages[Yp2])} %`),
+      kpi(`Saldo ${Yp1} (výhled)`, `<span class="${cls(f.outlook[0].saldo)}">${bn(f.outlook[0].saldo, 2)}</span>`, `rozpětí ${sgn(f.outlook[0].band.lo, 1)} až ${sgn(f.outlook[0].band.hi, 1)} · mzdy +${nf(1).format(D.mfWages[Yp1])} %`),
+      kpi(`Saldo ${Yp2} (výhled)`, `<span class="${cls(f.outlook[1].saldo)}">${bn(f.outlook[1].saldo, 2)}</span>`, `rozpětí ${sgn(f.outlook[1].band.lo, 1)} až ${sgn(f.outlook[1].band.hi, 1)} · mzdy +${nf(1).format(D.mfWages[Yp2])} %`),
     ].join("");
     const fmtBn = (v) => bn(v, 2);
     countTo(document.getElementById("scenSaldo"), "scen", f.saldo, fmtBn);
@@ -759,6 +843,47 @@
     bv.className = cls(f.saldo);
     countTo(bv, "bar", f.saldo, fmtBn);
     document.getElementById("scenBarD").textContent = Math.abs(dS) < 500 ? "jako vyhláška" : `${dS > 0 ? "+" : "−"}${bn(Math.abs(dS), 2)} proti vyhlášce`;
+  }
+
+  // scénář pro nemocnici: kolik dostane od všech pojišťoven (částky v tis. Kč)
+  function renderScenHosp(h) {
+    const base = hospForecast(h, M.DEFAULTS), f = hospForecast(h, state.opt);
+    const dMil = (v) => `${v >= 0 ? "+" : "−"}${nf(0).format(Math.abs(v) / 1e3)} mil. Kč`;
+    document.getElementById("presets").innerHTML = PRESETS_H.map((p) => {
+      const r = hospForecast(h, optFrom(p.sc)), dd = r.t27 - base.t27;
+      return `<button class="preset ${state.preset === p.id ? "on" : ""}" data-preset="${p.id}">
+        <span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span>
+        <span class="p-val">${bn(r.t27, 2)}</span><span class="p-desc ${Math.abs(dd) < 500 ? "" : cls(dd)}" style="min-height:0">${Math.abs(dd) < 500 ? "jako vyhláška" : dMil(dd) + " proti vyhlášce"}</span></button>`;
+    }).join("");
+    // dopad posuvníku na úhrady nemocnice
+    GROUPS.forEach((g, n) => {
+      const el = document.getElementById(`g_${n}i`);
+      const o = JSON.parse(JSON.stringify(state.opt)); o.groupAdjPct[g] = 0;
+      const v = f.t27 - hospForecast(h, o).t27;
+      el.textContent = Math.abs(v) < 500 ? "" : `${v >= 0 ? "přidá" : "ubere"} nemocnici ${nf(0).format(Math.abs(v) / 1e3)} mil. Kč v roce ${Y0}`;
+      el.className = "impact " + (v >= 0 ? "pos" : "neg");
+    });
+    const dT = f.t27 - base.t27;
+    document.getElementById("scenLede").innerHTML = Math.abs(dT) < 500
+      ? `Podle vyhlášky dostane ${h.short} v roce ${Y0} od všech pojišťoven <b>${bn(f.t27, 2)}</b>. Vyberte připravený scénář nebo posuňte posuvník.`
+      : `${h.short} dostane v roce ${Y0} <b class="${cls(dT)}">o ${nf(0).format(Math.abs(dT) / 1e3)} mil. Kč ${dT > 0 ? "víc" : "méně"}</b> než podle vyhlášky, celkem ${bn(f.t27, 2)}.`;
+    document.getElementById("resultTitle").textContent = `Výsledek scénáře · ${h.short}`;
+    const d = (a, b) => `<span class="${Math.abs(a - b) < 500 ? "" : cls(a - b)}">${Math.abs(a - b) < 500 ? "jako vyhláška" : dMil(a - b) + " proti vyhlášce"}</span>`;
+    document.getElementById("scenKpis").innerHTML = [
+      kpi(`Úhrady pojišťoven ${Y0}`, `<span id="scenSaldo">${bn(f.t27, 2)}</span>`, `${d(f.t27, base.t27)}<br><span class="band-note">${pct(growth(f.t27, f.t25))} proti skutečnosti ${h.year}</span>`, "", "dark wide"),
+      kpi(`Úhrady ${Ym1}`, bn(f.t26, 2), d(f.t26, base.t26)),
+      kpi(`Akutní péče ${Y0}`, bn(f.v27.acute, 2), `index ${nf(4).format(f.acute.i27)}`),
+      h.centreDrugs == null
+        ? kpi(`Centrové léky ${Y0}`, "neuvádí", "výroční zpráva je nemá zvlášť", "warn")
+        : kpi(`Centrové léky ${Y0}`, bn(f.v27.cl, 2), `index ${nf(4).format(f.cl.i27)}`),
+      kpi(`Úhrady ${h.year}`, bn(f.t25, 2), "skutečnost z výroční zprávy"),
+    ].join("");
+    const fmtBn = (v) => bn(v, 2);
+    countTo(document.getElementById("scenSaldo"), "scenH" + h.key, f.t27, fmtBn);
+    const bv = document.getElementById("scenBarV");
+    bv.className = "";
+    countTo(bv, "barH" + h.key, f.t27, fmtBn);
+    document.getElementById("scenBarD").textContent = Math.abs(dT) < 500 ? "jako vyhláška" : `${dMil(dT)} proti vyhlášce`;
   }
 
   // ------------------------------------------------------------ ověření
@@ -810,6 +935,7 @@
     const perName = (p) => ({ actual: "VZ", plan: "ZPP", expected: "OS" }[p.kind] ? `${{ actual: "VZ", plan: "ZPP", expected: "OS" }[p.kind]} ${p.year}` : `${p.label} ${p.year}`);
     const funds = mzT.other_funds ? `fond prevence a ostatní fondy z ${nf(1).format(mzT.other_funds[0] / 1e6)} na ${nf(1).format(mzT.other_funds[1] / 1e6)} mld. Kč` : "beze změny (MZ neuvádí růst fondů)";
     const wages = M.OUTLOOK.map((y) => `${nf(1).format(D.mfWages[y])} %`).join(" a ");
+    const MU = M.uncertainty("ALL"), MS = M.uncertainty(state.ins), MF = M.forecast(state.ins, state.opt);
     const decreeList = [Ym2, Ym1, Y0].filter((y) => dc[y]).map((y) => `${dName(y)} (${[page(y), y === Y0 && dc[y].sensitivityPages ? `citlivostní analýza str. ${dc[y].sensitivityPages}` : ""].filter(Boolean).join(", ")})`).join("; ");
     document.getElementById("method").innerHTML = `
       <h2>Jak počítáme</h2>
@@ -820,6 +946,13 @@
       <p><b>4. Ostatní čerpání</b> (fondy, provoz) roste jako u MZ: ${funds}.</p>
       <p><b>5. Saldo</b> = příjmy − náklady na zdravotní služby − ostatní čerpání + vybrané položky citlivostní analýzy MZ.</p>
       <p><b>Standardizovaní pojištěnci</b> (srovnání pojišťoven). Pojištěnci přepočtení podle nákladovosti: starší a chronicky nemocní se počítají víc, mladí a zdraví méně. Pojistné po přerozdělení se mezi pojišťovny dělí právě podle nich, proto je počítáme jako <code>všichni pojištěnci × podíl pojišťovny na pojistném po přerozdělení</code> (ř. 3 Základního fondu, ZPP ${Ym1}). Náklady na standardizovaného pojištěnce lze mezi pojišťovnami srovnávat bez vlivu věkové struktury. Saldo ani náklady v mld. Kč se tím nemění.</p>
+      <p><b>Rozpětí salda.</b> Ukazuje, jak moc se model mýlil na minulých letech, přenesené na saldo ${Y0}. Nejde o statistický interval spolehlivosti s danou pravděpodobností, ale o typickou chybu modelu.</p>
+      <ul>
+        <li><b>Náklady:</b> chyba testu na roce ${MU.btYear} (skutečnost ${Ym3} × indexy ÚV ${MU.btYear} proti skutečnosti ${MU.btYear}). Každá pojišťovna má vlastní chybu, ale aspoň chybu za celý systém (${nf(2).format(MU.systemCostPct)} %), protože jeden rok je jen jedno měření.</li>
+        <li><b>Příjmy:</b> chyba vlastního odhadu příjmů MZ pro rok ${Ym2} (${nf(2).format(MU.mzIncPct)} %) a posun podílu pojišťovny na příjmech mezi lety ${Ym3} a ${Ym2} (model počítá se stálým podílem).</li>
+        <li><b>Spojení:</b> <code>rozpětí = saldo ± √((chyba nákladů × náklady)² + (chyba příjmů × příjmy)²)</code>. Výhled ${Yp1} a ${Yp2} má pásmo širší (× √2 a × √3), protože chyby se s roky sčítají.</li>
+        <li>Pro ${insName(state.ins)}: náklady ±${nf(2).format(MS.costPct)} %, příjmy ±${nf(2).format(MS.incPct)} %, saldo ${Y0} ${rng(MF.band)}.</li>
+      </ul>
       <p><b>6. Výhled ${Yp1}–${Yp2}</b> není vyhláška. Náklady rostou indexy ÚV ${Y0} (nebo zvoleným tempem), příjmy rostou s objemem mezd a platů podle predikce MF (${wages}).</p>
       <h2>Ověření</h2>
       <p>Rok ${Ym2}: skutečnost ${Ym3} × růsty z ${dName(Ym2).replace("Odůvodnění k", "odůvodnění").replace("Důvodová zpráva k", "DZ")} porovnaná se skutečností ${Ym2}. Rok ${Ym1}: očekávaná skutečnost ${Ym2} × růsty z ${dName(Ym1).replace("Důvodová zpráva k", "DZ").replace("Odůvodnění k", "odůvodnění")} porovnaná s plány pojišťoven. Všechny sešity procházejí kontrolou, že součet segmentů dává řádek „celkem“.</p>
@@ -987,8 +1120,15 @@
     paintIns();
     const active = document.querySelector(".tab.active").id;
     // záložka Nemocnice počítá za všechny pojišťovny dohromady, výběr pojišťovny tam nemá smysl
-    const noIns = active === "nemocnice";
+    const noIns = isHospTab();
+    document.body.classList.toggle("on-scen", active === "scenare");
+    document.body.classList.toggle("scen-hosp", active === "scenare" && noIns);
+    document.querySelectorAll("#scenModeSeg [data-mode]").forEach((x) => {
+      const on = x.dataset.mode === state.scenMode;
+      x.classList.toggle("on", on); x.setAttribute("aria-checked", on ? "true" : "false");
+    });
     document.body.classList.toggle("no-ins", noIns);
+    document.body.classList.toggle("no-picker", active === "pojistovny");
     sel.disabled = noIns;
     const fn = RENDERERS[active];
     if (fn) fn();
@@ -1094,7 +1234,7 @@
     const now = new Date().toLocaleString("cs-CZ", { dateStyle: "long", timeStyle: "short" });
     document.getElementById("printHead").innerHTML = `
       <h1>Simulátor dopadů úhradové vyhlášky ${Y0}${mode === "all" ? "" : " · " + tabTitle(active)}</h1>
-      <div class="meta">Pojišťovna: <b>${insName(state.ins)}</b> · Scénář: <b>${scenarioSummary()}</b> · Saldo ${Y0}: <b>${bn(f.saldo, 2)}</b><br>
+      <div class="meta">Pojišťovna: <b>${insName(state.ins)}</b> · Scénář: <b>${scenarioSummary()}</b> · Saldo ${Y0}: <b>${bn(f.saldo, 2)}</b> (rozpětí ${rng(f.band)})<br>
       Vytvořeno ${now} · odkaz na scénář: ${link.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</div>`;
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("data-print-title", tabTitle(t.id)));
     // bez animace, jinak by se do PDF dostaly napůl nakreslené grafy

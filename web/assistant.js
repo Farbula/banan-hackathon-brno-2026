@@ -36,11 +36,11 @@
 
   // ------------------------------------------------------------ vysvětli a zdůvodni
   const SECTIONS = [
-    ["prehled", "Přehled"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
+    ["prehled", "Pojišťovny"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
     ["scenare", "Scénáře"], ["overeni", "Ověření výpočtu"], ["metodika", "Metodika a zdroje"], ["all", "Celý simulátor"],
   ];
   const WHY_EXAMPLES = {
-    prehled: [`Proč vychází saldo ${Y0} záporné?`, "Co nejvíc táhne růst nákladů a proč?"],
+    prehled: [`Proč vychází saldo ${Y0} záporné?`, "Proč je rozpětí salda tak široké?", "Co nejvíc táhne růst nákladů a proč?"],
     struktury: ["Proč rostou nemocnice víc než praktičtí lékaři?", `Co znamená index ÚV ${Y0} u segmentu?`],
     pojistovny: ["Co jsou standardizovaní pojištěnci a proč je používáte?", "Proč se po standardizaci náklady na pojištěnce mezi pojišťovnami skoro neliší?"],
     scenare: ["Proč scénář mění saldo právě o tolik?", "Jak se do salda promítají rizika z citlivostní analýzy?"],

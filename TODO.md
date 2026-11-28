@@ -87,20 +87,24 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 ### Treba ešte
 - [ ] **Legersky0:** pushnúť priečinok `data/` (sešity `.xlsx` a PDF vyhlášok). Bez neho nejde `build_data.py` ani čítačka PDF.
 ### spravit stranku co najviac podobnu https://demo.mercury.com/dashboard (idealny priklad modernej ekonomickej stranky) bez straty bananovej identity
-### dorobit side bar pre AI stylu claude AI 
+
 ---
 
 ## 3. Návrhy z kritickej revízie
 
 Čo by ešte dávalo zmysel, zoradené podľa dôležitosti pre porotu. Kto si niečo berie, doplní meno do `Kto:`.
 
-### 3.1 Pásmo neistoty pri salde (najväčší prínos pre dôveryhodnosť)
-**Kto:** _________
-- [ ] **Problém:** na teste roku 2025 sa model mýli priemerne o **2,2 %** na jednu poisťovňu. Pri nákladoch VoZP 36,8 mld. Kč je to **±0,8 mld. Kč**, kým saldo 2027 vychádza **−0,67 mld. Kč**. Poctivý výsledok je teda zhruba **−1,5 až +0,1 mld. Kč**, takže nie je isté ani znamienko. Odborník z VoZP sa na to opýta.
-- [ ] **Riešenie:**
-  - pri saldách ukázať pásmo neistoty, napr. „−0,67 mld. Kč (pravdepodobne −1,5 až +0,1)“
-  - v grafe ho vyfarbiť
-  - zo slabiny sa stane silná stránka: ukážeme, že poznáme presnosť vlastného modelu
+### 3.1 Pásmo neistoty pri salde (najväčší prínos pre dôveryhodnosť) ✅ hotovo
+**Kto:** Legersky0
+- [x] **Problém:** na teste roku 2025 sa model mýli o 0,7–5,1 % podľa poisťovne. Pri VoZP saldo 2027 vychádza **−0,67 mld. Kč**, ale nie je isté ani znamienko. Odborník z VoZP sa na to opýta.
+- [x] **Riešenie** (`MODEL.uncertainty`, `forecast().band`, popis v Metodike):
+  - náklady: vlastná chyba poisťovne z testu 2025, aspoň chyba za celý systém (1,15 %)
+  - príjmy: chyba odhadu príjmov MZ (0,3 %) a posun podielu poisťovne na príjmoch 2024 → 2025
+  - spolu `saldo ± √((chyba nákladov × náklady)² + (chyba príjmov × príjmy)²)`, výhľad × √2 a × √3
+  - VoZP: **−0,67 mld. Kč, rozpätie −1,37 až +0,04**; istý deficit aj s chybou modelu má len ZPMV
+- [x] Zobrazenie: Prehľad (hlavný box, KPI výhľadu, vyfarbené pásmo v grafe), Srovnání pojišťoven (pod saldom), Scénáře, export PDF, Metodika
+- [x] Test v `tests/model.test.js`, AI „Vysvětli a zdůvodni“ vie vysvetliť, prečo je pásmo také široké
+- Pozor pri prezentácii: nie je to štatistický interval s pravdepodobnosťou, ale typická chyba modelu na minulých rokoch.
 
 ### 3.2 Blokery pre demo
 **Kto:** _________
@@ -120,6 +124,9 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 - **Pravidlo pre všetkých:** nemergovať, kým kontrola nesvieti zeleno. Ako spustiť lokálne: `SIMULATOR.md` → „Kontrola (testy)“.
 
 ### 3.4 Neskôr, keď bude hotové 3.1 a 3.2
+
+
+### ta sprosta bublinka vlavo hore pod logom nech sa zjavi az potom co to hlavne vyberove menu uz nie je na obrazovke --- premenovat prehlad na poistovne a zmenit poradie sidebaru
 **Kto:** _________
 - [ ] **Export scenára** do PDF alebo CSV pre vedenie poisťovne.
 - [ ] **Demo na 3 minúty:** pevná cesta Prehľad → mostík salda → scenár „Naplní se rizika“ → otázka AI. Nacvičiť a mať záložné screenshoty, keby nešiel internet.
