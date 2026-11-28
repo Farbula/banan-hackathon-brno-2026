@@ -88,7 +88,7 @@ def test_errors_are_readable():
 def test_server_routes():
     from server.main import app
     paths = {r.path for r in app.routes}
-    for p in ("/api/health", "/api/scenario", "/api/explain", "/api/why", "/api/extract-upload"):
+    for p in ("/api/health", "/api/scenario", "/api/explain", "/api/why", "/api/extract-upload", "/api/build-data"):
         assert p in paths, f"chybí endpoint {p}"
 
 

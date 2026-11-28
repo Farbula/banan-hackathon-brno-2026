@@ -133,5 +133,19 @@ async def extract_upload(file: UploadFile = File(...)):
     return _extract(data, file.filename)
 
 
+@app.post("/api/build-data")
+def build_data_upload(files: List[UploadFile] = File(...)):
+    """Vlastní sešity pojišťoven (.xlsx) → data simulátoru. Nic se neukládá."""
+    from . import upload
+    items = []
+    for f in files:
+        content = f.file.read(upload.MAX_FILE_MB * 1024 * 1024 + 1)
+        items.append((f.filename or "", content))
+    try:
+        return upload.build(items)
+    except upload.UploadError as e:
+        raise HTTPException(400, str(e))
+
+
 # statická stránka až nakonec, aby nepřekryla /api
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")

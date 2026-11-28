@@ -98,4 +98,8 @@ Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou h
 - **Parametry vyhlášky MZ (.json)** ve tvaru `data/mz/uv<rok>.json`: `seg` (`[základ, odhad, (ZPP)]`), volitelně `income`, `other_funds`. Použijí se pro cílový rok.
 - **Indexy segmentů (.csv)**, oddělovač `;` nebo `,`: sloupec `segment` (klíč nebo název) a `index` (1,035), nebo `rust_pct` (3,5), nebo `zaklad` + `odhad`. Vzor: „Stáhnout vzor indexů“.
 
-„Vrátit původní data“ obnoví parametry MZ z `web/data.js`.
+- **Účty pojišťoven (.xlsx)**, menu „Nahrát účty pojišťoven“ nebo přetažení sešitů na tlačítko: sešity nákladů na zdravotní služby a základního fondu pojmenované jako v `data/config.json` (velikost písmen a diakritika nevadí). Pro jiný cílový rok (např. ÚV 2028) nahrajte i vlastní `config.json` a parametry MZ `uv<rok>.json`; co nenahrajete, vezme se z `data/`. Zpracuje je **server** (`POST /api/build-data`) stejným kódem jako `tools/build_data.py`, chyby vrátí srozumitelně (chybějící sešit, list, sloupec). Výsledná data platí jen v otevřené záložce prohlížeče (sessionStorage), nikam se neukládají. Pruh důvěryhodnosti se skryje a AI dostane poznámku, že čísla jsou z nahraných sešitů. Na statickém hostingu bez serveru nefunguje.
+
+„Vrátit původní data“ obnoví parametry MZ z `web/data.js`, po nahrání sešitů vrátí data simulátoru.
+
+Kontrola: `python tests/test_import.py` (sešity vyrobí `tests/make_workbooks.py`, i posunuté na ÚV 2028).

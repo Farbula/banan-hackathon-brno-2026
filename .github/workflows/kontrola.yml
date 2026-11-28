@@ -42,3 +42,5 @@ jobs:
         run: python -m py_compile server/*.py tools/*.py
       - name: Testy AI vrstvy s falešným klientem
         run: python tests/test_ai.py
+      - name: Nahrání vlastních sešitů (.xlsx), i pro ÚV o rok dál
+        run: python tests/test_import.py

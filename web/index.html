@@ -107,11 +107,14 @@
           <div class="export-menu import-menu" id="impMenu" role="menu" hidden>
             <button type="button" role="menuitem" data-imp="file">Nahrát soubor…</button>
             <p class="hint">Scénář (.json), parametry vyhlášky MZ (.json jako <code>data/mz/uv2027.json</code>) nebo indexy segmentů (.csv).</p>
+            <button type="button" role="menuitem" data-imp="xlsx">Nahrát účty pojišťoven (.xlsx)…</button>
+            <p class="hint">Sešity nákladů na zdravotní služby a základního fondu pojmenované jako v <code>data/config.json</code>, pro jiný rok i vlastní <code>config.json</code>. Zpracuje server, nic se neukládá.</p>
             <button type="button" role="menuitem" data-imp="tpl-csv">Stáhnout vzor indexů (.csv)</button>
             <button type="button" role="menuitem" data-imp="tpl-json">Stáhnout aktuální scénář (.json)</button>
             <button type="button" role="menuitem" data-imp="reset" id="impReset" hidden>Vrátit původní data</button>
           </div>
           <input type="file" id="impFile" accept=".json,.csv,application/json,text/csv" hidden>
+          <input type="file" id="impXlsx" accept=".xlsx,.json" multiple hidden>
         </div>
         <div class="export">
           <button type="button" class="secondary" id="pdfBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7"/><path d="M2.5 11v1.6c0 .5.4.9.9.9h9.2c.5 0 .9-.4.9-.9V11"/></svg><span>Export PDF</span></button>
@@ -402,6 +405,17 @@
   </footer>
 
   <script src="data.js"></script>
+  <script>
+    // nahrané sešity pojišťoven (Import → Účty pojišťoven): platí jen v této záložce prohlížeče
+    try {
+      var up = sessionStorage.getItem("uvData");
+      if (up) {
+        window.DATA = JSON.parse(up);
+        window.DATA_UPLOADED = JSON.parse(sessionStorage.getItem("uvDataInfo") || "{}");
+        document.documentElement.dataset.uploaded = "1";
+      }
+    } catch (e) {}
+  </script>
   <script src="model.js"></script>
   <script src="hospitals.js"></script>
   <script src="app.js"></script>
