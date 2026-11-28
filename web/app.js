@@ -25,6 +25,8 @@
   const shortSeg = (k) => segName(k).replace(/\s*\([^)]*\)\s*$/, "");
   const insName = (i) => D.insNames[i];
 
+  // popisky os bez zbytečných nul: 16 místo 16,0, ale 0,25 zůstane
+  const tickNum = (v) => new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: Math.abs(v) < 1 ? 2 : 1 }).format(v);
   function chart(id, cfg) {
     if (charts[id]) charts[id].destroy();
     if (!window.Chart) { document.getElementById(id).parentElement.innerHTML = '<p class="hint">Graf se nenačetl (chybí připojení ke CDN Chart.js).</p>'; return; }
@@ -729,8 +731,8 @@
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
         // obě osy výslovně: bez osy "y" by Chart.js dal sloupce (mil. Kč) na osu procent
         scales: {
-          y: { position: "left", beginAtZero: true, title: { display: true, text: "mld. Kč" }, ticks: { callback: (v) => nf(v < 1 ? 2 : 1).format(v) } },
-          y2: { position: "right", grace: "15%", grid: { drawOnChartArea: false }, title: { display: true, text: "meziroční růst %" }, ticks: { callback: (v) => nf(1).format(v) + " %" } },
+          y: { position: "left", beginAtZero: true, title: { display: true, text: "mld. Kč" }, ticks: { callback: (v) => tickNum(v) } },
+          y2: { position: "right", grace: "15%", grid: { drawOnChartArea: false }, title: { display: true, text: "meziroční růst %" }, ticks: { callback: (v) => tickNum(v) + " %" } },
         },
         plugins: { tooltip: { callbacks: {
           title: (it) => it[0].label.replace(",", " · "),
