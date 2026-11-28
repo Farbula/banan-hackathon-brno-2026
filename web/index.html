@@ -89,10 +89,11 @@
         <h2>Pojišťovny v roce 2027</h2>
         <p class="lede" id="insLede"></p>
         <div class="tablewrap"><table id="insTable"></table></div>
+        <p class="hint">Standardizovaní pojištěnci = počet pojištěnců přepočtený podle věku a nemocnosti (podle pojistného po přerozdělení). Díky tomu jsou náklady na pojištěnce srovnatelné mezi pojišťovnami s různě starými klienty. Skutečný počet ukáže najetí myší.</p>
       </div>
       <div class="grid2">
         <div class="card"><h2>Saldo 2027 (mld. Kč)</h2><div class="chart"><canvas id="chInsSaldo"></canvas></div></div>
-        <div class="card"><h2>Náklady na pojištěnce (Kč / rok)</h2><div class="chart"><canvas id="chInsPer"></canvas></div></div>
+        <div class="card"><h2>Náklady na standardizovaného pojištěnce (Kč / rok)</h2><div class="chart"><canvas id="chInsPer"></canvas></div></div>
       </div>
     </section>
 
@@ -171,6 +172,17 @@
 
     <section id="ai" class="tab">
       <div id="aiStatus" class="banner"></div>
+      <div class="card" id="whyCard">
+        <h2>Vysvětli a zdůvodni</h2>
+        <p class="hint">Zeptejte se, proč něco v simulátoru vychází, jak se to počítá nebo odkud jsou data. AI dostane obsah vybrané části stránky a metodiku a odpoví jen z nich, včetně zdroje.</p>
+        <div class="examples" id="whyExamples"></div>
+        <div class="ask">
+          <select id="whySection"></select>
+          <textarea id="whyQ" rows="2" placeholder="Např.: Co jsou standardizovaní pojištěnci a proč mění náklady na pojištěnce?"></textarea>
+          <button id="whyAsk" class="primary">Vysvětlit</button>
+        </div>
+        <div id="whyLog"></div>
+      </div>
       <div class="grid2">
         <div class="card">
           <h2>Zeptej se simulátoru</h2>
