@@ -35,10 +35,10 @@
   }
   // barvy grafů (stejné jako v style.css)
   const C = {
-    accent: "#2345c8", violet: "#8d97ad", green: "#117a4b", amber: "#c98a1b", red: "#c4282d",
-    ink: "#16181d", gray: "#cfcfc8", grayDark: "#5e636e",
+    accent: "#3355ff", violet: "#7a5cff", green: "#12b886", amber: "#ff9f0a", red: "#e5383b",
+    ink: "#1d1d1f", gray: "#c7c7cc", grayDark: "#8e8e93",
   };
-  const COLORS = ["#2345c8", "#5b77dc", "#9db0ee", "#117a4b", "#6fb08f", "#c98a1b", "#5e636e", "#a3a7b0", "#d6d8dc", "#3d414a"];
+  const COLORS = ["#3355ff", "#12b886", "#ff9f0a", "#7a5cff", "#ff5c7a", "#22b8cf", "#8e8e93", "#e64980", "#82c91e"];
   const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
 
   // jednotný vzhled všech grafů
@@ -46,7 +46,7 @@
     const d = Chart.defaults;
     d.font.family = getComputedStyle(document.body).fontFamily;
     d.font.size = 12;
-    d.color = "#5e636e";
+    d.color = "#6e6e73";
     d.borderColor = "rgba(0,0,0,0.06)";
     d.animation.duration = 500;
     d.plugins.legend.position = "bottom";
@@ -56,7 +56,7 @@
     d.plugins.legend.labels.boxHeight = 8;
     d.plugins.legend.labels.padding = 18;
     Object.assign(d.plugins.tooltip, {
-      backgroundColor: "rgba(19,22,28,0.95)", padding: 12, cornerRadius: 10, boxPadding: 6,
+      backgroundColor: "rgba(29,29,31,0.94)", padding: 12, cornerRadius: 12, boxPadding: 6,
       usePointStyle: true, titleColor: "#fff", bodyColor: "rgba(255,255,255,0.85)",
     });
     d.plugins.tooltip.titleFont = { weight: "600" };
@@ -82,7 +82,7 @@
       const p0 = ((Math.min(Math.max(0, min), max) - min) / (max - min)) * 100;
       const pv = ((v - min) / (max - min)) * 100;
       const a = Math.min(p0, pv), b = Math.max(p0, pv);
-      r.style.setProperty("--range-bg", `linear-gradient(to right, #e6e6e1 ${a}%, #2345c8 ${a}%, #2345c8 ${b}%, #e6e6e1 ${b}%)`);
+      r.style.setProperty("--range-bg", `linear-gradient(to right, #e8e8ed ${a}%, #3355ff ${a}%, #3355ff ${b}%, #e8e8ed ${b}%)`);
     });
   }
 
@@ -94,13 +94,39 @@
     sel.appendChild(o);
   });
   sel.value = state.ins;
-  sel.onchange = () => { state.ins = sel.value; render(); };
+  // po změně pojišťovny krátce znovu "vyjede" obsah, aby bylo vidět, že se změnila všechna čísla
+  sel.onchange = () => {
+    state.ins = sel.value;
+    const t = document.querySelector(".tab.active");
+    t.style.animation = "none"; void t.offsetHeight; t.style.animation = "";
+    render();
+  };
 
   document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => {
     document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("active", x === b));
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === b.dataset.tab));
     render();
+    updBar();
   }));
+
+  // ------------------------------------------------------------ animace čísel
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prevNum = {};
+  // plynule přepočítá číslo z poslední zobrazené hodnoty na novou
+  function countTo(el, key, to, fmt, from0) {
+    if (!el) return;
+    const from = key in prevNum ? prevNum[key] : from0;
+    prevNum[key] = to;
+    if (reduceMotion || from == null || from === to) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 550;
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(from + (to - from) * e);
+      if (p < 1 && el.isConnected) requestAnimationFrame(step);
+    };
+    el.textContent = fmt(from);
+    requestAnimationFrame(step);
+  }
 
   // scénáře
   const gs = document.getElementById("groupSliders");
@@ -113,7 +139,22 @@
     el.oninput = () => { state.opt.groupAdjPct[g] = +el.value; document.getElementById("g_" + n + "v").textContent = pct(+el.value).replace("%", "p. b."); render(); };
   });
   // ruční změna ovládání ruší označení připraveného scénáře
-  ["input", "change"].forEach((ev) => document.querySelector("#scenare .grid2").addEventListener(ev, () => { state.preset = null; }, true));
+  ["input", "change"].forEach((ev) => document.querySelector("#scenare .scen-controls").addEventListener(ev, () => { state.preset = null; }, true));
+
+  // přepínač výchozího základu: tlačítka nastavují skrytý select #baseMode
+  const baseSel = document.getElementById("baseMode");
+  document.getElementById("baseModeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]");
+    if (!b || baseSel.value === b.dataset.v) return;
+    baseSel.value = b.dataset.v;
+    baseSel.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  function paintSegmented() {
+    document.querySelectorAll("#baseModeSeg [data-v]").forEach((b) => {
+      const on = b.dataset.v === baseSel.value;
+      b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
+    });
+  }
 
   // připravené scénáře
   const SENS = D.mz["2027"].sensitivity;
@@ -152,20 +193,88 @@
   function updOut() { document.getElementById("outVal").textContent = state.opt.outlookCostPct == null ? "jako ÚV 2027" : pct(state.opt.outlookCostPct); }
   document.getElementById("reset").onclick = () => {
     state.opt = JSON.parse(JSON.stringify(M.DEFAULTS));
-    document.querySelectorAll("#scenare input[type=range]").forEach((r) => (r.value = 0));
-    document.querySelectorAll("#scenare input[type=checkbox]").forEach((c) => (c.checked = c.id === "outCostUseMz"));
-    document.getElementById("baseMode").value = "os";
-    document.querySelectorAll("#scenare .val").forEach((v) => (v.textContent = v.id === "outVal" ? "jako ÚV 2027" : v.id === "incVal" ? "0 %" : "0 p. b."));
+    syncControls();
     state.preset = "vyhlaska";
     render();
   };
+
+  // ovládací prvky na záložce Scénáře podle state.opt
+  function syncControls() {
+    const o = state.opt;
+    sel.value = state.ins;
+    baseSel.value = o.baseMode || "os";
+    document.getElementById("incAdj").value = o.incomeAdjPct || 0;
+    document.getElementById("incVal").textContent = pct(o.incomeAdjPct || 0);
+    GROUPS.forEach((g, n) => {
+      const v = (o.groupAdjPct || {})[g] || 0;
+      document.getElementById("g_" + n).value = v;
+      document.getElementById("g_" + n + "v").textContent = pct(v).replace("%", "p. b.");
+    });
+    document.querySelectorAll("#sensList input").forEach((c) => (c.checked = !!(o.sensitivity || {})[c.dataset.s]));
+    document.getElementById("outCostUseMz").checked = o.outlookCostPct == null;
+    document.getElementById("outCost").value = o.outlookCostPct == null ? 0 : o.outlookCostPct;
+    updOut();
+    document.getElementById("outInc").value = o.outlookIncomeAdjPct || 0;
+    document.getElementById("outIncVal").textContent = pct(o.outlookIncomeAdjPct || 0).replace("%", "p. b.");
+  }
+
+  // ------------------------------------------------------------ odkaz na scénář
+  // v adrese je jen to, co se liší od výchozího nastavení
+  function scenarioToHash() {
+    const o = state.opt, c = { i: state.ins };
+    if (o.baseMode && o.baseMode !== "os") c.b = o.baseMode;
+    if (o.incomeAdjPct) c.ia = o.incomeAdjPct;
+    const g = Object.entries(o.groupAdjPct || {}).filter(([, v]) => v);
+    if (g.length) c.g = Object.fromEntries(g);
+    const s = Object.keys(o.sensitivity || {}).filter((k) => o.sensitivity[k]);
+    if (s.length) c.s = s;
+    if (o.outlookCostPct != null) c.oc = o.outlookCostPct;
+    if (o.outlookIncomeAdjPct) c.oi = o.outlookIncomeAdjPct;
+    if (state.preset) c.p = state.preset;
+    return "#scenar=" + encodeURIComponent(JSON.stringify(c));
+  }
+  function scenarioFromHash() {
+    if (!location.hash.startsWith("#scenar=")) return false;
+    try {
+      const c = JSON.parse(decodeURIComponent(location.hash.slice(8)));
+      const o = JSON.parse(JSON.stringify(M.DEFAULTS));
+      o.baseMode = c.b === "zpp" ? "zpp" : "os";
+      o.incomeAdjPct = +c.ia || 0;
+      Object.entries(c.g || {}).forEach(([k, v]) => { if (GROUPS.includes(k)) o.groupAdjPct[k] = +v; });
+      (c.s || []).forEach((id) => { if (SENS.some((x) => x.id === id)) o.sensitivity[id] = true; });
+      o.outlookCostPct = c.oc == null ? null : +c.oc;
+      o.outlookIncomeAdjPct = +c.oi || 0;
+      if (c.i && (c.i === "ALL" || c.i === "SZP" || D.insurers.includes(c.i))) state.ins = c.i;
+      state.opt = o;
+      state.preset = PRESETS.some((p) => p.id === c.p) ? c.p : null;
+      return true;
+    } catch (e) { return false; }
+  }
+  document.getElementById("share").onclick = async () => {
+    const url = location.origin + location.pathname + scenarioToHash();
+    history.replaceState(null, "", url);
+    const msg = document.getElementById("shareMsg");
+    try { await navigator.clipboard.writeText(url); msg.textContent = "Odkaz je zkopírovaný."; }
+    catch (e) { msg.textContent = "Odkaz je v adresním řádku prohlížeče."; }
+    clearTimeout(msg._t); msg._t = setTimeout(() => (msg.textContent = ""), 3500);
+  };
+
+  // ------------------------------------------------------------ lišta se saldem (mobil)
+  const resultCard = document.getElementById("resultCard"), bar = document.getElementById("scenBar");
+  let resultVisible = true;
+  function updBar() {
+    const show = document.getElementById("scenare").classList.contains("active") && !resultVisible;
+    bar.classList.toggle("show", show); bar.setAttribute("aria-hidden", !show);
+  }
+  if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { resultVisible = e.isIntersecting; updBar(); }).observe(resultCard);
+  document.getElementById("scenBarGo").onclick = () => resultCard.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 
   // ------------------------------------------------------------ přehled
   function kpi(label, value, delta, deltaCls, variant) {
     return `<div class="kpi ${variant || ""}"><div class="l">${label}</div><div class="v">${value}</div><div class="d ${deltaCls || ""}">${delta || ""}</div></div>`;
   }
   // "−0,67 mld. Kč" -> číslo velkým písmem, jednotka menším
-  const bigNum = (v, d) => `${nf(d).format(v / 1e6)}<span class="unit">mld. Kč</span>`;
+  const bigNum = (v, d) => `<span id="heroNum">${nf(d).format(v / 1e6)}</span><span class="unit">mld. Kč</span>`;
   function renderOverview() {
     const s = M.series(state.ins, state.opt);
     const y26 = s[2], y27 = s[3];
@@ -195,19 +304,22 @@
         <div class="hero-stat"><div class="l">Náklady na zdr. služby 2027</div><div class="v">${bn(y27.health)}</div><div class="d">${pct(growth(y27.health, y26.health))} proti plánu 2026</div></div>
         <div class="hero-stat"><div class="l">Příjmy 2027</div><div class="v">${bn(y27.income)}</div><div class="d">${pct(growth(y27.income, y26.income))} proti plánu 2026</div></div>
       </div>`;
+    countTo(document.getElementById("heroNum"), "hero", y27.saldo, (v) => nf(2).format(v / 1e6), 0);
     document.getElementById("kpis").innerHTML = [
       kpi("Saldo 2026 (plán ZPP)", `<span class="${cls(y26.saldo)}">${bn(y26.saldo, 2)}</span>`, "výchozí stav"),
       kpi("Náklady na pojištěnce 2027", nf(0).format((y27.health * 1000) / y27.insured) + " Kč", `${nf(0).format(y27.insured)} pojištěnců`),
       kpi("Výhled saldo 2029", `<span class="${cls(s[5].saldo)}">${bn(s[5].saldo, 1)}</span>`, "model, ne vyhláška", "warn"),
     ].join("");
 
+    // roky výhledu (model, ne vyhláška) jsou světlejší
+    const outl = (c) => s.map((p) => (+p.year >= 2028 ? alpha(c, 0.4) : c));
     chart("chTime", {
       data: {
         labels: s.map((p) => [p.year, p.kind]),
         datasets: [
-          { type: "bar", label: "Příjmy", data: s.map((p) => p.income / 1e6), backgroundColor: C.green, order: 2 },
-          { type: "bar", label: "Náklady na zdr. služby", data: s.map((p) => p.health / 1e6), backgroundColor: C.accent, order: 2 },
-          { type: "bar", label: "Ostatní čerpání (fondy)", data: s.map((p) => p.other / 1e6), backgroundColor: C.gray, order: 2 },
+          { type: "bar", label: "Příjmy", data: s.map((p) => p.income / 1e6), backgroundColor: outl(C.green), order: 2 },
+          { type: "bar", label: "Náklady na zdr. služby", data: s.map((p) => p.health / 1e6), backgroundColor: outl(C.accent), order: 2 },
+          { type: "bar", label: "Ostatní čerpání (fondy)", data: s.map((p) => p.other / 1e6), backgroundColor: outl(C.gray), order: 2 },
           { type: "line", label: "Saldo", data: s.map((p) => p.saldo / 1e6), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
         ],
       },
@@ -224,6 +336,7 @@
     document.getElementById("timeTitle").textContent = Math.abs(d29) < 5e4
       ? `Do roku 2029 zůstane saldo kolem ${bn(s29, 1)}`
       : `Do roku 2029 se saldo ${d29 > 0 ? "zlepší" : "zhorší"} na ${bn(s29, 2)}`;
+    renderBridge(y26, y27, f);
     document.getElementById("driversTitle").textContent = `Nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()}: ${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč`;
 
     chart("chDrivers", {
@@ -243,6 +356,76 @@
       type: "doughnut",
       data: { labels: GROUPS, datasets: [{ data: byGroup.map((v) => v / 1e6), backgroundColor: COLORS, hoverOffset: 6, spacing: 2, borderRadius: 4 }] },
       options: { maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom", labels: { padding: 12 } }, tooltip: { callbacks: { label: (c) => ` ${c.label}: ${nf(1).format(c.raw)} mld. Kč (${nf(1).format((c.raw * 1e6 / f.health) * 100)} %)` } } } },
+    });
+  }
+
+  // mostík: saldo plánu 2026 -> příjmy, náklady po skupinách, fondy -> saldo 2027
+  function renderBridge(y26, y27, f) {
+    const groups = GROUPS.map((g) => ({
+      t: g, v: -SEGS.filter((x) => x.group === g).reduce((a, x) => a + (y27.seg[x.key] || 0) - (y26.seg[x.key] || 0), 0),
+    })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+    const steps = [{ t: "Příjmy", v: y27.income - y26.income }, ...groups.slice(0, 5)];
+    const rest = groups.slice(5).reduce((a, g) => a + g.v, 0);
+    if (Math.abs(rest) >= 500) steps.push({ t: "Ostatní skupiny péče", v: rest });
+    steps.push({ t: "Fondy a provoz", v: -(y27.other - y26.other) });
+    if (Math.abs(f.sens) >= 500) steps.push({ t: "Rizika a příležitosti", v: f.sens });
+    const resid = y27.saldo - y26.saldo - steps.reduce((a, s) => a + s.v, 0);
+    if (Math.abs(resid) >= 500) steps.push({ t: "Ostatní vlivy", v: resid });
+
+    const rows = [{ t: "Saldo 2026 (plán)", a: 0, b: y26.saldo, total: true }];
+    let run = y26.saldo;
+    steps.forEach((s) => { rows.push({ t: s.t, a: run, b: run + s.v, v: s.v }); run += s.v; });
+    rows.push({ t: "Saldo 2027", a: 0, b: y27.saldo, total: true });
+
+    const dS = y27.saldo - y26.saldo;
+    const top = steps.filter((s) => (dS >= 0 ? s.v > 0 : s.v < 0)).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
+    const why = (s) => {
+      const up = s.v > 0;
+      if (s.t === "Příjmy") return up ? "hlavně díky vyšším příjmům" : "hlavně kvůli nižším příjmům";
+      if (s.t === "Fondy a provoz") return up ? "hlavně díky nižším výdajům fondů" : "hlavně kvůli vyšším výdajům fondů";
+      if (s.t === "Rizika a příležitosti") return up ? "hlavně díky příležitostem z analýzy MZ" : "hlavně kvůli rizikům z analýzy MZ";
+      if (s.t === "Ostatní vlivy" || s.t === "Ostatní skupiny péče") return "";
+      return up ? `hlavně díky úsporám – ${s.t}` : `hlavně kvůli růstu nákladů – ${s.t}`;
+    };
+    const reason = top ? why(top) : "";
+    document.getElementById("bridgeTitle").textContent = Math.abs(dS) < 5e4
+      ? "Saldo 2027 zůstane proti plánu 2026 zhruba stejné"
+      : `Saldo se proti plánu 2026 ${dS > 0 ? "zlepší" : "zhorší"} o ${bn(Math.abs(dS), 2)}` + (reason ? `, ${reason}` : "");
+
+    const signed = (v) => (v > 0 ? "+" : "") + nf(2).format(v / 1e6);
+    // popisky hodnot přímo u sloupců
+    const labels = {
+      id: "bridgeLabels",
+      afterDatasetsDraw(ch) {
+        const { ctx } = ch, meta = ch.getDatasetMeta(0);
+        ctx.save();
+        ctx.font = `600 12px ${Chart.defaults.font.family}`;
+        ctx.textBaseline = "middle";
+        meta.data.forEach((bar, i) => {
+          const r = rows[i], txt = r.total ? nf(2).format(r.b / 1e6) : signed(r.v);
+          const right = Math.max(bar.x, bar.base);
+          ctx.fillStyle = r.total ? C.ink : r.v >= 0 ? C.green : C.red;
+          ctx.textAlign = "left";
+          ctx.fillText(txt, right + 6, bar.y);
+        });
+        ctx.restore();
+      },
+    };
+    chart("chBridge", {
+      type: "bar",
+      data: { labels: rows.map((r) => r.t), datasets: [{
+        data: rows.map((r) => [r.a / 1e6, r.b / 1e6]),
+        backgroundColor: rows.map((r) => (r.total ? C.ink : r.v >= 0 ? C.green : C.red)),
+        borderRadius: 6, borderSkipped: false, barPercentage: 0.72, categoryPercentage: 0.9,
+      }] },
+      options: {
+        indexAxis: "y", maintainAspectRatio: false, layout: { padding: { right: 56 } },
+        scales: { x: { title: { display: true, text: "mld. Kč" } }, y: { ticks: { autoSkip: false, callback(v) { const t = this.getLabelForValue(v); return t.length > 28 ? t.slice(0, 27) + "…" : t; } } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          label: (c) => { const r = rows[c.dataIndex]; return " " + (r.total ? nf(2).format(r.b / 1e6) : signed(r.v)) + " mld. Kč"; },
+        } } },
+      },
+      plugins: [labels],
     });
   }
 
@@ -362,13 +545,23 @@
         (parts.length ? ` Hlavní důvod: ${parts[0].t(parts[0].v)} (${parts[0].v >= 0 ? "+" : "−"}${bn(Math.abs(parts[0].v), 2)}).` : "");
     // good = true, pokud je kladná změna pro pojišťovnu dobrá (příjmy, saldo); u nákladů naopak
     const d = (a, b, good = true) => `<span class="${cls(good ? a - b : b - a)}">${(a - b >= 0 ? "+" : "") + nf(2).format((a - b) / 1e6)} mld. proti výchozí prognóze</span>`;
+    document.getElementById("resultTitle").textContent = `Výsledek scénáře · ${insName(state.ins)}`;
+    // saldo 2027 je hlavní číslo, proto první a přes celou šířku
     document.getElementById("scenKpis").innerHTML = [
-      kpi(`Náklady 2027 – ${insName(state.ins)}`, bn(f.health, 2), d(f.health, base.health, false)),
+      kpi("Saldo 2027", `<span class="${cls(f.saldo)}" id="scenSaldo">${bn(f.saldo, 2)}</span>`, d(f.saldo, base.saldo), "", "dark wide"),
+      kpi("Náklady 2027", bn(f.health, 2), d(f.health, base.health, false)),
       kpi("Příjmy 2027", bn(f.income, 2), d(f.income, base.income)),
-      kpi("Saldo 2027", `<span class="${cls(f.saldo)}">${bn(f.saldo, 2)}</span>`, d(f.saldo, base.saldo), "", "dark"),
       kpi("Saldo 2028 (výhled)", `<span class="${cls(f.outlook[0].saldo)}">${bn(f.outlook[0].saldo, 2)}</span>`, `růst mezd MF ${nf(1).format(D.mfWages["2028"])} %`),
       kpi("Saldo 2029 (výhled)", `<span class="${cls(f.outlook[1].saldo)}">${bn(f.outlook[1].saldo, 2)}</span>`, `růst mezd MF ${nf(1).format(D.mfWages["2029"])} %`),
     ].join("");
+    const fmtBn = (v) => bn(v, 2);
+    countTo(document.getElementById("scenSaldo"), "scen", f.saldo, fmtBn);
+
+    // lišta se saldem pro mobil
+    const bv = document.getElementById("scenBarV");
+    bv.className = cls(f.saldo);
+    countTo(bv, "bar", f.saldo, fmtBn);
+    document.getElementById("scenBarD").textContent = Math.abs(dS) < 500 ? "jako vyhláška" : `${dS > 0 ? "+" : "−"}${bn(Math.abs(dS), 2)} proti vyhlášce`;
   }
 
   // ------------------------------------------------------------ ověření
@@ -398,12 +591,14 @@
     const rc = M.reconcile();
     const sums = Object.keys(D.costs).map((p) => [p, Object.values(D.costs[p]).every((c) => Math.abs(c.check_diff) < 1)]);
     const h1 = D.costs.H12026[state.ins].total / D.costs.ZPP2026[state.ins].total * 100;
+    const mark = (k) => `<span class="mark ${k}" aria-label="${k === "ok" ? "v pořádku" : k === "warn" ? "pozor" : "informace"}"></span>`;
+    const allSums = sums.every(([, ok]) => ok);
     document.getElementById("checks").innerHTML = [
-      `✅ Součet segmentů = řádek „celkem“ ve všech sešitech (${sums.map(([p, ok]) => p + (ok ? " ✓" : " ✗")).join(", ")})`,
-      `${Math.abs(rc.diffPct) < 0.05 ? "✅" : "⚠️"} Prognóza 2027 za celý systém: <b>${bn(rc.modelAll, 2)}</b> vs důvodová zpráva MZ <b>${bn(rc.mz, 2)}</b> (rozdíl ${pct(rc.diffPct, 3)})`,
-      `✅ Součet 7 pojišťoven = celý systém (${bn(rc.sumInsurers, 2)})`,
-      `✅ Příjmy 2027 celkem ${bn(rc.incomeModel, 1)} = predikce MZ ${bn(rc.incomeMz, 1)}`,
-      `ℹ️ Čerpání plánu 2026 za 1. pololetí (${insName(state.ins)}): ${nf(1).format(h1)} % (pololetí není polovina roku, část nákladů jsou dohadné položky)`,
+      `${mark(allSums ? "ok" : "warn")}Součet segmentů = řádek „celkem“ ve všech sešitech (${sums.map(([p, ok]) => p + (ok ? " ✓" : " ✗")).join(", ")})`,
+      `${mark(Math.abs(rc.diffPct) < 0.05 ? "ok" : "warn")}Prognóza 2027 za celý systém: <b>${bn(rc.modelAll, 2)}</b> vs důvodová zpráva MZ <b>${bn(rc.mz, 2)}</b> (rozdíl ${pct(rc.diffPct, 3)})`,
+      `${mark("ok")}Součet 7 pojišťoven = celý systém (${bn(rc.sumInsurers, 2)})`,
+      `${mark("ok")}Příjmy 2027 celkem ${bn(rc.incomeModel, 1)} = predikce MZ ${bn(rc.incomeMz, 1)}`,
+      `${mark("info")}Čerpání plánu 2026 za 1. pololetí (${insName(state.ins)}): ${nf(1).format(h1)} % (pololetí není polovina roku, část nákladů jsou dohadné položky)`,
     ].map((x) => `<li>${x}</li>`).join("");
   }
 
@@ -439,6 +634,7 @@
     const fn = ({ prehled: renderOverview, struktury: renderStruct, pojistovny: renderInsurers, scenare: renderScen, overeni: renderCheck, metodika: renderMethod })[active];
     if (fn) fn();
     paintRanges();
+    paintSegmented();
   }
 
   // nastaví scénář (např. od AI asistenta) včetně ovládacích prvků na záložce Scénáře
@@ -457,24 +653,17 @@
     sel.value = state.ins;
     state.opt = optFrom(sc);
     state.preset = null;
-    document.getElementById("outCostUseMz").checked = true;
-    document.getElementById("outCost").value = 0;
-    document.getElementById("outVal").textContent = "jako ÚV 2027";
-    document.getElementById("baseMode").value = state.opt.baseMode;
-    document.getElementById("incAdj").value = state.opt.incomeAdjPct;
-    document.getElementById("incVal").textContent = pct(state.opt.incomeAdjPct);
-    document.getElementById("outInc").value = state.opt.outlookIncomeAdjPct;
-    document.getElementById("outIncVal").textContent = pct(state.opt.outlookIncomeAdjPct).replace("%", "p. b.");
-    GROUPS.forEach((g, n) => {
-      const v = state.opt.groupAdjPct[g] || 0;
-      document.getElementById("g_" + n).value = v;
-      document.getElementById("g_" + n + "v").textContent = pct(v).replace("%", "p. b.");
-    });
-    document.querySelectorAll("#sensList input").forEach((c) => (c.checked = !!state.opt.sensitivity[c.dataset.s]));
+    syncControls();
     render();
   }
   function showTab(id) { document.querySelector(`#tabs button[data-tab="${id}"]`).click(); }
 
   window.APP = { state, render, applyScenario, showTab, GROUPS, fmt: { bn, pct, nf, cls, mil } };
-  render();
+  // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře
+  if (scenarioFromHash()) { syncControls(); showTab("scenare"); } else render();
+  // grafy měří popisky písmem; po načtení webového písma je překreslíme, aby se neusekly
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
+    if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Object.values(charts).forEach((c) => c.update("none"));
+  });
 })();
