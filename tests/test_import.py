@@ -17,6 +17,9 @@ from fastapi.testclient import TestClient  # noqa: E402
 import make_workbooks  # noqa: E402
 from server.main import app  # noqa: E402
 
+from server import limits  # noqa: E402
+
+limits.UPLOAD = limits.RateLimiter(0)  # testy posílají víc sešitů za minutu, limit má vlastní test
 client = TestClient(app)
 DATA = make_workbooks.load_data(ROOT / "web" / "data.js")
 

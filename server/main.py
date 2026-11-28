@@ -10,11 +10,11 @@ from typing import Any, Dict, List
 
 from typing import Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import ai
+from . import ai, limits
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -43,6 +43,21 @@ async def no_stale_files(request, call_next):
     if not request.url.path.startswith("/api"):
         resp.headers["Cache-Control"] = "no-cache"
     return resp
+
+
+def ai_limit(request: Request):
+    """Limit otázek na AI (server/limits.py): na veřejné adrese nesmí kdokoli utrácet kredity."""
+    try:
+        limits.AI.check(limits.client_ip(request))
+    except limits.LimitExceeded as e:
+        raise HTTPException(429, str(e))
+
+
+def upload_limit(request: Request):
+    try:
+        limits.UPLOAD.check(limits.client_ip(request))
+    except limits.LimitExceeded as e:
+        raise HTTPException(429, str(e))
 
 
 class ScenarioReq(BaseModel):
@@ -78,22 +93,22 @@ def run(fn, *args):
 def health():
     import os
     return {"ok": True, "api_key": bool(os.environ.get("ANTHROPIC_API_KEY")), "model": ai.MODEL,
-            "pdfs": {k: v[0] for k, v in PDFS.items()}}
+            "pdfs": {k: v[0] for k, v in PDFS.items()}, "limits": limits.AI.status()}
 
 
-@app.post("/api/scenario")
+@app.post("/api/scenario", dependencies=[Depends(ai_limit)])
 def scenario(req: ScenarioReq):
     if not req.question.strip():
         raise HTTPException(400, "Prázdná otázka.")
     return run(ai.scenario, req.question, req.groups, req.sensitivity, req.insurers, req.current_ins)
 
 
-@app.post("/api/explain")
+@app.post("/api/explain", dependencies=[Depends(ai_limit)])
 def explain(req: ExplainReq):
     return run(ai.explain, req.question, req.scenario, req.results)
 
 
-@app.post("/api/why")
+@app.post("/api/why", dependencies=[Depends(ai_limit)])
 def why(req: WhyReq):
     if not req.question.strip():
         raise HTTPException(400, "Prázdná otázka.")
@@ -115,7 +130,7 @@ def _extract(pdf_bytes, name):
     return res
 
 
-@app.post("/api/extract/{doc_id}")
+@app.post("/api/extract/{doc_id}", dependencies=[Depends(ai_limit)])
 def extract_bundled(doc_id: str):
     if doc_id not in PDFS:
         raise HTTPException(404, "Neznámý dokument.")
@@ -125,7 +140,7 @@ def extract_bundled(doc_id: str):
     return _extract(path.read_bytes(), name)
 
 
-@app.post("/api/extract-upload")
+@app.post("/api/extract-upload", dependencies=[Depends(ai_limit)])
 async def extract_upload(file: UploadFile = File(...)):
     if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(400, "Nahrajte PDF.")
@@ -135,7 +150,7 @@ async def extract_upload(file: UploadFile = File(...)):
     return _extract(data, file.filename)
 
 
-@app.post("/api/build-data")
+@app.post("/api/build-data", dependencies=[Depends(upload_limit)])
 def build_data_upload(files: List[UploadFile] = File(...), year: Optional[int] = Form(None)):
     """Vlastní sešity pojišťoven (.xlsx / .csv) → data simulátoru. Nic se neukládá.
     year = rok úhradové vyhlášky, pro kterou data jsou (stránka ho vyžaduje); musí sedět s cílovým rokem configu."""
@@ -150,7 +165,7 @@ def build_data_upload(files: List[UploadFile] = File(...), year: Optional[int] =
         raise HTTPException(400, str(e))
 
 
-@app.post("/api/xlsx-table")
+@app.post("/api/xlsx-table", dependencies=[Depends(upload_limit)])
 def xlsx_table(file: UploadFile = File(...)):
     """První list sešitu .xlsx jako řádky (pro „Přidat vyhlášku“: indexy nebo základ a odhad po segmentech)."""
     import io
@@ -167,7 +182,7 @@ def xlsx_table(file: UploadFile = File(...)):
     return {"sheet": ws.title, "rows": [r for r in out if any(str(c).strip() for c in r)]}
 
 
-@app.post("/api/insurer-report")
+@app.post("/api/insurer-report", dependencies=[Depends(ai_limit)])
 async def insurer_report(file: UploadFile = File(...), year: Optional[int] = Form(None)):
     """Výroční zpráva pojišťovny (PDF) → náklady po segmentech za rok zprávy. Potřebuje API klíč."""
     from . import upload
