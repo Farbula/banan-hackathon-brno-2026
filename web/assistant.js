@@ -72,7 +72,9 @@
 
   function whyContext(section) {
     const ids = section === "all" ? SECTIONS.map((s) => s[0]).filter((id) => id !== "all" && id !== "metodika") : [section];
-    const ctx = ids.map((id) => `### ${secName(id)}\n${A.sectionText(id)}`).join("\n\n");
+    const up = window.DATA_UPLOADED;
+    const note = up ? `POZOR: čísla na stránce nejsou z dat simulátoru, ale z nahraných sešitů uživatele (${(up.files || []).join(", ")}). Ověření proti MZ (583,66 mld. Kč) a testy pro ně neplatí.\n\n` : "";
+    const ctx = note + ids.map((id) => `### ${secName(id)}\n${A.sectionText(id)}`).join("\n\n");
     return { ctx, method: A.sectionText("metodika") };
   }
 
