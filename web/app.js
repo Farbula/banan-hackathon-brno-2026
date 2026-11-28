@@ -1418,13 +1418,14 @@
   }
   // Karta s tabulkou, která se vejde na jednu stránku A4, se v tisku nerozdělí (class keep).
   // Delší tabulky se zalomit musí. Výška stránky A4 bez okrajů je asi 1015 px, necháme rezervu.
+  // Celé na jedné stránce zůstanou jen krátké tabulky (do třetiny stránky A4, ~340 px), aby po nich
+  // nezůstávala velká prázdná místa. Delší tabulky se normálně zalomí po řádcích.
   function keepTogether() {
-    const PAGE = 1010; // i při mírném přestřelení Chrome kartu prostě zalomí (avoid je jen přání)
+    const SHORT = 340;
     document.querySelectorAll("main .card").forEach((c) => {
       if (!c.querySelector("table") || !c.offsetHeight) return;
-      if (c.offsetHeight < PAGE) { c.classList.add("keep"); return; }
-      // karta je delší než stránka: aspoň každou tabulku, která se na stránku vejde, nechat celou
-      c.querySelectorAll(".tablewrap").forEach((w) => w.offsetHeight < PAGE && w.classList.add("keep"));
+      if (c.offsetHeight < SHORT) { c.classList.add("keep"); return; }
+      c.querySelectorAll(".tablewrap").forEach((w) => w.offsetHeight > 0 && w.offsetHeight < SHORT && w.classList.add("keep"));
     });
   }
   function clearSnapshots() {
