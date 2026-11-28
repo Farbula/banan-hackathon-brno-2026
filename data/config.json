@@ -1,0 +1,364 @@
+{
+ "_comment": "Konfigurace dat simulátoru. Pro novou vyhlášku: zvyšte target, doplňte období (sešity) a decrees (parametry MZ). Viz SIMULATOR.md.",
+ "target": 2027,
+ "dataDir": "ucty-pojistoven",
+ "insurerNames": {
+  "111": "VZP",
+  "201": "VoZP",
+  "205": "ČPZP",
+  "207": "OZP",
+  "209": "ZPŠ",
+  "211": "ZPMV",
+  "213": "RBP",
+  "SZP": "Zaměstnanecké (SZP)",
+  "ALL": "Všechny pojišťovny"
+ },
+ "aggregates": {
+  "SZP": {
+   "name": "Zaměstnanecké (SZP)",
+   "exclude": [
+    "111"
+   ]
+  },
+  "ALL": {
+   "name": "Všechny pojišťovny",
+   "exclude": []
+  }
+ },
+ "periods": [
+  {
+   "key": "VZ2024",
+   "year": 2024,
+   "kind": "actual",
+   "label": "skutečnost",
+   "costs": {
+    "file": "Náklady na zdravotní služby VZ 2024.xlsx",
+    "format": "vz",
+    "rowLayout": "old"
+   },
+   "fund": {
+    "file": "Základní fond zdravotního pojištění - VZ 2024.xlsx",
+    "format": "vz"
+   }
+  },
+  {
+   "key": "VZ2025",
+   "year": 2025,
+   "kind": "actual",
+   "label": "skutečnost",
+   "costs": {
+    "file": "Náklady na zdravotní služby VZ 2025.xlsx",
+    "format": "vz",
+    "rowLayout": "old"
+   },
+   "fund": {
+    "file": "Základní fond zdravotního pojištění - VZ 2025.xlsx",
+    "format": "vz"
+   }
+  },
+  {
+   "key": "OS2025",
+   "year": 2025,
+   "kind": "expected",
+   "label": "očekávaná skutečnost",
+   "costs": {
+    "file": "Náklady na zdravotní služby ZPP 2026.xlsx",
+    "format": "zpp",
+    "column": "OS 2025",
+    "rowLayout": "new"
+   },
+   "fund": {
+    "file": "Základní fond zdravotního pojištění - ZPP 2026.xlsx",
+    "format": "zpp",
+    "column": "OS 2025"
+   }
+  },
+  {
+   "key": "ZPP2026",
+   "year": 2026,
+   "kind": "plan",
+   "label": "plán ZPP",
+   "costs": {
+    "file": "Náklady na zdravotní služby ZPP 2026.xlsx",
+    "format": "zpp",
+    "column": "ZPP 2026",
+    "rowLayout": "new"
+   },
+   "fund": {
+    "file": "Základní fond zdravotního pojištění - ZPP 2026.xlsx",
+    "format": "zpp",
+    "column": "ZPP 2026"
+   }
+  },
+  {
+   "key": "H12026",
+   "year": 2026,
+   "kind": "half",
+   "label": "1. pololetí",
+   "costs": {
+    "file": "Náklady na zdravotní služby 1. pololetí 2026.xlsx",
+    "format": "vz",
+    "rowLayout": "new"
+   },
+   "fund": {
+    "file": "Základní fond zdravotního pojištění - 1. pololetí 2026.xlsx",
+    "format": "vz"
+   }
+  }
+ ],
+ "decrees": {
+  "2025": {
+   "params": "mz/uv2025.json",
+   "name": "Odůvodnění k ÚV 2025",
+   "act": "314/2024 Sb.",
+   "pdf": "vyhlasky/2025/Oduvodneni-k-Uhradove-vyhlasce-2025.pdf",
+   "tablePage": 6
+  },
+  "2026": {
+   "params": "mz/uv2026.json",
+   "name": "Důvodová zpráva k ÚV 2026",
+   "act": "432/2025 Sb.",
+   "pdf": "vyhlasky/2026/Duvodova_zprava_k_UV_2026.pdf",
+   "tablePage": 7
+  },
+  "2027": {
+   "params": "mz/uv2027.json",
+   "name": "Důvodová zpráva k ÚV 2027",
+   "act": "205/2026 Sb.",
+   "pdf": "vyhlasky/2027/Duvodova_zprava_k_UV_2027.pdf",
+   "tablePage": 8,
+   "sensitivityPages": "8–10"
+  }
+ },
+ "mfWages": {
+  "2024": 6.1,
+  "2025": 7.3,
+  "2026": 7.4,
+  "2027": 6.6,
+  "2028": 5.3,
+  "2029": 4.8
+ },
+ "mfSource": "Makroekonomická predikce MF ČR, listopad 2026, tab. 3.3.1 (objem mezd a platů)",
+ "segments": [
+  {
+   "key": "stoma",
+   "name": "Zubní lékaři",
+   "group": "Primární péče",
+   "ref": "§ 9, příloha 11",
+   "rows": [
+    "1.1"
+   ],
+   "notes": {
+    "2026": "Rok 2026: reforma stomatologie (konec amalgámu), růst přes 25 % podle DZ ÚV 2026."
+   }
+  },
+  {
+   "key": "pl",
+   "name": "Praktičtí lékaři",
+   "group": "Primární péče",
+   "ref": "§ 6, příloha 2",
+   "rows": [
+    "1.2"
+   ]
+  },
+  {
+   "key": "gyn",
+   "name": "Gynekologie",
+   "group": "Primární péče",
+   "ref": "§ 8, příloha 4",
+   "rows": [
+    "1.3"
+   ]
+  },
+  {
+   "key": "as",
+   "name": "Ambulantní specialisté (bez centrových léků)",
+   "group": "Ambulantní specializovaná péče",
+   "ref": "§ 7, příloha 3",
+   "rows": [
+    "1.7",
+    "-1.7.1"
+   ]
+  },
+  {
+   "key": "as_cl",
+   "name": "Centrové léky – ambulance",
+   "group": "Centrové léky",
+   "ref": "§ 7, příloha 3",
+   "rows": [
+    "1.7.1"
+   ]
+  },
+  {
+   "key": "fyzio",
+   "name": "Fyzioterapie",
+   "group": "Ambulantní specializovaná péče",
+   "ref": "§ 12, příloha 7",
+   "rows": [
+    "1.4"
+   ]
+  },
+  {
+   "key": "domaci",
+   "name": "Domácí péče",
+   "group": "Domácí a sociální péče",
+   "ref": "§ 11, příloha 6",
+   "rows": [
+    "1.6"
+   ]
+  },
+  {
+   "key": "soc",
+   "name": "Zdravotní péče v sociálních službách",
+   "group": "Domácí a sociální péče",
+   "ref": "§ 11",
+   "rows": [
+    "1.9"
+   ]
+  },
+  {
+   "key": "dial",
+   "name": "Dialýza",
+   "group": "Ambulantní specializovaná péče",
+   "ref": "§ 13, příloha 8",
+   "rows": [
+    "1.8"
+   ]
+  },
+  {
+   "key": "lab",
+   "name": "Laboratoře",
+   "group": "Komplement",
+   "ref": "§ 10, příloha 5",
+   "rows": [
+    "1.5.1"
+   ]
+  },
+  {
+   "key": "rdg",
+   "name": "Radiodiagnostika a ostatní komplement",
+   "group": "Komplement",
+   "ref": "§ 10, příloha 5",
+   "rows": [
+    "1.5",
+    "-1.5.1"
+   ]
+  },
+  {
+   "key": "nem",
+   "name": "Nemocnice – akutní péče (bez centrových léků)",
+   "group": "Nemocnice",
+   "ref": "§ 5, přílohy 1, 10, 12, 14, 15",
+   "rows": [
+    "2.1",
+    "-2.1.4"
+   ]
+  },
+  {
+   "key": "nem_cl",
+   "name": "Centrové léky – nemocnice",
+   "group": "Centrové léky",
+   "ref": "§ 5, příloha 1",
+   "rows": [
+    "2.1.4"
+   ]
+  },
+  {
+   "key": "jpl",
+   "name": "Jednodenní péče",
+   "group": "Nemocnice",
+   "ref": "§ 20, příloha 13",
+   "foldInto": "nem",
+   "note": "Jednodenní péče je samostatný řádek až od roku 2026, dříve byla součástí nemocnic."
+  },
+  {
+   "key": "nasl",
+   "name": "Následná a dlouhodobá lůžková péče",
+   "group": "Následná péče a lázně",
+   "ref": "§ 5, příloha 1",
+   "rows": [
+    "2.2"
+   ]
+  },
+  {
+   "key": "lazne",
+   "name": "Lázně a ozdravovny",
+   "group": "Následná péče a lázně",
+   "ref": "§ 17"
+  },
+  {
+   "key": "doprava",
+   "name": "Zdravotnická dopravní služba",
+   "group": "Doprava a záchranka",
+   "ref": "§ 15"
+  },
+  {
+   "key": "zzs",
+   "name": "Záchranná služba a pohotovost",
+   "group": "Doprava a záchranka",
+   "ref": "§ 14"
+  },
+  {
+   "key": "leky",
+   "name": "Léky na recept",
+   "group": "Léky a prostředky (mimo vyhlášku)",
+   "ref": "mimo ÚV"
+  },
+  {
+   "key": "zp",
+   "name": "Zdravotnické prostředky na poukaz",
+   "group": "Léky a prostředky (mimo vyhlášku)",
+   "ref": "mimo ÚV"
+  },
+  {
+   "key": "ockovani",
+   "name": "Očkovací látky",
+   "group": "Léky a prostředky (mimo vyhlášku)",
+   "ref": "mimo ÚV"
+  },
+  {
+   "key": "zahr",
+   "name": "Léčení v zahraničí",
+   "group": "Ostatní",
+   "ref": "mimo ÚV"
+  },
+  {
+   "key": "vratky",
+   "name": "Vratky (§ 16b)",
+   "group": "Ostatní",
+   "ref": "mimo ÚV"
+  },
+  {
+   "key": "ostatni",
+   "name": "Ostatní náklady",
+   "group": "Ostatní",
+   "ref": "–"
+  }
+ ],
+ "rowLayouts": {
+  "old": {
+   "3": "lazne",
+   "4": "doprava",
+   "5": "zzs",
+   "6": "leky",
+   "7": "zp",
+   "8": "zahr",
+   "9": "vratky",
+   "10": "ockovani",
+   "11": "ostatni"
+  },
+  "new": {
+   "3": "lazne",
+   "4": "jpl",
+   "5": "doprava",
+   "6": "zzs",
+   "7": "leky",
+   "8": "zp",
+   "9": "zahr",
+   "10": "vratky",
+   "11": "ockovani",
+   "12": "ostatni"
+  }
+ },
+ "totalRow": "I."
+}

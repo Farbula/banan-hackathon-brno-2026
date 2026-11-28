@@ -28,9 +28,17 @@
         </div>
       </div>
       <div class="controls">
-        <label>Pojišťovna
+        <label id="insLabel">Pojišťovna
           <select id="ins"></select>
         </label>
+        <div class="export">
+          <button type="button" class="secondary" id="pdfBtn" aria-haspopup="true" aria-expanded="false">Export PDF</button>
+          <div class="export-menu" id="pdfMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-pdf="tab">Aktuální záložka</button>
+            <button type="button" role="menuitem" data-pdf="all">Celá zpráva (všechny záložky)</button>
+            <p class="hint">Otevře se tisk prohlížeče, zvolte „Uložit jako PDF“.</p>
+          </div>
+        </div>
       </div>
     </div>
     <nav id="tabs">
@@ -47,6 +55,7 @@
     </nav>
   </header>
 
+  <div class="print-head" id="printHead" aria-hidden="true"></div>
   <main>
     <section id="prehled" class="tab active">
       <div class="hero" id="hero"></div>
@@ -172,7 +181,7 @@
       </div>
     </section>
 
-    <section id="nemocnice" class="tab">
+    <section id="nemocnice" class="tab" data-noshift>
       <div class="banner warn" id="hospBanner"></div>
       <div class="card">
         <label class="row" style="max-width:420px">Nemocnice
@@ -183,12 +192,12 @@
       <div class="kpis" id="hospKpis"></div>
       <div class="grid2">
         <div class="card">
-          <h2>Úhrady pojišťoven: skutečnost 2025 a odhad 2026–2027</h2>
+          <h2 id="hospZpTitle">Úhrady pojišťoven: skutečnost a odhad</h2>
           <p class="hint">Odhad: úhrady nemocnice rostou stejně jako segmenty „Nemocnice – akutní péče“ (vč. jednodenní péče) a „Centrové léky – nemocnice“ za celý systém. Mění se podle nastavení v záložce Scénáře.</p>
           <div class="chart"><canvas id="chHospZp"></canvas></div>
         </div>
         <div class="card">
-          <h2>Struktura výnosů 2025</h2>
+          <h2 id="hospRevTitle">Struktura výnosů</h2>
           <div class="chart"><canvas id="chHospRev"></canvas></div>
         </div>
       </div>
@@ -199,11 +208,11 @@
       </div>
       <div class="grid2">
         <div class="card">
-          <h2>Hospodaření 2023–2025</h2>
+          <h2 id="hospHistTitle">Hospodaření</h2>
           <div class="chart"><canvas id="chHospHist"></canvas></div>
         </div>
         <div class="card">
-          <h2>Struktura nákladů 2025</h2>
+          <h2 id="hospCostTitle">Struktura nákladů</h2>
           <div class="tablewrap"><table id="hospCosts"></table></div>
           <p class="hint" id="hospCostNote"></p>
         </div>
@@ -214,7 +223,7 @@
           <div class="tablewrap"><table id="hospCentres"></table></div>
         </div>
         <div class="card">
-          <h2>Vybrané ukazatele 2025</h2>
+          <h2 id="hospStatsTitle">Vybrané ukazatele</h2>
           <div class="tablewrap"><table id="hospStats"></table></div>
           <ul class="checks" id="hospNotes"></ul>
         </div>
@@ -292,11 +301,11 @@
     <span class="d" id="scenBarD"></span>
     <button class="btn-light" id="scenBarGo">Detail</button>
   </div>
-  <footer>
+  <footer data-noshift>
     <div class="foot-brand"><img src="img/logo-mono.svg" alt="Banán" class="foot-logo"><span>Postavil tým Banán na Hack jak Brno 2026 pro výzvu VoZP ČR.</span>
       <div class="look-switch" role="group" aria-label="Vzhled stránky"><span>Vzhled:</span><button type="button" data-look="banana">banánový</button><button type="button" data-look="plain">čistý</button></div>
     </div>
-    Data: MZ ČR (úhradové vyhlášky a důvodové zprávy 2025–2027), výroční zprávy a zdravotně pojistné plány pojišťoven, MF ČR (makroekonomická predikce 11/2026).
+    <span id="footData">Data: MZ ČR (úhradové vyhlášky a důvodové zprávy 2025–2027), výroční zprávy a zdravotně pojistné plány pojišťoven, MF ČR (makroekonomická predikce 11/2026).</span>
   </footer>
 
   <script src="data.js"></script>

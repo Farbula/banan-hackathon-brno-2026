@@ -15,11 +15,20 @@ from pydantic import BaseModel
 from . import ai
 
 ROOT = Path(__file__).resolve().parent.parent
-PDFS = {
-    "dz2027": ("Důvodová zpráva k ÚV 2027", ROOT / "data/vyhlasky/2027/Duvodova_zprava_k_UV_2027.pdf"),
-    "dz2026": ("Důvodová zpráva k ÚV 2026", ROOT / "data/vyhlasky/2026/Duvodova_zprava_k_UV_2026.pdf"),
-    "dz2025": ("Odůvodnění k ÚV 2025", ROOT / "data/vyhlasky/2025/Oduvodneni-k-Uhradove-vyhlasce-2025.pdf"),
-}
+
+
+def _pdfs():
+    """Důvodové zprávy z data/config.json → decrees (id dz<rok>, nejnovější první)."""
+    import json
+    try:
+        cfg = json.loads((ROOT / "data" / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {f"dz{y}": (d.get("name", f"Důvodová zpráva k ÚV {y}"), ROOT / "data" / d["pdf"])
+            for y, d in sorted(cfg.get("decrees", {}).items(), reverse=True) if d.get("pdf")}
+
+
+PDFS = _pdfs()
 
 app = FastAPI(title="Simulátor dopadů úhradové vyhlášky")
 
@@ -84,6 +93,10 @@ def _extract(pdf_bytes, name):
     t0 = time.time()
     data = run(ai.extract, pdf_bytes, name)
     res = {"extracted": data, "seconds": round(time.time() - t0, 1)}
+    # segmenty simulátoru z vytěžených řádků – z nich jde uložit data/mz/uv<rok>.json
+    seg, total = ai.derive_segments(data.get("rows", []))
+    res["segments"] = {k: list(v) for k, v in seg.items()}
+    res["total"] = list(total) if total else None
     truth = ai.load_truth().get(str(data.get("year")))
     if truth:
         res["comparison"] = ai.compare(data, truth)
@@ -95,6 +108,8 @@ def extract_bundled(doc_id: str):
     if doc_id not in PDFS:
         raise HTTPException(404, "Neznámý dokument.")
     name, path = PDFS[doc_id]
+    if not path.exists():
+        raise HTTPException(404, f"Soubor {path.relative_to(ROOT)} chybí. Doplňte ho do data/ nebo nahrajte PDF ručně.")
     return _extract(path.read_bytes(), name)
 
 

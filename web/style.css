@@ -600,3 +600,52 @@ html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
   .ask select, #whyCard .ask select, .ask textarea { flex: 1 1 100%; }
   .ask button.primary { flex: 1 1 100%; align-self: stretch; }
 }
+
+/* ------------------------------------------------------------ export do PDF (tisk) */
+.controls { display: flex; align-items: center; gap: 10px; }
+.export { position: relative; }
+.export > button.secondary { margin-top: 0; border-radius: 999px; padding: 9px 16px; white-space: nowrap; }
+.export-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 250px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+.export-menu button {
+  display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; font-size: 14px;
+  padding: 9px 10px; border-radius: 8px; cursor: pointer; color: var(--ink);
+}
+.export-menu button:hover, .export-menu button:focus-visible { background: var(--accent-soft); outline: none; }
+.export-menu .hint { margin: 4px 10px 6px; font-size: 12px; }
+.print-head { display: none; }
+
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  html, body { background: #fff !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 12px; }
+  body::before, body::after { display: none !important; }
+  .topbar, nav, .scen-bar, footer .look-switch, .hero-actions, .export, #ai, .no-print,
+  button, .segmented, input[type=range], select, .examples, .ask { display: none !important; }
+  .topbar { position: static; }
+  main { padding: 0 !important; max-width: none !important; }
+  .print-head { display: block; border-bottom: 2px solid #1d1d1f; padding: 0 0 8px; margin-bottom: 12px; }
+  .print-head h1 { font-size: 18px; margin: 0 0 4px; }
+  .print-head .meta { color: #555; font-size: 11px; }
+  .print-head .meta b { color: #1d1d1f; }
+  .card, .kpi, .hero, .result-card { box-shadow: none !important; border: 1px solid #ccc !important; background: #fff !important; break-inside: avoid; page-break-inside: avoid; }
+  .hero, .hero * { color: #1d1d1f !important; }
+  .grid2 { grid-template-columns: 1fr 1fr !important; }
+  .chart { height: 240px !important; }
+  .tablewrap { overflow: visible !important; }
+  th { position: static !important; }
+  .tab { animation: none !important; }
+  /* celá zpráva: všechny záložky pod sebou, každá od nové stránky s nadpisem */
+  body.print-all .tab:not(#ai) { display: block !important; break-before: page; }
+  body.print-all .tab:not(#ai):first-of-type { break-before: auto; }
+  body.print-all .tab[data-print-title]::before {
+    content: attr(data-print-title); display: block; font-size: 16px; font-weight: 700;
+    margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid #ccc;
+  }
+  footer { padding: 8px 0 0 !important; font-size: 10px; }
+}
+
+.controls label[hidden] { display: none; }

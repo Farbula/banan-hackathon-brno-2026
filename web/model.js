@@ -1,11 +1,32 @@
 // Výpočtový model. Všechny částky v tis. Kč (jako ve zdrojových sešitech).
-// Metodika kopíruje postup MZ v důvodové zprávě k ÚV 2027:
-//   náklady 2027 (segment) = základ 2026 (segment) × index segmentu z důvodové zprávy
-// a rozpadá ho na jednotlivé pojišťovny.
+// Metodika kopíruje postup MZ v důvodové zprávě k úhradové vyhlášce na cílový rok T:
+//   náklady T (segment) = základ T−1 (segment) × index segmentu z důvodové zprávy
+// a rozpadá ho na jednotlivé pojišťovny. Cílový rok a období bere z DATA.meta (tools/build_data.py).
 (function () {
   const D = window.DATA;
   const SEG = D.segments.map((s) => s.key);
   const MZ = D.mz;
+
+  // ------------------------------------------------------------------ roky a období
+  const T = (D.meta && D.meta.target) || Math.max(...Object.keys(MZ).map(Number));
+  const ty = (d) => String(T + d); // rok relativně k cílovému, jako text ("2027")
+  const PREFIX = { actual: "VZ", expected: "OS", plan: "ZPP", half: "H1" };
+  const PERIODS = (D.meta && D.meta.periods) || Object.keys(D.costs).map((key) => {
+    const m = key.match(/^([A-Z]+?\d?)(\d{4})$/);
+    const kind = Object.keys(PREFIX).find((k) => PREFIX[k] === m[1]);
+    return { key, year: +m[2], kind, label: { actual: "skutečnost", expected: "očekávaná skutečnost", plan: "plán ZPP", half: "1. pololetí" }[kind] };
+  });
+  // klíč období podle druhu a roku, např. per("plan", 2026) -> "ZPP2026"
+  function per(kind, year) {
+    const p = PERIODS.find((x) => x.kind === kind && x.year === +year);
+    return p ? p.key : null;
+  }
+  const K = {
+    a3: per("actual", T - 3), a2: per("actual", T - 2), exp2: per("expected", T - 2),
+    plan1: per("plan", T - 1), half1: per("half", T - 1),
+  };
+  ["a3", "a2", "exp2", "plan1"].forEach((k) => { if (!K[k]) throw new Error(`model.js: v datech chybí období ${k} pro cílový rok ${T}`); });
+  const OUTLOOK = [ty(1), ty(2)];
 
   const ratio = (a, b) => (b ? a / b : 1);
 
@@ -14,28 +35,29 @@
     const s = MZ[year].seg[k];
     return ratio(s[1], s[0]);
   }
-  // 2027: korekce plánu 2026 na očekávanou skutečnost (OS 2026 / ZPP 2026)
+  // cílový rok: korekce plánu T−1 na očekávanou skutečnost (OS T−1 / ZPP T−1)
   function osAdj(k) {
-    const s = MZ["2027"].seg[k];
+    const s = MZ[ty(0)].seg[k];
     return ratio(s[0], s[2]);
   }
 
   const DEFAULTS = {
-    baseMode: "os", // "os" = ZPP 2026 korigovaný na očekávanou skutečnost MZ, "zpp" = čistý plán pojišťoven
-    incomeAdjPct: 0, // úprava příjmů 2027 v %
-    groupAdjPct: {}, // úprava růstu nákladů 2027 po skupinách, procentní body
+    baseMode: "os", // "os" = ZPP T−1 korigovaný na očekávanou skutečnost MZ, "zpp" = čistý plán pojišťoven
+    incomeAdjPct: 0, // úprava příjmů T v %
+    groupAdjPct: {}, // úprava růstu nákladů T po skupinách, procentní body
     sensitivity: {}, // zapnuté položky citlivostní analýzy MZ
-    outlookCostPct: null, // růst nákladů 2028+ (null = index segmentu z ÚV 2027)
-    outlookIncomeAdjPct: 0, // odchylka růstu příjmů 2028+ od růstu objemu mezd (p. b.)
+    outlookCostPct: null, // růst nákladů T+1 a dál (null = index segmentu z ÚV T)
+    outlookIncomeAdjPct: 0, // odchylka růstu příjmů T+1 a dál od růstu objemu mezd (p. b.)
   };
 
   function groupOf(k) {
     return D.segments.find((s) => s.key === k).group;
   }
 
-  function segIndex2027(k, opt) {
+  // index segmentu cílového roku včetně úpravy ze scénáře
+  function segIndexT(k, opt) {
     const adj = (opt.groupAdjPct[groupOf(k)] || 0) / 100;
-    return mzIndex("2027", k) * (1 + adj);
+    return mzIndex(ty(0), k) * (1 + adj);
   }
 
   // Standardizovaní pojištěnci: počet pojištěnců přepočtený podle nákladovosti (věk, pohlaví,
@@ -48,37 +70,38 @@
   const sumSeg = (o) => SEG.reduce((a, k) => a + (o[k] || 0), 0);
 
   function sensitivityTotal(opt) {
-    return MZ["2027"].sensitivity.reduce((a, s) => a + (opt.sensitivity[s.id] ? s.value : 0), 0);
+    return (MZ[ty(0)].sensitivity || []).reduce((a, s) => a + (opt.sensitivity[s.id] ? s.value : 0), 0);
   }
 
-  // ------------------------------------------------------------------ prognóza 2027
+  // ------------------------------------------------------------------ prognóza cílového roku
   function forecast(ins, opt) {
     opt = Object.assign({}, DEFAULTS, opt || {});
-    const zpp = D.costs.ZPP2026[ins].seg;
-    const fz = D.fund.ZPP2026;
-    const base = {}, c27 = {};
+    const zpp = D.costs[K.plan1][ins].seg;
+    const fz = D.fund[K.plan1];
+    const mzT = MZ[ty(0)];
+    const base = {}, cT = {};
     SEG.forEach((k) => {
       base[k] = zpp[k] * (opt.baseMode === "os" ? osAdj(k) : 1);
-      c27[k] = base[k] * segIndex2027(k, opt);
+      cT[k] = base[k] * segIndexT(k, opt);
     });
-    const other26 = fz[ins].spending - fz[ins].health;
-    const otherRatio = ratio(MZ["2027"].other_funds[1], MZ["2027"].other_funds[0]);
-    const other27 = other26 * otherRatio;
+    const otherPrev = fz[ins].spending - fz[ins].health;
+    const otherRatio = mzT.other_funds ? ratio(mzT.other_funds[1], mzT.other_funds[0]) : 1;
+    const otherT = otherPrev * otherRatio;
     const incShare = ratio(fz[ins].income, fz.ALL.income);
-    const income27 = MZ["2027"].income * incShare * (1 + opt.incomeAdjPct / 100);
-    const health27 = sumSeg(c27);
+    const incomeT = mzT.income * incShare * (1 + opt.incomeAdjPct / 100);
+    const healthT = sumSeg(cT);
     // citlivostní položky MZ (systémové) rozpočítané podle podílu na nákladech
-    const allHealthZpp = D.costs.ZPP2026.ALL.total;
-    const sens = sensitivityTotal(opt) * ratio(D.costs.ZPP2026[ins].total, allHealthZpp);
-    const saldo27 = income27 - health27 - other27 + sens;
+    const allHealthZpp = D.costs[K.plan1].ALL.total;
+    const sens = sensitivityTotal(opt) * ratio(D.costs[K.plan1][ins].total, allHealthZpp);
+    const saldoT = incomeT - healthT - otherT + sens;
 
-    // výhled 2028–2029 (modelový předpoklad, ne vyhláška)
+    // výhled T+1 a T+2 (modelový předpoklad, ne vyhláška)
     const outlook = [];
-    let seg = Object.assign({}, c27), inc = income27, oth = other27;
-    ["2028", "2029"].forEach((y) => {
+    let seg = Object.assign({}, cT), inc = incomeT, oth = otherT;
+    OUTLOOK.forEach((y) => {
       const segNext = {};
       SEG.forEach((k) => {
-        const g = opt.outlookCostPct == null ? mzIndex("2027", k) : 1 + opt.outlookCostPct / 100;
+        const g = opt.outlookCostPct == null ? mzIndex(ty(0), k) : 1 + opt.outlookCostPct / 100;
         segNext[k] = seg[k] * g;
       });
       const w = 1 + (D.mfWages[y] + opt.outlookIncomeAdjPct) / 100;
@@ -90,8 +113,8 @@
     });
 
     return {
-      ins, base, seg: c27, health: health27, other: other27, income: income27, sens,
-      saldo: saldo27, insured: fz[ins].insured, insuredStd: insuredStd(fz, ins), outlook,
+      ins, base, seg: cT, health: healthT, other: otherT, income: incomeT, sens,
+      saldo: saldoT, insured: fz[ins].insured, insuredStd: insuredStd(fz, ins), outlook,
     };
   }
 
@@ -99,57 +122,66 @@
   function series(ins, opt) {
     const f = forecast(ins, opt);
     const pts = [
-      { year: "2024", kind: "skutečnost", seg: D.costs.VZ2024[ins].seg, health: D.costs.VZ2024[ins].total, fund: D.fund.VZ2024[ins] },
-      { year: "2025", kind: "skutečnost", seg: D.costs.VZ2025[ins].seg, health: D.costs.VZ2025[ins].total, fund: D.fund.VZ2025[ins] },
-      { year: "2026", kind: "plán ZPP", seg: D.costs.ZPP2026[ins].seg, health: D.costs.ZPP2026[ins].total, fund: D.fund.ZPP2026[ins] },
-    ].map((p) => ({
-      year: p.year, kind: p.kind, seg: p.seg, health: p.health,
-      income: p.fund.income, other: p.fund.spending - p.fund.health, saldo: p.fund.saldo, insured: p.fund.insured,
-    }));
-    pts.push({ year: "2027", kind: "prognóza ÚV 2027", seg: f.seg, health: f.health, income: f.income, other: f.other, saldo: f.saldo, insured: f.insured });
+      { year: ty(-3), kind: "skutečnost", key: K.a3 },
+      { year: ty(-2), kind: "skutečnost", key: K.a2 },
+      { year: ty(-1), kind: "plán ZPP", key: K.plan1 },
+    ].map((p) => {
+      const c = D.costs[p.key][ins], fu = D.fund[p.key][ins];
+      return { year: p.year, kind: p.kind, seg: c.seg, health: c.total, income: fu.income, other: fu.spending - fu.health, saldo: fu.saldo, insured: fu.insured };
+    });
+    pts.push({ year: ty(0), kind: `prognóza ÚV ${T}`, seg: f.seg, health: f.health, income: f.income, other: f.other, saldo: f.saldo, insured: f.insured });
     f.outlook.forEach((o) => pts.push({ year: o.year, kind: "výhled", seg: o.seg, health: o.health, income: o.income, other: o.other, saldo: o.saldo, insured: f.insured }));
     return pts;
   }
 
   // ------------------------------------------------------------------ ověření (backtest)
-  // 2025: skutečnost 2024 × indexy z odůvodnění ÚV 2025 -> porovnání se skutečností 2025
-  function backtest2025(ins) {
-    const a24 = D.costs.VZ2024[ins].seg, a25 = D.costs.VZ2025[ins].seg;
-    const rows = SEG.filter((k) => a24[k] || a25[k]).map((k) => {
-      const pred = a24[k] * mzIndex("2025", k);
-      return { k, base: a24[k], pred, actual: a25[k], err: pred - a25[k], errPct: ratio(pred - a25[k], a25[k]) * 100 };
+  // segmenty, které v základním roce ještě neexistovaly (foldInto), přičteme k nadřazenému segmentu
+  const FOLD = D.segments.filter((s) => s.foldInto).map((s) => [s.key, s.foldInto]);
+  const fold = (seg) => { const o = Object.assign({}, seg); FOLD.forEach(([k, into]) => { o[into] = (o[into] || 0) + (o[k] || 0); o[k] = 0; }); return o; };
+
+  // Test vyhlášky na roce `year`:
+  //  - je-li známa skutečnost roku (VZ): skutečnost year−1 × indexy ÚV year -> porovnání se skutečností year
+  //  - jinak plán (ZPP): očekávaná skutečnost year−1 × indexy ÚV year -> porovnání s plánem pojišťovny
+  function backtest(year, ins) {
+    year = +year;
+    if (!MZ[String(year)]) return null;
+    let baseKey, actKey, mode;
+    if (per("actual", year) && per("actual", year - 1)) { baseKey = per("actual", year - 1); actKey = per("actual", year); mode = "actual"; }
+    else if (per("plan", year) && per("expected", year - 1)) { baseKey = per("expected", year - 1); actKey = per("plan", year); mode = "plan"; }
+    else return null;
+    const doFold = mode === "plan";
+    const b = doFold ? fold(D.costs[baseKey][ins].seg) : D.costs[baseKey][ins].seg;
+    const a = doFold ? fold(D.costs[actKey][ins].seg) : D.costs[actKey][ins].seg;
+    const rows = SEG.filter((k) => b[k] || a[k]).map((k) => {
+      const pred = b[k] * mzIndex(String(year), k);
+      return { k, base: b[k], pred, actual: a[k], err: pred - a[k], errPct: ratio(pred - a[k], a[k]) * 100 };
     });
-    const pred = rows.reduce((a, r) => a + r.pred, 0), actual = D.costs.VZ2025[ins].total;
-    return { rows, pred, actual, err: pred - actual, errPct: ratio(pred - actual, actual) * 100 };
+    const pred = rows.reduce((s, r) => s + r.pred, 0), actual = D.costs[actKey][ins].total;
+    return { year, mode, baseKey, actKey, rows, pred, actual, err: pred - actual, errPct: ratio(pred - actual, actual) * 100 };
   }
-  // 2026: očekávaná skutečnost 2025 × indexy z DZ ÚV 2026 -> porovnání s plánem pojišťovny ZPP 2026
-  // (jednodenní péče byla v roce 2025 součástí nemocnic, proto ji slučujeme do segmentu nemocnic)
-  function backtest2026(ins) {
-    const fold = (seg) => { const o = Object.assign({}, seg); o.nem = (o.nem || 0) + (o.jpl || 0); o.jpl = 0; return o; };
-    const os = fold(D.costs.OS2025[ins].seg), plan = fold(D.costs.ZPP2026[ins].seg);
-    const rows = SEG.filter((k) => os[k] || plan[k]).map((k) => {
-      const pred = os[k] * mzIndex("2026", k);
-      return { k, base: os[k], pred, actual: plan[k], err: pred - plan[k], errPct: ratio(pred - plan[k], plan[k]) * 100 };
-    });
-    const pred = rows.reduce((a, r) => a + r.pred, 0), actual = D.costs.ZPP2026[ins].total;
-    return { rows, pred, actual, err: pred - actual, errPct: ratio(pred - actual, actual) * 100 };
-  }
-  // vlastní odhad MZ (celý systém) vs skutečnost
+  // vlastní odhad MZ (celý systém) vs skutečnost pro poslední rok se skutečností
   function mzOwnAccuracy() {
-    const pred25 = MZ["2025"].total[1], act25 = D.costs.VZ2025.ALL.total;
-    return [{ label: "Náklady na zdravotní služby 2025", pred: pred25, actual: act25, errPct: ratio(pred25 - act25, act25) * 100 },
-            { label: "Příjmy systému 2025", pred: MZ["2025"].income, actual: D.fund.VZ2025.ALL.income, errPct: ratio(MZ["2025"].income - D.fund.VZ2025.ALL.income, D.fund.VZ2025.ALL.income) * 100 }];
+    const y = ty(-2), m = MZ[y], c = D.costs[K.a2].ALL, f = D.fund[K.a2].ALL;
+    if (!m) return [];
+    return [{ label: `Náklady na zdravotní služby ${y}`, pred: m.total[1], actual: c.total, errPct: ratio(m.total[1] - c.total, c.total) * 100 },
+            { label: `Příjmy systému ${y}`, pred: m.income, actual: f.income, errPct: ratio(m.income - f.income, f.income) * 100 }];
   }
-  // kontrola: model s výchozím nastavením musí dát součet MZ (583,66 mld. Kč)
+  // kontrola: model s výchozím nastavením musí dát součet MZ za cílový rok
   function reconcile() {
-    const f = forecast("ALL", DEFAULTS);
+    const f = forecast("ALL", DEFAULTS), mzT = MZ[ty(0)];
     let sum = 0;
     D.insurers.forEach((i) => (sum += forecast(i, DEFAULTS).health));
     return {
-      modelAll: f.health, mz: MZ["2027"].total[1], diffPct: ratio(f.health - MZ["2027"].total[1], MZ["2027"].total[1]) * 100,
-      sumInsurers: sum, incomeModel: f.income, incomeMz: MZ["2027"].income,
+      modelAll: f.health, mz: mzT.total[1], diffPct: ratio(f.health - mzT.total[1], mzT.total[1]) * 100,
+      sumInsurers: sum, incomeModel: f.income, incomeMz: mzT.income,
     };
   }
 
-  window.MODEL = { DEFAULTS, forecast, insuredStd, series, backtest2025, backtest2026, mzOwnAccuracy, reconcile, mzIndex, osAdj, segIndex2027, SEG };
+  window.MODEL = {
+    T, ty, K, per, PERIODS, OUTLOOK, DEFAULTS, forecast, insuredStd, series, backtest,
+    backtestActual: (ins) => backtest(T - 2, ins), backtestPlan: (ins) => backtest(T - 1, ins),
+    mzOwnAccuracy, reconcile, mzIndex, osAdj, segIndexT, SEG,
+    // starší názvy (kód a testy z doby ÚV 2027)
+    backtest2025: (ins) => backtest(T - 2, ins), backtest2026: (ins) => backtest(T - 1, ins), segIndex2027: segIndexT,
+  };
 })();
