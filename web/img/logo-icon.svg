@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Banán</title>
+  <rect width="64" height="64" rx="14" fill="var(--banan-ink, #0D0E14)"/>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M16 11H31.5A8.5 8.5 0 0 1 31.5 28H33A12 12 0 0 1 33 52H16ZM24 17H30.5A3 3 0 0 1 30.5 23H24ZM24 34H32.5A6 6 0 0 1 32.5 46H24Z"/>
+  <g stroke-linejoin="round">
+    <path fill="none" stroke="var(--banan-ink, #0D0E14)" stroke-width="4" d="M38.4 30.6C46.6 33 50.6 40 48.2 47.2C46.2 52.6 40.6 55.2 34 54.6C38.6 52.4 41.6 48.8 42 44.2C42.4 38.8 40.6 34.6 37 32.4Z"/>
+    <path fill="var(--banan-yellow, #FFD43B)" d="M38.4 30.6C46.6 33 50.6 40 48.2 47.2C46.2 52.6 40.6 55.2 34 54.6C38.6 52.4 41.6 48.8 42 44.2C42.4 38.8 40.6 34.6 37 32.4Z"/>
+    <path fill="var(--banan-yellow-deep, #F5B800)" d="M48.2 47.2C46.2 52.6 40.6 55.2 34 54.6C40.2 53.6 45.6 51 48.2 47.2Z"/>
+    <path fill="var(--banan-yellow-deep, #F5B800)" stroke="var(--banan-ink, #0D0E14)" stroke-width="1.2" d="M36.4 32.6L37.2 28.4L39.4 28.8L39 32.4Z"/>
+  </g>
+</svg>

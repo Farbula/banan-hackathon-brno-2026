@@ -664,6 +664,6 @@
   // grafy měří popisky písmem; po načtení webového písma je překreslíme, aby se neusekly
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
     if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Object.values(charts).forEach((c) => c.update("none"));
+    render();
   });
 })();

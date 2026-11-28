@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Simulátor dopadů úhradové vyhlášky</title>
+  <title>Simulátor dopadů úhradové vyhlášky · tým Banán</title>
+  <meta name="description" content="Co úhradová vyhláška udělá s rozpočtem zdravotních pojišťoven. Prognóza 2027, výhled do 2029 a scénáře. Tým Banán, Hack jak Brno 2026.">
+  <meta name="theme-color" content="#0D0E14">
+  <link rel="icon" type="image/svg+xml" href="img/logo-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
@@ -14,8 +17,9 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="logo" aria-hidden="true">Ú</div>
+        <img class="logo" src="img/logo-icon.svg" alt="Banán">
         <div>
+          <p class="by">tým <b>Banán</b> · Hack jak Brno 2026</p>
           <h1>Simulátor dopadů úhradové vyhlášky</h1>
           <p class="sub">Kolik bude péče stát, kdo to zaplatí a jestli na to budou peníze. ÚV 2025 → 2027, výhled do 2029.</p>
         </div>
@@ -223,7 +227,10 @@
     <span class="d" id="scenBarD"></span>
     <button class="btn-light" id="scenBarGo">Detail</button>
   </div>
-  <footer>Data: MZ ČR (úhradové vyhlášky a důvodové zprávy 2025–2027), výroční zprávy a zdravotně pojistné plány pojišťoven, MF ČR (makroekonomická predikce 11/2026). Hack jak Brno 2026 · výzva VoZP ČR.</footer>
+  <footer>
+    <div class="foot-brand"><img src="img/logo-mono.svg" alt="Banán" class="foot-logo"><span>Postavil tým Banán na Hack jak Brno 2026 pro výzvu VoZP ČR.</span></div>
+    Data: MZ ČR (úhradové vyhlášky a důvodové zprávy 2025–2027), výroční zprávy a zdravotně pojistné plány pojišťoven, MF ČR (makroekonomická predikce 11/2026).
+  </footer>
 
   <script src="data.js"></script>
   <script src="model.js"></script>
