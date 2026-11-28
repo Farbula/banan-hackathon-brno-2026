@@ -42,15 +42,13 @@ Hodnota `0` limit vypne. Při překročení server vrátí 429 se srozumitelnou 
 
 ## AI asistent
 
-AI asistent je **panel vpravo**, dostupný z každé záložky (tlačítko „Zeptat se AI“ v záhlaví, na mobilu plovoucí tlačítko, zkratka **Ctrl/⌘+J**). Jedno pole na otázku, konverzace jako chat:
+AI asistent je **chat v záložce „AI asistent“**. Jedno pole na otázku, konverzace pod sebou, Enter odešle, „Nový chat“ ji smaže:
 
-- **Vysvětlení** („Proč je saldo záporné?“): AI dostane text záložky, na kterou se uživatel dívá, a metodiku, odpoví jen z nich se zdroji („Proč a zdroje“ je sbalené).
-- **Scénář** („Co když nemocnice dostanou o 1 % víc?“): AI nastaví scénář, čísla spočítá `web/model.js`, AI je jen popíše. Odpověď má dlaždice se saldem 2027–2029.
-- **Ovládání stránky** („Ukaž ZPMV“, „Ukaž praktické lékaře“, „Přepni na srovnání“): AI vrací akce z pevného seznamu (záložka, pojišťovna, segment, scénář, export PDF). Stránka je ověří (`sanitize` v `assistant.js`) a provede přes `window.APP`; u každé změny je **Vrátit zpět**.
-- **Paměť:** posledních 4–6 výměn, takže funguje „a pro ZPMV?“ nebo „a k tomu příjmy −1 %“.
-- Stejná otázka bez změny stavu se nepřidá znovu, **Vymazat** smaže konverzaci.
-- Režimy: **živá AI** (server s `ANTHROPIC_API_KEY`, endpoint `/api/ask` + `/api/explain`), jinak **demo** (`DEMO.ask` v `web/demo.js`, bez klíče i bez internetu). Když živá AI selže, odpověď se vezme z dema.
-- Záložka „AI asistent“ obsahuje stav serveru a **Čtečku vyhlášky** (AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech).
+- **Vysvětlení** („Proč je saldo záporné?“): AI dostane text části stránky zvolené v **Kontext** a metodiku, odpoví jen z nich se zdroji (`/api/why`).
+- **Scénář** („Co když nemocnice dostanou o 1 % víc?“): AI otázku převede na scénář (`/api/scenario`), čísla spočítá `web/model.js`, AI je jen popíše (`/api/explain`). Odpověď má salda 2027–2029 a tlačítko „Otevřít ve Scénářích“.
+- Návrhy otázek se řídí Kontextem, pod každou odpovědí jsou 3 další (střídají se, už položené se nenabízí).
+- Režimy: **živá AI** (server s `ANTHROPIC_API_KEY`), jinak **demo** (`web/demo.js`, bez klíče i bez internetu). Když živá AI selže nebo narazí na limit, odpověď se vezme z dema.
+- Pod chatem je **Čtečka vyhlášky** (AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech).
 
 ## Demo režim (bez API klíče a bez internetu)
 
