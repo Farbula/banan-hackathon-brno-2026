@@ -1160,14 +1160,18 @@
   function hospZones(h) {
     const opt = state.opt, hs = state.hsrc, hop = state.hop;
     HOP.forEach((s) => lossZone(document.getElementById("hop_" + s.k), (x) => hospResult(h, opt, hs, { ...hop, [s.k]: x })));
+    // u posuvníků úhrad drží náklady tam, kde právě jsou (jinak by výchozí náklady rostly s úhradou a ztráta by nenastala nikdy)
+    const rateNow = HM.uhrRate(hospU(h, opt), +Y0 - h.year);
+    const costs = Object.assign(HM.defaults(rateNow), hop);
+    delete costs.cap;
     HSRC.forEach((s) => {
       const el = document.getElementById("hs_" + s.k);
-      if (hs.mode === "own") lossZone(el, (x) => hospResult(h, opt, { ...hs, [s.k]: x }, hop)); else clearZone(el);
+      if (hs.mode === "own") lossZone(el, (x) => hospResult(h, opt, { ...hs, [s.k]: x }, costs)); else clearZone(el);
     });
     GROUPS.forEach((g, n) => {
       const el = document.getElementById("g_" + n);
       if (hs.mode !== "own" && ["Nemocnice", "Centrové léky"].includes(g))
-        lossZone(el, (x) => hospResult(h, { ...opt, groupAdjPct: { ...opt.groupAdjPct, [g]: x } }, hs, hop));
+        lossZone(el, (x) => hospResult(h, { ...opt, groupAdjPct: { ...opt.groupAdjPct, [g]: x } }, hs, costs));
       else clearZone(el);
     });
   }
@@ -1196,7 +1200,7 @@
     };
     document.getElementById("hospOpsYears").textContent = `${h.year} → ${Y0}`;
     document.getElementById("hospOpsHint").innerHTML =
-      `Šrafovaný úsek posuvníku = nemocnice by v roce ${Y0} skončila ve <b>ztrátě</b> (při ostatních posuvnících, jak jsou). Když je posuvník v něm, zčervená. ` +
+      `Šrafovaný úsek posuvníku = nemocnice by v roce ${Y0} skončila ve <b>ztrátě</b> (při ostatních posuvnících, jak jsou; platí i pro posuvníky úhrad). Bez šrafování = v celém rozsahu bez ztráty. Péče navíc a její proplacení se projeví jen při změně objemu péče. ` +
       `Výchozí poloha nákladů = růst jako úhrady za péči podle ${state.hsrc.mode === "uv" ? "vyhlášky" : state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : "smlouvy"}: <b>${nf(1).format(rate)} % ročně</b>. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.` +
       (h.key === "NOC" ? " NOC Brno je součet MOÚ, FN Brno a FNUSA." : "");
     HOP.forEach((s) => {
