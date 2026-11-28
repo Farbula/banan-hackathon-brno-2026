@@ -1099,18 +1099,25 @@
         .map(([l, k, p]) => `<tr><td>${l}</td><td>${mil(f.v25[k])}</td><td>${idx(p.i26)}</td><td>${mil(f.v26[k])}</td><td>${idx(p.i27)}</td><td>${mil(f.v27[k])}</td><td>${pct(growth(f.v27[k], f.v25[k]))}</td></tr>`).join("") +
       `<tr class="total"><td>Celkem úhrady pojišťoven</td><td>${mil(f.t25)}</td><td></td><td>${mil(f.t26)}</td><td></td><td>${mil(f.t27)}</td><td>${pct(growth(f.t27, f.t25))}</td></tr>`;
 
+    // levá osa: nejmenší rozpětí v celých mld. Kč, které pokryje výnosy i náklady této nemocnice
+    const hv = h.history.flatMap((r) => [r.revenue / 1e6, r.costs / 1e6]);
+    const yMin = Math.floor(Math.min(...hv)), yMax = Math.max(Math.ceil(Math.max(...hv)), yMin + 1);
     chart("chHospHist", {
       data: {
         labels: h.history.map((r) => r.year),
         datasets: [
-          { type: "bar", label: "Výnosy", data: h.history.map((r) => r.revenue / 1e6), backgroundColor: C.accent },
-          { type: "bar", label: "Náklady", data: h.history.map((r) => r.costs / 1e6), backgroundColor: C.gray },
-          { type: "line", label: "Výsledek (mil. Kč)", data: h.history.map((r) => r.result / 1e3), borderColor: C.ink, backgroundColor: C.ink, yAxisID: "y2", tension: 0 },
+          // výsledek (černá čára) se kreslí před sloupci: nižší order = navrchu
+          { type: "line", label: "Výsledek (mil. Kč)", data: h.history.map((r) => r.result / 1e3), borderColor: C.ink, backgroundColor: C.ink, yAxisID: "y2", tension: 0, order: 0 },
+          { type: "bar", label: "Výnosy", data: h.history.map((r) => r.revenue / 1e6), backgroundColor: C.accent, order: 1 },
+          { type: "bar", label: "Náklady", data: h.history.map((r) => r.costs / 1e6), backgroundColor: C.gray, order: 1 },
         ],
       },
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-        scales: { y: { title: { display: true, text: "mld. Kč" } }, y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "výsledek mil. Kč" } } },
+        scales: {
+          y: { min: yMin, max: yMax, ticks: { stepSize: 1, precision: 0, callback: (v) => nf(0).format(v) }, title: { display: true, text: "mld. Kč" } },
+          y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "výsledek mil. Kč" } },
+        },
       },
     });
 
