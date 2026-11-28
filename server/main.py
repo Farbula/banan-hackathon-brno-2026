@@ -33,6 +33,16 @@ PDFS = _pdfs()
 app = FastAPI(title="Simulátor dopadů úhradové vyhlášky")
 
 
+@app.middleware("http")
+async def no_stale_files(request, call_next):
+    """Prohlížeč se u souborů stránky vždy zeptá, jestli se nezměnily (ETag -> 304), takže po
+    stažení nové verze nikdy nepoužije starý app.js nebo data.js z mezipaměti."""
+    resp = await call_next(request)
+    if not request.url.path.startswith("/api"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 class ScenarioReq(BaseModel):
     question: str
     groups: List[str]
