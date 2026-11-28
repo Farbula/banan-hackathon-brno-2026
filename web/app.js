@@ -351,7 +351,7 @@
   const gs = document.getElementById("groupSliders");
   GROUPS.forEach((g) => {
     const id = "g_" + GROUPS.indexOf(g);
-    gs.insertAdjacentHTML("beforeend", `<label class="row" data-group="${g}"${["Nemocnice", "Centrové léky"].includes(g) ? " data-hosp" : ""}><span class="gname">${g}</span> <span class="val" id="${id}v">0 p. b.</span><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="impact" id="${id}i"></span></label>`);
+    gs.insertAdjacentHTML("beforeend", `<label class="row" data-group="${g}"${["Nemocnice", "Centrové léky"].includes(g) ? " data-hosp" : ""}><span class="gname">${g}</span> <span class="val" id="${id}v">0 p. b.</span><span class="field-note gnote" id="${id}n"></span><span class="rng-wrap"><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="vy-mark hosp-mark" style="--p:0.5" aria-hidden="true"><i>vyhláška</i></span></span><span class="impact" id="${id}i"></span></label>`);
   });
   GROUPS.forEach((g, n) => {
     const el = document.getElementById("g_" + n);
@@ -985,8 +985,9 @@
       l.querySelector(".gname").textContent = hm && hospNames[l.dataset.group] ? hospNames[l.dataset.group] : l.dataset.group;
     });
     document.getElementById("groupHead").textContent = hm
-      ? "Rychlejší nebo pomalejší růst úhrad než ve vyhlášce (p. b.)"
+      ? "Úhrady pojišťoven: rychlejší nebo pomalejší růst než ve vyhlášce (p. b.)"
       : "Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)";
+    document.getElementById("step2Title").textContent = hm ? `Nastavte úhrady a provoz nemocnice pro rok ${Y0}` : `Dolaďte předpoklady pro rok ${Y0}`;
     document.getElementById("scenBarL").textContent = hm ? `Úhrady ${Y0} · ${H[state.hosp].short}` : `Saldo ${Y0}`;
     if (hm) return renderScenHosp(H[state.hosp]);
     const base = M.forecast(state.ins, M.DEFAULTS), f = M.forecast(state.ins, state.opt);
@@ -1119,6 +1120,13 @@
         <span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span>
         <span class="p-val">${bn(r.t27, 2)}</span><span class="p-desc ${Math.abs(dd) < 500 ? "" : cls(dd)}" style="min-height:0">${Math.abs(dd) < 500 ? "jako vyhláška" : dMil(dd) + " proti vyhlášce"}</span></button>`;
     }).join("");
+    // vysvětlivka u posuvníků úhrad, stejně jako u provozu
+    GROUPS.forEach((g, n) => {
+      const el = document.getElementById(`g_${n}n`);
+      if (g === "Nemocnice") el.textContent = `Úhrady za péči ${h.year}: ${bn(f.v25.acute, 2)}. Vyhláška ${Y0} je zvedá indexem ${nf(4).format(f.acute.i27)} proti ${Ym1}.`;
+      else if (g === "Centrové léky") el.textContent = h.centreDrugs == null ? "Výroční zpráva centrové léky zvlášť neuvádí, rostou s akutní péčí." : `Centrové léky ${h.year}: ${bn(f.v25.cl, 2)}. Vyhláška ${Y0}: index ${nf(4).format(f.cl.i27)}. Proplácejí se v ceně nákupu.`;
+      else el.textContent = "";
+    });
     // dopad posuvníku na úhrady nemocnice
     GROUPS.forEach((g, n) => {
       const el = document.getElementById(`g_${n}i`);

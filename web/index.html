@@ -245,7 +245,7 @@
       <div class="scen-layout">
         <div class="scen-controls">
           <div class="card">
-            <h2><span class="step">2</span>Dolaďte předpoklady pro rok 2027</h2>
+            <h2><span class="step">2</span><span id="step2Title">Dolaďte předpoklady pro rok 2027</span></h2>
             <div class="field">
               <span>Z čeho vycházíme pro rok 2026</span>
               <div class="segmented" id="baseModeSeg" role="radiogroup" aria-label="Výchozí základ 2026">
@@ -267,12 +267,12 @@
             <h3 id="groupHead">Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)</h3>
             <p class="field-note hosp-only">Nemocnice dostane víc, když úhrady akutní péče nebo centrových léků porostou rychleji, než počítá vyhláška. Stejné nastavení se promítne i do scénáře pojišťoven.</p>
             <div id="groupSliders"></div>
+            <div class="hosp-only" id="hospOpsCard">
+              <h3>Provoz nemocnice <span id="hospOpsYears"></span></h3>
+              <p class="field-note" id="hospOpsHint"></p>
+              <div id="hospOps"></div>
+            </div>
             <button id="reset" class="secondary">Vrátit výchozí nastavení</button>
-          </div>
-          <div class="card hosp-only" id="hospOpsCard">
-            <h2><span class="step">3</span>Provoz nemocnice <span id="hospOpsYears"></span></h2>
-            <p class="hint" id="hospOpsHint"></p>
-            <div id="hospOps"></div>
           </div>
           <div class="card ins-only">
             <h2><span class="step">3</span>Zapněte rizika a příležitosti</h2>
