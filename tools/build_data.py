@@ -25,7 +25,12 @@ class BuildError(Exception):
     """Chyba vstupních dat se srozumitelným popisem."""
 
 
+WARNINGS = None  # server (nahrání sešitů) sem dá seznam a upozornění si přečte
+
+
 def warn(msg):
+    if WARNINGS is not None:
+        WARNINGS.append(msg)
     print("UPOZORNĚNÍ:", msg, file=sys.stderr)
 
 

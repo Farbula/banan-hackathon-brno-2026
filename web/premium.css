@@ -59,6 +59,9 @@ h1, .card h2 { text-wrap: balance; }
 .trust .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); opacity: 0.6; }
 .trust .dot.ok { background: var(--pos); opacity: 1; box-shadow: 0 0 0 3px var(--pos-soft); }
 
+/* nahrané sešity: ověření proti MZ pro ně neplatí, pruh důvěryhodnosti skrýt */
+html[data-uploaded] .trust { display: none; }
+
 /* ============================================================ hero: stav a škála pásma neistoty */
 .hero .status.unsure { background: rgba(255, 212, 59, 0.16); color: var(--banan-yellow); }
 .range { position: relative; max-width: 520px; margin: 2px 0 6px; padding-top: 14px; }

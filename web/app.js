@@ -1576,6 +1576,7 @@
     setMenuOpen(false);
     const what = b.dataset.imp;
     if (what === "file") { impFile.value = ""; impFile.click(); }
+    if (what === "xlsx") { impXlsx.value = ""; impXlsx.click(); }
     if (what === "tpl-csv") {
       const rows = SEGS.map((x) => [x.key, `"${x.name}"`, nf(6).format(M.mzIndex(Y0, x.key)).replace(/\s/g, ""), nf(2).format((M.mzIndex(Y0, x.key) - 1) * 100).replace(/\s/g, "")].join(";"));
       download(`indexy-uv${Y0}.csv`, "﻿segment;nazev;index;rust_pct\n" + rows.join("\n") + "\n", "text/csv");
@@ -1584,6 +1585,12 @@
       const o = state.opt;
       download(`scenar-uv${Y0}.json`, JSON.stringify({ _comment: `Scénář simulátoru ÚV ${Y0}`, ins: state.ins, baseMode: o.baseMode, incomeAdjPct: o.incomeAdjPct, groupAdjPct: o.groupAdjPct,
         sensitivity: Object.keys(o.sensitivity).filter((k) => o.sensitivity[k]), outlookCostPct: o.outlookCostPct, outlookIncomeAdjPct: o.outlookIncomeAdjPct }, null, 1), "application/json");
+    }
+    if (what === "reset" && window.DATA_UPLOADED) {
+      // zpět na data simulátoru: zahodit nahraná data a načíst stránku znovu
+      try { sessionStorage.removeItem("uvData"); sessionStorage.removeItem("uvDataInfo"); } catch (err) { /* nic */ }
+      location.reload();
+      return;
     }
     if (what === "reset") {
       D.mz[Y0] = Object.assign(D.mz[Y0], JSON.parse(JSON.stringify(MZ_ORIG)));
@@ -1594,10 +1601,47 @@
     }
   });
   impFile.onchange = () => { if (impFile.files[0]) importFile(impFile.files[0]); };
+
+  // ------------------------------------------------------------ vlastní sešity pojišťoven (.xlsx)
+  // Sešity zpracuje server stejným kódem jako tools/build_data.py, data se uloží jen do této záložky
+  // prohlížeče (sessionStorage) a stránka se načte znovu, aby se z nich postavilo úplně všechno.
+  const impXlsx = document.getElementById("impXlsx");
+  async function uploadWorkbooks(list) {
+    const files = [...list];
+    impMsg(`Nahrávám ${files.length} ${files.length === 1 ? "soubor" : files.length < 5 ? "soubory" : "souborů"} a počítám data…`);
+    try {
+      const fd = new FormData();
+      files.forEach((f) => fd.append("files", f, f.name));
+      let r;
+      try { r = await fetch("/api/build-data", { method: "POST", body: fd }); }
+      catch (err) { throw new Error("server neběží, stránka je jen statické soubory. Spusťte server podle SIMULATOR.md."); }
+      let out = null;
+      try { out = await r.json(); } catch (err) { /* ne-JSON odpověď */ }
+      if (!r.ok) throw new Error((out && out.detail) || (r.status === 404 || r.status === 405 ? "tento server nahrávání sešitů neumí, spusťte server podle SIMULATOR.md" : `server vrátil ${r.status}`));
+      const info = { files: out.files, warnings: out.warnings, target: out.target, at: new Date().toISOString() };
+      try {
+        sessionStorage.setItem("uvData", JSON.stringify(out.data));
+        sessionStorage.setItem("uvDataInfo", JSON.stringify(info));
+      } catch (err) { throw new Error("prohlížeč nedovolil data uložit (soukromé okno nebo zablokované úložiště)."); }
+      location.reload();
+    } catch (err) {
+      impMsg(`Sešity se nepodařilo načíst: ${esc2(err.message)}`, false);
+    }
+  }
+  impXlsx.onchange = () => { if (impXlsx.files.length) uploadWorkbooks(impXlsx.files); };
+  // stránka běží z nahraných sešitů: říct to a nabídnout návrat
+  if (window.DATA_UPLOADED) {
+    const u = window.DATA_UPLOADED, fl = u.files || [], wn = u.warnings || [];
+    imported = `nahrané sešity pojišťoven (${fl.length})`;
+    document.getElementById("impReset").hidden = false;
+    impMsg(`Počítáno z <b><span title="${esc2(fl.join(" · "))}">${fl.length} nahraných sešitů</span></b> (cílový rok ${esc2(u.target || T)}), ne z dat simulátoru. ` +
+      `Ověření proti MZ a testy platí jen pro data simulátoru. Zpět: Import → Vrátit původní data.` +
+      (wn.length ? `<br><span class="warn">Upozornění: ${esc2(wn.slice(0, 5).join("; "))}${wn.length > 5 ? " …" : ""}</span>` : ""), !wn.length);
+  }
   // soubor jde i přetáhnout na tlačítko Import
   impBtn.addEventListener("dragover", (e) => { e.preventDefault(); impBtn.classList.add("drop"); });
   impBtn.addEventListener("dragleave", () => impBtn.classList.remove("drop"));
-  impBtn.addEventListener("drop", (e) => { e.preventDefault(); impBtn.classList.remove("drop"); if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]); });
+  impBtn.addEventListener("drop", (e) => { e.preventDefault(); impBtn.classList.remove("drop"); const fl = e.dataTransfer.files; if (!fl.length) return; if ([...fl].some((f) => /\.xlsx$/i.test(f.name))) uploadWorkbooks(fl); else importFile(fl[0]); });
   document.addEventListener("click", (e) => { if (!impMenu.hidden && !e.target.closest(".import")) setMenuOpen(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !impMenu.hidden) { setMenuOpen(false); impBtn.focus(); } });
 
