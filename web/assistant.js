@@ -5,7 +5,11 @@
   const { bn, pct, nf, cls } = A.fmt;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let health = null;
+  let health = null, healthChecked = false;
+  const DEMO = window.DEMO;
+  // demo režim: server neběží nebo nemá API klíč (odpovědi z web/demo.js, čísla živě z modelu)
+  const demo = () => !health || !health.api_key;
+  const demoBadge = (note) => `<div class="demo-badge">Demo režim · připravená odpověď, čísla počítá model${note ? " · " + esc(note) : ""}</div>`;
 
   async function api(path, body, isForm) {
     const r = await fetch(path, isForm ? { method: "POST", body } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -25,23 +29,26 @@
       b.className = "banner " + (health.api_key ? "ok" : "warn");
       b.innerHTML = health.api_key
         ? `AI je připojená (model ${esc(health.model)}).`
-        : `Server běží, ale chybí API klíč. Spusťte server s proměnnou <code>ANTHROPIC_API_KEY</code> (návod v SIMULATOR.md).`;
+        : `<b>Demo režim.</b> Server běží bez API klíče, asistent odpovídá připravenými odpověďmi a čísla v nich počítá model živě. Pro živou AI spusťte server s proměnnou <code>ANTHROPIC_API_KEY</code> (návod v SIMULATOR.md).`;
       $("exDoc").innerHTML = Object.entries(health.pdfs).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
     } catch (e) {
       health = null;
       b.className = "banner warn";
-      b.innerHTML = `AI server neběží. Stránka je spuštěná jen jako statické soubory. Spusťte <code>.venv/bin/uvicorn server.main:app --port 8765</code> ze složky Úhradovka.`;
+      b.innerHTML = `<b>Demo režim.</b> AI server neběží (stránka je jen statické soubory), asistent odpovídá připravenými odpověďmi a čísla v nich počítá model živě. Pro živou AI spusťte <code>.venv/bin/uvicorn server.main:app --port 8765</code> s API klíčem.`;
+      const dc = (D.meta && D.meta.decrees) || {};
+      $("exDoc").innerHTML = Object.keys(dc).sort().reverse().map((y) => `<option value="dz${y}">${esc(dc[y].name || "Důvodová zpráva " + y)}</option>`).join("");
     }
+    healthChecked = true;
   }
 
   // ------------------------------------------------------------ vysvětli a zdůvodni
   const SECTIONS = [
-    ["prehled", "Přehled"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
+    ["prehled", "Pojišťovny"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
     ["scenare", "Scénáře"], ["overeni", "Ověření výpočtu"], ["metodika", "Metodika a zdroje"], ["all", "Celý simulátor"],
   ];
   const WHY_EXAMPLES = {
     prehled: [`Proč vychází saldo ${Y0} záporné?`, "Proč je rozpětí salda tak široké?", "Co nejvíc táhne růst nákladů a proč?"],
-    struktury: ["Proč rostou nemocnice víc než praktičtí lékaři?", `Co znamená index ÚV ${Y0} u segmentu?`],
+    struktury: ["Proč rostou nemocnice jinak než praktičtí lékaři?", `Co znamená index ÚV ${Y0} u segmentu?`],
     pojistovny: ["Co jsou standardizovaní pojištěnci a proč je používáte?", "Proč se po standardizaci náklady na pojištěnce mezi pojišťovnami skoro neliší?"],
     scenare: ["Proč scénář mění saldo právě o tolik?", "Jak se do salda promítají rizika z citlivostní analýzy?"],
     overeni: [`Proč se odhad roku ${Ym2} liší od skutečnosti?`, "Jak víte, že výpočet sedí s ministerstvem?"],
@@ -85,7 +92,7 @@
     const q = (question ?? $("whyQ").value).trim();
     section = section || $("whySection").value;
     if (!q) return;
-    if (!health) { await checkHealth(); if (!health) return; }
+    if (!healthChecked) await checkHealth();
     if (!box) {
       box = document.createElement("div");
       box.className = "msg";
@@ -96,15 +103,23 @@
     a.innerHTML = `<span class="spin"></span> Čtu část „${esc(secName(section))}“ a metodiku…`;
     $("whyAsk").disabled = true;
     try {
-      // vykreslení ostatních částí nesmí rozbít tu, která je právě vidět
-      const { ctx, method } = whyContext(section);
-      A.render();
-      const r = await api("/api/why", { question: q, section, section_name: secName(section), context: ctx, methodology: method });
-      a.innerHTML = `<div class="params">Část: <b>${esc(secName(section))}</b> · pojišťovna ${esc(D.insNames[A.state.ins])}</div>
+      let r, note = "";
+      if (demo()) r = DEMO.why(q, section);
+      else {
+        try {
+          // vykreslení ostatních částí nesmí rozbít tu, která je právě vidět
+          const { ctx, method } = whyContext(section);
+          A.render();
+          r = await api("/api/why", { question: q, section, section_name: secName(section), context: ctx, methodology: method });
+        } catch (e) { r = DEMO.why(q, section); note = "AI nedostupná: " + e.message; }
+      }
+      a.innerHTML = `${r.demo ? demoBadge(note) : ""}<div class="params">Část: <b>${esc(secName(section))}</b> · pojišťovna ${esc(D.insNames[A.state.ins])}${r.matched && r.matched !== q ? ` · odpovídám na: „${esc(r.matched)}“` : ""}</div>
         <div class="expl"><p>${esc(r.answer)}</p>
         ${r.reasons.length ? `<h4>Proč</h4><ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         ${r.sources.length ? `<p class="ref">Zdroje: ${r.sources.map(esc).join(" · ")}</p>` : ""}
-        ${r.not_in_data ? `<p class="warn">V podkladech není: ${esc(r.not_in_data)}</p>` : ""}</div>`;
+        ${r.not_in_data ? `<p class="warn">V podkladech není: ${esc(r.not_in_data)}</p>` : ""}</div>
+        ${r.suggestions && r.suggestions.length ? `<div class="examples demo-sugg">${r.suggestions.map((x) => `<button data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}`;
+      a.querySelectorAll(".demo-sugg button").forEach((bt) => (bt.onclick = () => askWhy(bt.dataset.q, section)));
     } catch (e) {
       a.innerHTML = `<span class="neg">Chyba: ${esc(e.message)}</span>`;
     } finally {
@@ -149,7 +164,7 @@
   async function ask() {
     const q = $("aiQ").value.trim();
     if (!q) return;
-    if (!health) { await checkHealth(); if (!health) return; }
+    if (!healthChecked) await checkHealth();
     const box = document.createElement("div");
     box.className = "msg";
     box.innerHTML = `<div class="q">${esc(q)}</div><div class="a"><span class="spin"></span> Převádím otázku na scénář…</div>`;
@@ -157,9 +172,15 @@
     const a = box.querySelector(".a");
     $("aiAsk").disabled = true;
     try {
-      const sc = await api("/api/scenario", {
-        question: q, groups: A.GROUPS, sensitivity: D.mz[Y0].sensitivity, insurers: ["ALL", "SZP", ...D.insurers], current_ins: A.state.ins,
-      });
+      let sc, note = "";
+      if (demo()) sc = DEMO.scenario(q);
+      else {
+        try {
+          sc = await api("/api/scenario", {
+            question: q, groups: A.GROUPS, sensitivity: D.mz[Y0].sensitivity, insurers: ["ALL", "SZP", ...D.insurers], current_ins: A.state.ins,
+          });
+        } catch (e) { sc = DEMO.scenario(q); note = "AI nedostupná: " + e.message; }
+      }
       if (sc.kind === "explain") {
         // otázka na vysvětlení, ne scénář: odpoví režim „Vysvětli a zdůvodni“ nad celým simulátorem
         await askWhy(q, "all", box);
@@ -173,7 +194,7 @@
         sc.outlookIncomeAdjPct ? `příjmy ${Yp1}+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
         sc.baseMode === "zpp" ? "základ: čistý plán ZPP" : "",
       ].filter(Boolean);
-      a.innerHTML = `<div class="interp">🧭 ${esc(sc.interpretation)}</div>
+      a.innerHTML = `${sc.demo ? demoBadge(note) : ""}<div class="interp">${esc(sc.interpretation)}</div>
         <div class="params"><b>${esc(D.insNames[sc.ins])}</b> · ${params.length ? params.join(" · ") : "beze změn proti vyhlášce"}</div>
         ${resultTiles(sum)}
         <div class="expl"><span class="spin"></span> Píšu vysvětlení…</div>
@@ -181,7 +202,9 @@
       a.querySelector(".showScen").onclick = () => { A.applyScenario(sc); A.showTab("scenare"); };
       const { f, base, opt, ...results } = sum;
       results.nepodporovano = sc.unsupported || "";
-      const ex = await api("/api/explain", { question: q, scenario: sc, results });
+      let ex;
+      if (sc.demo) ex = DEMO.explain(q, sc, results);
+      else { try { ex = await api("/api/explain", { question: q, scenario: sc, results }); } catch (e) { ex = DEMO.explain(q, sc, results); } }
       a.querySelector(".expl").innerHTML = `<p>${esc(ex.answer)}</p><ul>${ex.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` +
         (sc.unsupported ? `<p class="warn">Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
     } catch (e) {
@@ -197,36 +220,39 @@
   }
 
   // ------------------------------------------------------------ čtečka vyhlášky
-  $("exRun").onclick = () => runExtract(() => api("/api/extract/" + $("exDoc").value), $("exDoc").selectedOptions[0]?.textContent);
+  $("exRun").onclick = () => runExtract(() => api("/api/extract/" + $("exDoc").value), $("exDoc").selectedOptions[0]?.textContent, $("exDoc").value);
   $("exFile").onchange = () => {
     const file = $("exFile").files[0];
     if (!file) return;
+    if (demo()) { $("exOut").innerHTML = `<p class="warn">Čtení vlastního PDF potřebuje živou AI (server s API klíčem). V demo režimu lze zobrazit jen zabudované důvodové zprávy.</p>`; return; }
     const fd = new FormData(); fd.append("file", file);
     runExtract(() => api("/api/extract-upload", fd, true), file.name);
   };
 
-  async function runExtract(call, name) {
-    if (!health) { await checkHealth(); if (!health) return; }
+  async function runExtract(call, name, docId) {
+    if (!healthChecked) await checkHealth();
     const out = $("exOut");
     out.innerHTML = `<p><span class="spin"></span> AI čte „${esc(name)}“… (obvykle desítky sekund)</p>`;
     $("exRun").disabled = true;
     try {
-      const r = await call();
+      const r = demo() ? DEMO.extract(docId) : await call();
+      if (!r) throw new Error("Pro tento dokument nemáme v demo režimu uložené hodnoty.");
       const x = r.extracted, c = r.comparison;
       const segName = (k) => (D.segments.find((s) => s.key === k) || { name: k === "celkem" ? "Náklady celkem" : k }).name;
       let html = `<div class="minis">
         <div class="mini"><div class="l">Rok vyhlášky</div><div class="v">${x.year}</div><div class="d">tabulka na str. ${x.table_page}</div></div>
         <div class="mini"><div class="l">Příjmy systému</div><div class="v">${nf(1).format(x.income_total_mld)} mld.</div><div class="d">${esc(x.base_label)}</div></div>
-        <div class="mini"><div class="l">Čas</div><div class="v">${nf(0).format(r.seconds)} s</div><div class="d">místo ručního přepisu</div></div>
+        ${r.demo ? "" : `<div class="mini"><div class="l">Čas</div><div class="v">${nf(0).format(r.seconds)} s</div><div class="d">místo ručního přepisu</div></div>`}
         ${c ? `<div class="mini"><div class="l">Shoda s ověřenými hodnotami</div><div class="v ${c.matched === c.total ? "pos" : "warn"}">${c.matched} / ${c.total}</div><div class="d">čísel přesně</div></div>` : ""}
       </div>`;
+      if (r.demo) html = demoBadge() + `<p class="hint">V demo režimu ukazujeme ručně ověřené hodnoty z <code>data/mz/uv${esc(x.year)}.json</code>, tedy to, co by AI z PDF měla vytěžit. Se živou AI se PDF opravdu přečte a porovná s nimi.</p>` + html;
       if (x.key_changes?.length) html += `<h3>Hlavní změny podle dokumentu</h3><ul>${x.key_changes.map((k) => `<li>${esc(k)}</li>`).join("")}</ul>`;
       if (c) {
         const bad = c.rows.filter((r) => !r.match);
         html += `<h3>Kontrola proti ručně ověřeným hodnotám</h3>` + (bad.length
           ? `<table><tr><th>Segment</th><th>Sloupec</th><th>Ověřeno</th><th>AI</th></tr>${bad.map((r) => `<tr><td>${esc(segName(r.key))}</td><td>${r.col === "base" ? "výchozí rok" : "rok vyhlášky"}</td><td>${nf(0).format(r.truth)}</td><td class="neg">${r.ai == null ? "chybí" : nf(0).format(r.ai)}</td></tr>`).join("")}</table>`
           : `<p class="pos">✓ Všechna čísla sedí na tis. Kč.</p>`);
-      } else {
+      } else if (!r.demo) {
         html += `<p class="hint">Pro tento rok nemáme ručně ověřené hodnoty, výsledek zkontrolujte proti dokumentu.</p>`;
       }
       html += `<h3>Vytěžená tabulka (tis. Kč)</h3><div class="tablewrap"><table><tr><th>Řádek v dokumentu</th><th>Výchozí</th><th>Odhad</th><th>Růst</th></tr>${x.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${nf(0).format(r.base)}</td><td>${nf(0).format(r.forecast)}</td><td>${r.base ? pct((r.forecast / r.base - 1) * 100) : "–"}</td></tr>`).join("")}</table></div>`;
