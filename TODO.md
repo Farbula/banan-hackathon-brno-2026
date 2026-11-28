@@ -86,7 +86,8 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 
 ### Treba ešte
 - [ ] **Legersky0:** pushnúť priečinok `data/` (sešity `.xlsx` a PDF vyhlášok). Bez neho nejde `build_data.py` ani čítačka PDF.
-
+### spravit stranku co najviac podobnu https://demo.mercury.com/dashboard (idealny priklad modernej ekonomickej stranky) bez straty bananovej identity
+### dorobit side bar pre AI stylu claude AI 
 ---
 
 ## 3. Ďalšia úloha
