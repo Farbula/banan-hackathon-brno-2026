@@ -729,7 +729,10 @@
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
         // obě osy výslovně: bez osy "y" by Chart.js dal sloupce (mil. Kč) na osu procent
         scales: {
-          y: { position: "left", beginAtZero: true, title: { display: true, text: "mld. Kč" }, ticks: { callback: (v) => nf(v < 1 ? 2 : 1).format(v) } },
+          y: { position: "left", beginAtZero: true, title: { display: true, text: "mld. Kč" }, ticks: {
+            // stejný počet desetinných míst na celé ose: 0,0 · 0,5 · 1,0; dvě místa jen když je krok menší (0,05)
+            callback: (v, i, all) => nf((all || []).some((t) => Math.round(t.value * 100) % 10) ? 2 : 1).format(v),
+          } },
           y2: { position: "right", grace: "15%", grid: { drawOnChartArea: false }, title: { display: true, text: "meziroční růst %" }, ticks: { callback: (v) => nf(1).format(v) + " %" } },
         },
         plugins: { tooltip: { callbacks: {
