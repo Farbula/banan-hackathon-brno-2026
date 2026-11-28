@@ -103,3 +103,13 @@ test("pásmo neistoty VoZP 2027: −0,67 mld. Kč, rozpětí asi −1,37 až +0,
   near(b.hi / 1e6, 0.04, 0.02, "horní hrana, mld. Kč");
   near(M.uncertainty("ALL").costPct, 1.15, 0.05, "chyba nákladů za systém, %");
 });
+
+test("nezávislý odhad skutečnosti 2026: celý systém 563,2 mld. Kč, nad očekávanou skutečností MZ", () => {
+  const e = M.ownEstimate("ALL");
+  near(e.mzTotal / 1e6, 556.11, 0.01, "očekávaná skutečnost MZ, mld. Kč");
+  near(e.total / 1e6, 563.19, 0.05, "nezávislý odhad, mld. Kč");
+  assert.ok(e.total > e.mzTotal, "nezávislý odhad je nad MZ");
+  near(e.biasPct, 1.15, 0.05, "přirážka za podhodnocení metody, %");
+  const sum = D.insurers.reduce((a, i) => a + M.ownEstimate(i).total, 0);
+  near(sum, e.total, 1, "součet pojišťoven = celý systém");
+});

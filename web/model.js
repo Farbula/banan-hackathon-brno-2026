@@ -192,6 +192,32 @@
     const pred = rows.reduce((s, r) => s + r.pred, 0), actual = D.costs[actKey][ins].total;
     return { year, mode, baseKey, actKey, rows, pred, actual, err: pred - actual, errPct: ratio(pred - actual, actual) * 100 };
   }
+  // ------------------------------------------------------------------ nezávislý odhad skutečnosti T−1
+  // Očekávaná skutečnost T−1 podle MZ vychází z plánů pojišťoven. Nezávislý odhad stojí na skutečnosti:
+  //   skutečnost T−2 (výroční zprávy) × index segmentu z ÚV T−1 × (1 + systematická odchylka metody)
+  // Odchylka = o kolik stejný postup podhodnotil celý systém v testu na roce T−2 (skutečnost T−3 × ÚV T−2).
+  // Segment, který v roce T−2 ještě nebyl samostatně (foldInto, např. jednodenní péče v nemocnicích),
+  // dostane podíl ze svého nadřazeného segmentu podle očekávané skutečnosti MZ.
+  function mzExpected(ins) {
+    const zpp = D.costs[K.plan1][ins].seg, o = {};
+    SEG.forEach((k) => (o[k] = zpp[k] * osAdj(k)));
+    return o;
+  }
+  function ownEstimate(ins) {
+    const act = D.costs[K.a2][ins].seg, prevY = ty(-1), mzE = mzExpected(ins);
+    if (!MZ[prevY]) return null;
+    const bt = backtest(T - 2, "ALL");
+    const biasPct = bt ? -bt.errPct : 0; // test podhodnotil o x % -> odhad zvýšíme o x %
+    const seg = {};
+    SEG.forEach((k) => (seg[k] = (act[k] || 0) * mzIndex(prevY, k) * (1 + biasPct / 100)));
+    FOLD.forEach(([k, into]) => {
+      if (act[k]) return;
+      const both = seg[into], share = ratio(mzE[k], mzE[k] + mzE[into]);
+      seg[k] = both * share; seg[into] = both * (1 - share);
+    });
+    return { seg, total: sumSeg(seg), mzSeg: mzE, mzTotal: sumSeg(mzE), biasPct, baseYear: ty(-2), indexYear: prevY };
+  }
+
   // vlastní odhad MZ (celý systém) vs skutečnost pro poslední rok se skutečností
   function mzOwnAccuracy() {
     const y = ty(-2), m = MZ[y], c = D.costs[K.a2].ALL, f = D.fund[K.a2].ALL;
@@ -211,7 +237,7 @@
   }
 
   window.MODEL = {
-    T, ty, K, per, PERIODS, OUTLOOK, DEFAULTS, forecast, insuredStd, series, backtest, uncertainty,
+    T, ty, K, per, PERIODS, OUTLOOK, DEFAULTS, forecast, insuredStd, series, backtest, uncertainty, ownEstimate, mzExpected,
     backtestActual: (ins) => backtest(T - 2, ins), backtestPlan: (ins) => backtest(T - 1, ins),
     mzOwnAccuracy, reconcile, mzIndex, osAdj, segIndexT, SEG,
     // starší názvy (kód a testy z doby ÚV 2027)
