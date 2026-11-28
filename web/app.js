@@ -1582,7 +1582,7 @@
   //  - indexy segmentů (.csv): segment + index / růst v % / základ a odhad
   // dvě tlačítka: „Přidat vyhlášku“ (parametry MZ, indexy) a „Přidat data“ (sešity pojišťoven, scénář)
   const IMP = ["Uv", "Data"].map((k) => ({ btn: document.getElementById(`imp${k}Btn`), menu: document.getElementById(`imp${k}Menu`) }));
-  const impUvFile = document.getElementById("impUvFile"), impScenFile = document.getElementById("impScenFile"), impStatus = document.getElementById("impStatus");
+  const impUvFile = document.getElementById("impUvFile"), impDataFile = document.getElementById("impDataFile"), impStatus = document.getElementById("impStatus");
   const MZ_ORIG = JSON.parse(JSON.stringify(D.mz)); // všechny roky, import může změnit kterýkoli
   let imported = null; // popis importu pro hlavičku PDF
   const segKey = (v) => {
@@ -1612,11 +1612,26 @@
     el.addEventListener("input", () => { if (el.classList.contains("bad")) needYear(kind); });
     el.addEventListener("click", (e) => e.stopPropagation());
   });
-  function impMsg(html, ok = true) {
+  // reset = "uv" / "data": do hlášky přidat „Vrátit původní“ (v menu tlačítek je jen rok a nahrání)
+  function impMsg(html, ok = true, reset) {
     impStatus.className = "banner " + (ok ? "ok" : "warn");
-    impStatus.innerHTML = html;
+    impStatus.innerHTML = html + (reset ? ` <button type="button" class="link-btn" data-reset="${reset}">Vrátit původní ${reset === "uv" ? "vyhlášku" : "data"}</button>` : "");
     impStatus.hidden = false;
   }
+  impStatus.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-reset]");
+    if (!b) return;
+    if (b.dataset.reset === "data") {
+      // zpět na data simulátoru: zahodit nahraná data a načíst stránku znovu
+      try { sessionStorage.removeItem("uvData"); sessionStorage.removeItem("uvDataInfo"); } catch (err) { /* nic */ }
+      location.reload();
+      return;
+    }
+    Object.keys(MZ_ORIG).forEach((y) => { D.mz[y] = Object.assign(D.mz[y], JSON.parse(JSON.stringify(MZ_ORIG[y]))); });
+    imported = null;
+    impMsg("Vráceny původní parametry vyhlášky z dat.");
+    render();
+  });
   const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function download(name, text, type) {
     const a = document.createElement("a");
@@ -1639,7 +1654,7 @@
     const head = lines[0].split(sep).map((h) => h.trim().toLowerCase());
     const col = (...names) => head.findIndex((h) => names.some((n) => h === n || h.startsWith(n)));
     const cSeg = col("segment", "klic", "klíč", "key", "druh"), cIdx = col("index"), cPct = col("rust", "růst", "rust_pct", "růst_%"), cBase = col("zaklad", "základ", "base"), cFc = col("odhad", "forecast");
-    if (cSeg < 0 || (cIdx < 0 && cPct < 0 && (cBase < 0 || cFc < 0))) throw new Error("CSV musí mít sloupec „segment“ a k němu „index“, „rust_pct“, nebo „zaklad“ a „odhad“. Stáhněte si vzor.");
+    if (cSeg < 0 || (cIdx < 0 && cPct < 0 && (cBase < 0 || cFc < 0))) throw new Error("CSV musí mít sloupec „segment“ a k němu „index“, „rust_pct“, nebo „zaklad“ a „odhad“.");
     const idx = {}, bad = [];
     lines.slice(1).forEach((l, n) => {
       const c = l.split(sep);
@@ -1755,9 +1770,8 @@
   }
   function finishImport(file, r) {
     imported = `${r.what} ze souboru ${file.name}`;
-    if (/segment|MZ/.test(r.what)) document.getElementById("impUvReset").hidden = false;
     impMsg(`Načteno: <b>${esc2(imported)}</b>. Výpočty na všech záložkách se přepočítaly.` +
-      (r.warn.length ? `<br><span class="warn">Upozornění: ${esc2(r.warn.slice(0, 5).join("; "))}${r.warn.length > 5 ? " …" : ""}</span>` : ""), !r.warn.length);
+      (r.warn.length ? `<br><span class="warn">Upozornění: ${esc2(r.warn.slice(0, 5).join("; "))}${r.warn.length > 5 ? " …" : ""}</span>` : ""), !r.warn.length, /segment|MZ/.test(r.what) ? "uv" : null);
     render();
   }
   IMP.forEach((m) => { m.btn.onclick = (e) => { e.stopPropagation(); closeMenus(m); setMenuOpen(m, m.menu.hidden); }; });
@@ -1766,44 +1780,23 @@
     if (!b) return;
     const what = b.dataset.imp;
     // nahrání souboru jen s vyplněným rokem
-    if (what === "uv-file" && !needYear("uv")) return;
-    if (["xlsx", "report", "scen-file"].includes(what) && !needYear("data")) return;
+    if (!needYear(what === "uv-file" ? "uv" : "data")) return;
     setMenuOpen(m, false);
-    if (what === "uv-file") { impUvFile.value = ""; impUvFile.click(); }
-    if (what === "scen-file") { impScenFile.value = ""; impScenFile.click(); }
-    if (what === "xlsx") { impXlsx.value = ""; impXlsx.click(); }
-    if (what === "report") { impReport.value = ""; impReport.click(); }
-    if (what === "tpl-csv") {
-      const rows = SEGS.map((x) => [x.key, `"${x.name}"`, nf(6).format(M.mzIndex(Y0, x.key)).replace(/\s/g, ""), nf(2).format((M.mzIndex(Y0, x.key) - 1) * 100).replace(/\s/g, "")].join(";"));
-      const ty = /^\d{4}$/.test(IMP_YEAR.uv.value) && D.mz[IMP_YEAR.uv.value] ? IMP_YEAR.uv.value : String(Y0);
-      download(`indexy-uv${ty}.csv`, "﻿segment;nazev;index;rust_pct\n" + rows.join("\n") + "\n", "text/csv");
-    }
-    if (what === "tpl-json") {
-      const o = state.opt;
-      download(`scenar-uv${Y0}.json`, JSON.stringify({ _comment: `Scénář simulátoru ÚV ${Y0}`, year: +Y0, ins: state.ins, baseMode: o.baseMode, incomeAdjPct: o.incomeAdjPct, groupAdjPct: o.groupAdjPct,
-        sensitivity: Object.keys(o.sensitivity).filter((k) => o.sensitivity[k]), outlookCostPct: o.outlookCostPct, outlookIncomeAdjPct: o.outlookIncomeAdjPct }, null, 1), "application/json");
-    }
-    if (what === "data-reset") {
-      // zpět na data simulátoru: zahodit nahraná data a načíst stránku znovu
-      try { sessionStorage.removeItem("uvData"); sessionStorage.removeItem("uvDataInfo"); } catch (err) { /* nic */ }
-      location.reload();
-      return;
-    }
-    if (what === "uv-reset") {
-      Object.keys(MZ_ORIG).forEach((y) => { D.mz[y] = Object.assign(D.mz[y], JSON.parse(JSON.stringify(MZ_ORIG[y]))); });
-      imported = null;
-      b.hidden = true;
-      impMsg("Vráceny původní parametry vyhlášky z dat.");
-      render();
-    }
+    const inp = what === "uv-file" ? impUvFile : impDataFile;
+    inp.value = ""; inp.click();
   }));
   impUvFile.onchange = () => { const y = needYear("uv"); if (impUvFile.files[0] && y) importFile(impUvFile.files[0], "uv", y); };
-  impScenFile.onchange = () => { const y = needYear("data"); if (impScenFile.files[0] && y) importFile(impScenFile.files[0], "scen", y); };
+  // jedno nahrání dat: sešity (.xlsx/.csv, případně s config.json) → server, výroční zpráva (.pdf), scénář (.json)
+  function importData(fl, y) {
+    if ([...fl].some((f) => /\.(xlsx|csv)$/i.test(f.name))) uploadWorkbooks(fl, y);
+    else if (/\.pdf$/i.test(fl[0].name)) importReport(fl[0], y);
+    else importFile(fl[0], "scen", y);
+  }
+  impDataFile.onchange = () => { const y = needYear("data"); if (impDataFile.files.length && y) importData(impDataFile.files, y); };
 
   // ------------------------------------------------------------ vlastní sešity pojišťoven (.xlsx)
   // Sešity zpracuje server stejným kódem jako tools/build_data.py, data se uloží jen do této záložky
   // prohlížeče (sessionStorage) a stránka se načte znovu, aby se z nich postavilo úplně všechno.
-  const impXlsx = document.getElementById("impXlsx");
   async function uploadWorkbooks(list, year) {
     const files = [...list];
     impMsg(`Nahrávám ${files.length} ${files.length === 1 ? "soubor" : files.length < 5 ? "soubory" : "souborů"} a počítám data…`);
@@ -1827,11 +1820,9 @@
       impMsg(`Sešity se nepodařilo načíst: ${esc2(err.message)}`, false);
     }
   }
-  impXlsx.onchange = () => { const y = needYear("data"); if (impXlsx.files.length && y) uploadWorkbooks(impXlsx.files, y); };
 
   // výroční zpráva jedné pojišťovny (PDF): server vytěží tabulku nákladů (AI), převede řádky na segmenty
   // stejně jako sešity a zkontroluje součet; nahradí se skutečnost té pojišťovny za rok zprávy (jen v paměti)
-  const impReport = document.getElementById("impReport");
   async function importReport(file, year) {
     impMsg(`Čtu výroční zprávu ${esc2(file.name)} (AI, může trvat i minutu)…`);
     try {
@@ -1850,25 +1841,22 @@
         per[agg] = { seg, total, check_diff: Math.round((total - Object.values(seg).reduce((t, v) => t + v, 0)) * 10) / 10 };
       });
       imported = `náklady ${out.insurer} ${out.name} za ${out.year} z výroční zprávy ${file.name}`;
-      document.getElementById("impDataReset").hidden = false;
       const diff = was ? ` (dosud ${bn(was, 2)}, rozdíl ${pct(growth(out.costs.total, was))})` : "";
       impMsg(`Načteno: <b>${esc2(imported)}</b>${out.page ? `, tabulka na str. ${out.page}` : ""}. Náklady celkem ${bn(out.costs.total, 2)}${diff}, součet segmentů sedí. ` +
         `Příjmy a fond zůstaly ze sešitů. Výpočty se přepočítaly.` +
-        (out.warnings && out.warnings.length ? `<br><span class="warn">Upozornění: ${esc2(out.warnings.slice(0, 3).join("; "))}</span>` : ""), !(out.warnings && out.warnings.length));
+        (out.warnings && out.warnings.length ? `<br><span class="warn">Upozornění: ${esc2(out.warnings.slice(0, 3).join("; "))}</span>` : ""), !(out.warnings && out.warnings.length), "data");
       render();
     } catch (e) {
       impMsg(`Výroční zprávu ${esc2(file.name)} se nepodařilo načíst: ${esc2(e.message)}`, false);
     }
   }
-  impReport.onchange = () => { const y = needYear("data"); if (impReport.files[0] && y) importReport(impReport.files[0], y); };
   // stránka běží z nahraných sešitů: říct to a nabídnout návrat
   if (window.DATA_UPLOADED) {
     const u = window.DATA_UPLOADED, fl = u.files || [], wn = u.warnings || [];
     imported = `nahrané sešity pojišťoven (${fl.length})`;
-    document.getElementById("impDataReset").hidden = false;
     impMsg(`Počítáno z <b><span title="${esc2(fl.join(" · "))}">${fl.length} nahraných sešitů</span></b> (cílový rok ${esc2(u.target || T)}), ne z dat simulátoru. ` +
-      `Ověření proti MZ a testy platí jen pro data simulátoru. Zpět: Přidat data → Vrátit původní data.` +
-      (wn.length ? `<br><span class="warn">Upozornění: ${esc2(wn.slice(0, 5).join("; "))}${wn.length > 5 ? " …" : ""}</span>` : ""), !wn.length);
+      `Ověření proti MZ a testy platí jen pro data simulátoru.` +
+      (wn.length ? `<br><span class="warn">Upozornění: ${esc2(wn.slice(0, 5).join("; "))}${wn.length > 5 ? " …" : ""}</span>` : ""), !wn.length, "data");
   }
   // soubor jde i přetáhnout na tlačítko: na „Přidat vyhlášku“ parametry MZ / indexy, na „Přidat data“ sešity nebo scénář
   IMP.forEach((m, i) => {
@@ -1879,10 +1867,7 @@
       const fl = e.dataTransfer.files; if (!fl.length) return;
       const y = needYear(i === 0 ? "uv" : "data");
       if (!y) return; // menu se otevře s výzvou k zadání roku
-      if (i === 0) importFile(fl[0], "uv", y);
-      else if ([...fl].some((f) => /\.(xlsx|csv)$/i.test(f.name))) uploadWorkbooks(fl, y);
-      else if (/\.pdf$/i.test(fl[0].name)) importReport(fl[0], y);
-      else importFile(fl[0], "scen", y);
+      if (i === 0) importFile(fl[0], "uv", y); else importData(fl, y);
     });
   });
   document.addEventListener("click", (e) => { if (!e.target.closest(".import")) closeMenus(); });
