@@ -539,7 +539,8 @@
       sc.outlookIncomeAdjPct ? `příjmy ${Yp1}+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
       sc.baseMode === "own" ? `základ ${Ym1}: nezávislý odhad` : sc.baseMode === "zpp" ? `základ ${Ym1}: plán pojišťoven` : "",
     ].filter(Boolean);
-    return `Scénář pro ${insName(sc.ins)}: ${parts.length ? parts.join(", ") : "beze změn proti vyhlášce"}.`;
+    const txt = parts.length ? parts.join(", ") : "beze změn proti vyhlášce";
+    return `Scénář pro ${insName(sc.ins)}: ${txt}${/\.$/.test(txt) ? "" : "."}`;
   }
   // odpověď z připravených otázek pro jinou pojišťovnu (bez trvalé změny stavu)
   function whyFor(question, section, ins) {

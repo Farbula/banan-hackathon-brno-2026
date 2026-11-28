@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="premium.css">
+  <link rel="stylesheet" href="chat.css">
   <!-- Chart.js je v projektu, aby grafy šly i bez internetu (demo) -->
   <script src="vendor/chart.umd.min.js"></script>
 </head>
@@ -213,7 +214,7 @@
     <section id="struktury" class="tab">
       <div class="card">
         <h2>Druhy péče (segmenty)</h2>
-        <p class="hint">Kliknutím na řádek zobrazíte vývoj segmentu, kliknutím na tučný řádek skupiny vývoj celé skupiny. Částky v mil. Kč. Odkaz ukazuje paragraf a přílohu ÚV 2027.</p>
+        <p class="hint">Kliknutím na řádek zobrazíte vývoj segmentu, kliknutím na tučný řádek skupiny (nebo na skupinu nahoře) vývoj celé skupiny. Částky v mil. Kč. Odkaz ukazuje paragraf a přílohu ÚV 2027.</p>
         <p class="hint" id="segMzNote"></p>
         <div class="chips" id="groupChips"></div>
         <div class="tablewrap"><table id="segTable"></table></div>
@@ -377,13 +378,31 @@
     </section>
 
     <section id="ai" class="tab">
-      <div id="aiStatus" class="banner"></div>
-      <div class="card ai-tab-intro">
-        <h2>AI asistent je v panelu vpravo</h2>
-        <p class="hint">Ptejte se z kterékoli záložky: AI vidí, na co se díváte, a umí stránku sama přepnout, vybrat pojišťovnu nebo nastavit scénář (vždy s tlačítkem Vrátit zpět). Čísla počítá ověřený model simulátoru, AI je jen nastavuje a vysvětluje. Zkratka: Ctrl+J.</p>
-        <button type="button" class="primary" data-ai-open>Otevřít AI asistenta</button>
+      <div class="card chat" id="whyCard">
+        <div class="chat-head">
+          <div class="chat-title">
+            <img class="cavatar" src="img/logo-icon.svg" alt="" aria-hidden="true">
+            <div><h2>AI asistent</h2><span class="chat-status" id="aiStatus">Připojuji…</span></div>
+          </div>
+          <div class="chat-tools">
+            <label class="chat-ctx">Kontext <select id="whySection" aria-label="Část stránky, ze které AI odpovídá"></select></label>
+            <button type="button" class="secondary" id="chatNew">Nový chat</button>
+          </div>
+        </div>
+        <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="Konverzace s AI asistentem">
+          <div class="chat-empty" id="chatEmpty">
+            <h3>Na co se chcete zeptat?</h3>
+            <p>Proč něco vychází, jak to počítáme, nebo „co když“. Na „co když“ AI nastaví scénář a čísla spočítá ověřený model simulátoru, ne AI.</p>
+            <div class="chat-starters" id="chatStarters"></div>
+          </div>
+        </div>
+        <form class="chat-compose" id="chatForm">
+          <textarea id="chatQ" rows="1" placeholder="Napište otázku…" aria-label="Otázka pro AI asistenta"></textarea>
+          <button type="submit" id="chatSend" class="chat-send" aria-label="Odeslat" disabled><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button>
+        </form>
+        <p class="chat-foot" id="chatFoot">Enter odešle, Shift+Enter nový řádek. Odpovědi vycházejí jen z obsahu simulátoru a metodiky.</p>
       </div>
-      <div class="grid2">
+      <div class="reader-row">
         <div class="card">
           <h2>Čtečka vyhlášky</h2>
           <p class="hint">AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a riziko z citlivostní analýzy. U let 2025–2027 výsledek porovnáme s ručně ověřenými hodnotami.</p>

@@ -25,7 +25,7 @@
 - **Struktury péče:** náklady po segmentech péče (praktici, ambulance, nemocnice, léky…) s odkazem na paragraf a přílohu vyhlášky, porovnání s růstem podle MZ.
 - **Nemocnice:** FN u sv. Anny, FN Brno, Masarykův onkologický ústav a Národní onkologické centrum Brno. Kolik dostanou od pojišťoven v letech 2026–2027 a jejich hospodaření.
 - **Ověření výpočtu a Metodika:** test na roce 2025 po segmentech, všechny vzorce a zdroje.
-- **AI asistent** (Claude): *Vysvětli a zdůvodni* (proč číslo vychází tak, jak vychází, se zdrojem), *Zeptej se simulátoru* (otázku převede na scénář, **čísla počítá model, ne AI**), *Čtečka vyhlášky* (z PDF důvodové zprávy vytěží tabulku růstu). Bez API klíče běží v označeném demo režimu.
+- **AI asistent** (Claude) jako chat: na otázku „proč / jak“ odpoví z obsahu stránky a metodiky se zdrojem, otázku „co když“ převede na scénář (**čísla počítá model, ne AI**) a výsledek ukáže rovnou v odpovědi. *Čtečka vyhlášky* z PDF důvodové zprávy vytěží tabulku růstu. Bez API klíče běží v označeném demo režimu.
 - **Vlastní data:** Import scénáře, parametrů MZ nebo celých sešitů pojišťoven (.xlsx), i pro další rok (např. ÚV 2028) bez zásahu do kódu.
 - **Export PDF** aktuální záložky nebo celé zprávy, mobilní verze, hledání Ctrl+K.
 
