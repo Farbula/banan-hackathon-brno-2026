@@ -512,10 +512,10 @@ html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
 
 /* ============================================================ AI assistant */
 .banner {
-  display: flex; align-items: center; gap: 10px;
+  display: block; line-height: 1.5; /* block: text s <b>/<code> se láme jako odstavec, ne do sloupců */
   padding: 14px 18px; border-radius: var(--r-md); margin-bottom: 20px; font-size: 13px; font-weight: 500;
 }
-.banner::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: currentColor; }
+.banner::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; vertical-align: 1px; border-radius: 50%; background: currentColor; }
 .banner.ok { background: var(--pos-soft); color: var(--pos); }
 .banner.warn { background: var(--warn-soft); color: #8a5300; }
 .banner code, .msg code { background: rgba(0, 0, 0, 0.06); padding: 1px 6px; border-radius: 6px; }
