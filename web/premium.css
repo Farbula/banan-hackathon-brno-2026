@@ -1,0 +1,156 @@
+/* ============================================================ prémiová vrstva
+   Jemné detaily nad style.css: klidnější pozadí, vlasové linky, vrstvené stíny,
+   pruh důvěryhodnosti, škála pásma neistoty, mini grafy v KPI, hledání (Ctrl+K)
+   a plynulé odhalování karet. Platí pro oba vzhledy (banánový i čistý). */
+
+:root {
+  --hair: rgba(13, 14, 20, 0.07);
+  --hair-strong: rgba(13, 14, 20, 0.12);
+  --inner: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --shadow-1: 0 1px 1px rgba(60, 45, 0, 0.04), 0 2px 4px rgba(60, 45, 0, 0.04), 0 8px 24px rgba(90, 65, 0, 0.06);
+  --shadow-2: 0 1px 2px rgba(60, 45, 0, 0.06), 0 6px 12px rgba(60, 45, 0, 0.06), 0 24px 48px rgba(90, 65, 0, 0.1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* čísla vždy stejně široká, ať při změně neposkakují */
+body { font-variant-numeric: tabular-nums; text-rendering: optimizeLegibility; }
+::selection { background: rgba(255, 212, 59, 0.55); color: var(--banan-ink); }
+
+/* klidnější pozadí: banánový vzor zůstává, velká vrstva ubrána, jemné zrno */
+html:not([data-look="plain"]) body {
+  background:
+    radial-gradient(60% 40% at 90% -5%, rgba(255, 212, 59, 0.55) 0%, rgba(255, 212, 59, 0) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.27 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("img/pattern-light.svg") 0 0 / 240px 240px,
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* ============================================================ povrchy */
+.card {
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px var(--hair), var(--inner), var(--shadow-1);
+}
+.kpi { box-shadow: 0 0 0 1px var(--hair), var(--inner), var(--shadow-1); }
+.kpi:hover { box-shadow: 0 0 0 1px var(--hair-strong), var(--inner), var(--shadow-2); }
+.card .kpi { box-shadow: inset 0 0 0 1px var(--hair); }
+.card .kpi:hover { box-shadow: inset 0 0 0 1px var(--hair-strong); }
+.hero { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 30px 60px -12px rgba(13, 14, 20, 0.35); }
+.ins-picker { box-shadow: 0 0 0 1px var(--hair), var(--inner); }
+
+/* typografie nadpisů karet: menší rozestupy, pevnější hierarchie */
+.card h2 { font-size: 19px; letter-spacing: -0.025em; }
+.card h3 { font-size: 11px; letter-spacing: 0.09em; color: var(--faint); }
+h1 { letter-spacing: -0.035em; }
+.hint, .lede { text-wrap: pretty; }
+h1, .card h2 { text-wrap: balance; }
+
+/* ============================================================ pruh důvěryhodnosti */
+.trust {
+  display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 14px 0 0; padding: 0; list-style: none;
+}
+.trust li {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px 5px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; color: var(--ink-2);
+  background: rgba(255, 255, 255, 0.62); box-shadow: 0 0 0 1px var(--hair), var(--inner);
+}
+.trust b { color: var(--ink); font-weight: 650; }
+.trust .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); opacity: 0.6; }
+.trust .dot.ok { background: var(--pos); opacity: 1; box-shadow: 0 0 0 3px var(--pos-soft); }
+
+/* ============================================================ hero: stav a škála pásma neistoty */
+.hero .status.unsure { background: rgba(255, 212, 59, 0.16); color: var(--banan-yellow); }
+.range { position: relative; max-width: 520px; margin: 2px 0 6px; padding-top: 14px; }
+.range-track { position: relative; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.range-band {
+  position: absolute; top: 0; bottom: 0; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 122, 124, 0.55), rgba(255, 212, 59, 0.55) 55%, rgba(94, 230, 154, 0.55));
+}
+.range-zero { position: absolute; top: -6px; bottom: -6px; width: 1px; background: rgba(255, 255, 255, 0.5); }
+.range-zero i {
+  position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
+  font-style: normal; font-size: 10px; font-weight: 600; color: rgba(255, 255, 255, 0.6);
+}
+.range-dot {
+  position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 3px rgba(13, 14, 20, 0.9), 0 0 0 5px rgba(255, 255, 255, 0.35);
+  transition: left 0.6s var(--ease-out);
+}
+.range-band, .range-zero { transition: left 0.6s var(--ease-out), right 0.6s var(--ease-out); }
+.range-scale { position: relative; height: 18px; margin-top: 6px; font-size: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
+.range-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.hero .band-note { margin-top: 0; }
+
+/* ============================================================ mini grafy v KPI */
+.kpi { position: relative; }
+.kpi:has(.spark) { display: flex; flex-direction: column; }
+.spark { display: block; flex: none; width: 100%; height: 30px; margin-top: auto; padding-top: 12px; box-sizing: content-box; overflow: visible; }
+.sp-line { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sp-out { stroke-dasharray: 3 3; opacity: 0.55; }
+.sp-zero { stroke: var(--hair-strong); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.sp-dot { fill: var(--banan-yellow-deep); stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.kpi.dark .sp-line { stroke: #fff; }
+
+/* ============================================================ hledání (Ctrl+K) */
+.cmd-open {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 12px; padding: 8px 10px 8px 12px;
+  border: 0; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; color: var(--faint); text-align: left;
+  background: rgba(255, 255, 255, 0.55); box-shadow: 0 0 0 1px var(--hair), var(--inner);
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.cmd-open:hover { background: #fff; color: var(--ink-2); }
+.cmd-open span { flex: 1; }
+kbd {
+  font: 600 10.5px/1 var(--font); letter-spacing: 0.02em; color: var(--muted);
+  padding: 3px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 1px var(--hair), 0 1px 0 var(--hair-strong);
+}
+.cmdk-scrim {
+  position: fixed; inset: 0; z-index: 300; display: grid; place-items: start center; padding: 12vh 16px 16px;
+  background: rgba(13, 14, 20, 0.32); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: cmdk-fade 0.18s var(--ease-out);
+}
+.cmdk {
+  width: min(560px, 100%); overflow: hidden; border-radius: 18px; background: #fff;
+  box-shadow: 0 0 0 1px var(--hair-strong), 0 30px 80px -10px rgba(13, 14, 20, 0.45);
+  animation: cmdk-pop 0.22s var(--ease-out);
+}
+.cmdk input {
+  width: 100%; border: 0; outline: none; padding: 18px 20px; font: inherit; font-size: 16px; color: var(--ink);
+  border-bottom: 1px solid var(--hair); background: transparent;
+}
+.cmdk input:focus-visible { box-shadow: none; }
+.cmdk ul { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }
+.cmdk .grp { padding: 10px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.cmdk .it { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 14px; color: var(--ink-2); }
+.cmdk .it .k { margin-left: auto; font-size: 12px; color: var(--muted); }
+.cmdk .it.on { background: var(--fill); color: var(--ink); box-shadow: inset 3px 0 0 var(--banan-yellow-deep); }
+.cmdk .empty { padding: 18px 12px; font-size: 13px; color: var(--muted); }
+.cmdk-foot { display: flex; gap: 14px; padding: 10px 16px; border-top: 1px solid var(--hair); font-size: 11.5px; color: var(--muted); background: #fcfbf7; }
+@keyframes cmdk-fade { from { opacity: 0; } }
+@keyframes cmdk-pop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+
+/* ============================================================ plynulé odhalení karet */
+.reveal { opacity: 0; transform: translateY(10px); }
+.reveal.in { opacity: 1; transform: none; transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+  .range-dot, .range-band, .range-zero { transition: none; }
+}
+
+/* ============================================================ drobnosti */
+:where(button, a, select, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--banan-yellow-deep); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: rgba(13, 14, 20, 0.22) transparent; }
+
+@media (max-width: 900px) {
+  .cmd-open kbd { display: none; }
+  /* na mobilu jeden řádek, posouvá se do strany */
+  .trust { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding: 1px 16px 2px 1px; scrollbar-width: none; }
+  .trust::-webkit-scrollbar { display: none; }
+  .trust li { flex: none; font-size: 11.5px; white-space: nowrap; }
+}
+@media print {
+  .reveal { opacity: 1 !important; transform: none !important; }
+  .trust, .cmd-open, .cmdk-scrim { display: none !important; }
+  html:not([data-look="plain"]) body { background: #fff !important; }
+}

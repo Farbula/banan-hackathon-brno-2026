@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="premium.css">
   <!-- Chart.js je v projektu, aby grafy šly i bez internetu (demo) -->
   <script src="vendor/chart.umd.min.js"></script>
 </head>
@@ -33,6 +34,7 @@
       </button>
       <div class="ins-menu side-menu" id="sideMenu" role="listbox" aria-label="Pojišťovna" hidden></div>
     </div>
+    <button type="button" class="cmd-open" id="cmdOpen" aria-label="Hledat záložku nebo pojišťovnu (Ctrl+K)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span>Hledat…</span><kbd>Ctrl K</kbd></button>
     <nav id="tabs" aria-label="Hlavní menu">
       <div class="nav-label">Dopady vyhlášky</div>
       <button data-tab="prehled" class="active"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.7.7 0 0 1-.7.7H3.2a.7.7 0 0 1-.7-.7z"/><path d="M6.4 13.7V9.4h3.2v4.3"/></svg><span class="lbl">Pojišťovny</span></button>
@@ -91,6 +93,12 @@
       </div>
       <div class="banner ok" id="impStatus" role="status" hidden></div>
       <p class="sub">Kolik bude péče stát, kdo to zaplatí a jestli na to budou peníze. ÚV 2025 → 2027, výhled do 2029.</p>
+      <ul class="trust" aria-label="Spolehlivost výpočtu">
+        <li><span class="dot ok"></span>Celý systém 2027: <b>583,66 mld. Kč</b>, shodně s MZ</li>
+        <li><span class="dot"></span>Test na roce 2025: chyba <b>−1,1 %</b></li>
+        <li><span class="dot"></span>Data: ÚV 2027, výroční zprávy 2025, predikce MF 11/2026</li>
+        <li><span class="dot"></span>13 automatických testů při každé změně</li>
+      </ul>
       <div class="scen-mode" id="scenModeBar">
         <span class="scen-mode-l" id="scenModeLabel">Scénář pro</span>
         <div class="segmented" id="scenModeSeg" role="radiogroup" aria-labelledby="scenModeLabel">
@@ -363,6 +371,7 @@
   <script src="app.js"></script>
   <script src="demo.js"></script>
   <script src="assistant.js"></script>
+  <script src="premium.js"></script>
   </div>
   </div>
 </body>

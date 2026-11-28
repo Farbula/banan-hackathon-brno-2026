@@ -75,6 +75,10 @@
     d.elements.point.hoverRadius = 6;
     d.elements.point.borderWidth = 2;
     d.elements.point.backgroundColor = "#fff";
+    // jemná mřížka bez čar os: graf je klidnější a vyniknou data
+    d.scale.grid.color = "rgba(0,0,0,0.045)";
+    d.scale.border.display = false;
+    d.scale.ticks.padding = 8;
     d.elements.arc.borderWidth = 0;
     try {
       d.scale.border.display = false;
@@ -494,8 +498,26 @@
   document.getElementById("scenBarGo").onclick = () => resultCard.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 
   // ------------------------------------------------------------ přehled
-  function kpi(label, value, delta, deltaCls, variant) {
-    return `<div class="kpi ${variant || ""}"><div class="l">${label}</div><div class="v">${value}</div><div class="d ${deltaCls || ""}">${delta || ""}</div></div>`;
+  function kpi(label, value, delta, deltaCls, variant, extra) {
+    return `<div class="kpi ${variant || ""}"><div class="l">${label}</div><div class="v">${value}</div><div class="d ${deltaCls || ""}">${delta || ""}</div>${extra || ""}</div>`;
+  }
+  // mini graf vývoje v dlaždici KPI; od indexu "from" dál (výhled) čárkovaně
+  function spark(vals, from) {
+    const w = 120, h = 30, p = 3, lo = Math.min(...vals), hi = Math.max(...vals), k = hi - lo || 1;
+    const y = (v) => (h - p - ((v - lo) / k) * (h - 2 * p)).toFixed(1);
+    const pt = vals.map((v, i) => [(p + (i * (w - 2 * p)) / (vals.length - 1)).toFixed(1), y(v)]);
+    const path = (a) => a.map((q, i) => (i ? "L" : "M") + q[0] + " " + q[1]).join("");
+    const cut = from == null ? pt.length : from + 1;
+    const last = pt[pt.length - 1];
+    const zero = lo < 0 && hi > 0 ? `<line class="sp-zero" x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}"/>` : "";
+    const out = cut < pt.length ? `<path class="sp-line sp-out" d="${path(pt.slice(cut - 1))}"/>` : "";
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${zero}<path class="sp-line" d="${path(pt.slice(0, cut))}"/>${out}<circle class="sp-dot" cx="${last[0]}" cy="${last[1]}" r="2.6"/></svg>`;
+  }
+  // pásmo neistoty jako škála: kde leží saldo, rozpětí a nula
+  function rangeBar(b, v) {
+    const lo = Math.min(b.lo, 0), hi = Math.max(b.hi, 0), pad = (hi - lo) * 0.12 || 1;
+    const x = (n) => (((n - lo + pad) / (hi - lo + 2 * pad)) * 100).toFixed(2) + "%";
+    return `<div class="range" aria-hidden="true"><div class="range-track"><span class="range-band" style="left:${x(b.lo)};right:calc(100% - ${x(b.hi)})"></span><span class="range-zero" style="left:${x(0)}"><i>0</i></span><span class="range-dot" style="left:${x(v)}"></span></div><div class="range-scale"><span style="left:${x(b.lo)}">${sgn(b.lo)}</span><span style="left:${x(b.hi)}">${sgn(b.hi)}</span></div></div>`;
   }
   // pásmo neistoty salda (MODEL.forecast -> band): "−1,37 až +0,04 mld. Kč"
   const sgn = (v, d = 2) => (v > 0 ? "+" : "") + nf(d).format(v / 1e6);
@@ -523,8 +545,9 @@
     const gH = growth(y27.health, y26.health);
     document.getElementById("hero").innerHTML = `
       <div>
-        <div class="eyebrow"><span class="status ${cls(y27.saldo)}">${y27.saldo < 0 ? "Deficit" : "Přebytek"}</span>Saldo ${Y0} · ${insName(state.ins)}</div>
+        <div class="eyebrow"><span class="status ${f.band.hi < 0 ? "neg" : f.band.lo > 0 ? "pos" : "unsure"}">${f.band.hi < 0 ? "Deficit" : f.band.lo > 0 ? "Přebytek" : "Na hraně"}</span>Saldo ${Y0} · ${insName(state.ins)}</div>
         <div class="big ${cls(y27.saldo)}">${bigNum(y27.saldo, 2)}</div>
+        ${rangeBar(f.band, y27.saldo)}
         <p class="band-note" title="Typická chyba modelu na minulých letech: náklady ±${nf(1).format(f.band.costPct)} %, příjmy ±${nf(1).format(f.band.incPct)} %. Podrobně v Metodice.">Rozpětí podle minulých chyb modelu: <b>${rng(f.band)}</b>. ${bandVerdict(f.band)}</p>
         <p class="verdict">${verdict} Náklady na péči ${gH >= 0 ? "porostou" : "klesnou"} o ${nf(1).format(Math.abs(gH))} %, nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()} (${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč).</p>
         <div class="hero-actions">
@@ -538,9 +561,9 @@
       </div>`;
     countTo(document.getElementById("heroNum"), "hero", y27.saldo, (v) => nf(2).format(v / 1e6), 0);
     document.getElementById("kpis").innerHTML = [
-      kpi(`Saldo ${Ym1} (plán ZPP)`, `<span class="${cls(y26.saldo)}">${bn(y26.saldo, 2)}</span>`, "výchozí stav"),
-      kpi(`Náklady na pojištěnce ${Y0}`, nf(0).format((y27.health * 1000) / y27.insured) + " Kč", `${nf(0).format(y27.insured)} pojištěnců`),
-      kpi(`Výhled saldo ${Yp2}`, `<span class="${cls(s[5].saldo)}">${bn(s[5].saldo, 1)}</span>`, `model, ne vyhláška · rozpětí ${rng(s[5].band, 1)}`, "warn"),
+      kpi(`Saldo ${Ym1} (plán ZPP)`, `<span class="${cls(y26.saldo)}">${bn(y26.saldo, 2)}</span>`, `výchozí stav · vývoj ${s[0].year}–${Ym1}`, "", "", spark(s.slice(0, 3).map((p) => p.saldo))),
+      kpi(`Náklady na pojištěnce ${Y0}`, nf(0).format((y27.health * 1000) / y27.insured) + " Kč", `${nf(0).format(y27.insured)} pojištěnců`, "", "", spark(s.map((p) => p.health / p.insured), 3)),
+      kpi(`Výhled saldo ${Yp2}`, `<span class="${cls(s[5].saldo)}">${bn(s[5].saldo, 1)}</span>`, `model, ne vyhláška · rozpětí ${rng(s[5].band, 1)}`, "warn", "", spark(s.map((p) => p.saldo), 3)),
     ].join("");
 
     // roky výhledu (model, ne vyhláška) jsou světlejší
