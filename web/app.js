@@ -1102,6 +1102,10 @@
     // levá osa: nejmenší rozpětí v celých mld. Kč, které pokryje výnosy i náklady této nemocnice
     const hv = h.history.flatMap((r) => [r.revenue / 1e6, r.costs / 1e6]);
     const yMin = Math.floor(Math.min(...hv)), yMax = Math.max(Math.ceil(Math.max(...hv)), yMin + 1);
+    // mezi dolní a horní hranicí aspoň 3 čáry (aspoň 4 dílky): největší „hezký“ krok, který to splní
+    const ySpan = yMax - yMin;
+    const yStep = [5, 2, 1, 0.5, 0.25, 0.2, 0.1].find((st) => ySpan / st >= 4 && Math.abs(ySpan / st - Math.round(ySpan / st)) < 1e-9) || 0.1;
+    const yDec = yStep >= 1 ? 0 : yStep >= 0.5 || yStep === 0.2 || yStep === 0.1 ? 1 : 2;
     chart("chHospHist", {
       data: {
         labels: h.history.map((r) => r.year),
@@ -1115,7 +1119,7 @@
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
         scales: {
-          y: { min: yMin, max: yMax, ticks: { stepSize: 1, precision: 0, callback: (v) => nf(0).format(v) }, title: { display: true, text: "mld. Kč" } },
+          y: { min: yMin, max: yMax, ticks: { stepSize: yStep, callback: (v) => nf(yDec).format(v) }, title: { display: true, text: "mld. Kč" } },
           y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "výsledek mil. Kč" } },
         },
       },
