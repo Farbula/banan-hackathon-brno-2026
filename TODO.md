@@ -52,7 +52,7 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
   - [x] žiadne vodorovné scrollovanie
   - [ ] kontrast textu (WCAG AA): na Prehľade takmer všetko OK, podnadpis má 4,1 : 1, ostatné záložky neoverené
   - [ ] ovládanie klávesnicou: viditeľný focus je pridaný, celú stránku ešte nikto neprešiel len klávesom Tab
-- [ ] **Stránka podobná [Mercury dashboardu](https://demo.mercury.com/dashboard) bez straty banánovej identity** (lolo6prsty): prémiový vzhľad je prvý krok. Ďalej napr. bento mriežka KPI na Prehľade, tichšie farby grafov.
+- [x] **Stránka podobná [Mercury dashboardu](https://demo.mercury.com/dashboard) bez straty banánovej identity** (lolo6prsty): prémiový vzhľad je prvý krok. Ďalej napr. bento mriežka KPI na Prehľade, tichšie farby grafov.
 
 ---
 
@@ -101,12 +101,16 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - Ako spustiť lokálne: `SIMULATOR.md` → „Kontrola (testy)“.
 
 ### 3.4 Pripomienky lolo6prsty
-- [ ] zvýraznenie položky pod kurzorom: v menu hotové, inde (karty, riadky tabuliek) ešte nie
-- [ ] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
+- [x] zvýraznenie pod kurzorom: názvy poisťovní a nemocníc (čipy, zoznamy, riadky Srovnání) sa rozsvietia ako položka menu (`web/hover.css`)
+- [x] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
 - [x] posuvník výhľadu nákladov ukazuje hodnotu a dopad (matkurbel-cmd)
 - [x] AI asistent je jeden chat (otázka vpravo, odpoveď vľavo, psacie pole dole, „Nový chat“) namiesto okien, ktoré pribúdali pri každom kliknutí (Peter)
+- [x] **scenáre pre nemocnice** (lolo6prsty): karta „Provoz nemocnice“ v Scenároch: mzdy, úväzky, objem péče, koľko péče navíc poisťovne preplatia, ceny liekov a materiálu, energie a prevádzka, ostatné výnosy. Šrafovaný úsek posuvníka = nemocnica by tam skončila v strate (pri ostatných posuvníkoch, ako sú); Hlavné číslo vo výsledku je výsledok hospodárenia 2027: pri strate sčervenie a pri zmene ukáže šípku, o koľko sa pohol (aj v spodnej lište na mobile). Výsledok hospodárenia 2027 a „mzdy unesú rast najviac X % ročne“. Výpočet `web/hospital.js`, testy `tests/hospital.test.js`.
+- [x] **prevádzkové údaje z výročných správ** (lolo6prsty): hospitalizácie, lôžka, obložnosť, doba hospitalizácie, úväzky, platy, mzdový fond, operácie, case-mix MOÚ, so stranou v `data/<nemocnica>/<nemocnica>-prevadzka.csv`
+- [x] **podmienky úhrady nemocnici** (lolo6prsty): v Scenároch voľba „Vyhláška / Podle pojišťovny / Údaje od pojišťovny“. Pri poisťovni sa hranice riadia jej platbami za nemocničnú starostlivosť (plán 2026 × indexy vyhlášky), pri údajoch od poisťovne nemocnica zadá dohodnutý rast úhrady, rast centrových liekov a do koľko % starostlivosti navyše platí poisťovňa plne
+- [ ] **nemocnice: overiť čísla z výročných správ** proti PDF (vyťažené automaticky, pri FN Brno sú na s. 34 prehodené popisky riadkov) a rozhodnúť, koľko péče navíc poisťovne naozaj preplácajú (dnes predvolene 50 %)
+- [x] **odstrániť horné banery** pod nadpisom stránky (hotové v main, merge/tim-1640)
 - [x] AI panel vpravo (Legersky0) odstránený, AI asistent je len chat v záložke AI (rozhodnutie Peter)
-- [ ] **scenáre pre nemocnice dorobiť** (lolo6prsty): režim pre nemocnicu v Scenároch už je (aj tlačidlo z Nemocníc), Lolo doplní, čo konkrétne chýba
 ---
 
 ## 4. Ďalšie nápady

@@ -1,0 +1,28 @@
+rok,ukazovatel,hodnota,jednotka,strana,poznamka
+2023,hospitalizace,31065,pacienti,75,hospitalizovaní pacienti
+2024,hospitalizace,30906,pacienti,75,
+2025,hospitalizace,32384,pacienti,75,
+2023,luzka,894,lôžka,75,stav ku koncu obdobia
+2024,luzka,890,lôžka,75,
+2025,luzka,874,lôžka,75,
+2023,oblozenost,75.75,%,75,tabuľka na s. 73 uvádza za 2025 77.45 %
+2024,oblozenost,75.94,%,75,
+2025,oblozenost,76.96,%,75,
+2023,alos,6.68,dni,75,priemerná ošetrovacia doba
+2024,alos,6.54,dni,75,
+2025,alos,6.47,dni,75,
+2023,zamestnanci,3395,osoby,62,fyzický počet; prepočítané úväzky správa neuvádza
+2024,zamestnanci,3535,osoby,62,
+2025,zamestnanci,3593,osoby,62,
+2023,plat,58492,Kč/mesiac,63,priemerný plat celkom
+2024,plat,65185,Kč/mesiac,63,
+2025,plat,66755,Kč/mesiac,63,
+2023,plat_lekari,99978,Kč/mesiac,63,
+2024,plat_lekari,118802,Kč/mesiac,63,
+2025,plat_lekari,123750,Kč/mesiac,63,
+2023,plat_sestry,59613,Kč/mesiac,63,všeobecné sestry § 5
+2024,plat_sestry,63712,Kč/mesiac,63,
+2025,plat_sestry,63745,Kč/mesiac,63,
+2023,mzdovy_fond,2071940000,Kč,63,platy celkom bez odvodov (správa v tis. Kč)
+2024,mzdovy_fond,2355772000,Kč,63,
+2025,mzdovy_fond,2483259000,Kč,63,

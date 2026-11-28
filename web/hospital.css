@@ -1,0 +1,53 @@
+/* ============================================================ provoz nemocnice ve Scénářích
+   Hranice na posuvníku = růst, který ještě pokryje úhradová vyhláška (šrafovaný úsek za ní). */
+.hop-row { margin: 22px 0 20px; }
+.hop-row .field-note { display: block; margin: 4px 0 6px; font-weight: 400; }
+#hospOpsCard .hint b { color: var(--ink); }
+
+/* posuvníky úhrad a provozu v jedné kartě */
+#hospOpsCard { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+#hospOpsCard h3 { margin-top: 0; }
+.gnote { display: none; }
+body.scen-hosp .gnote { display: block; margin: 4px 0 6px; font-weight: 400; }
+
+/* podmínky úhrady: vyhláška / podle pojišťovny / údaje od pojišťovny */
+#hsrcField { margin: 6px 0 18px; }
+#hsrcField .segmented { margin-top: 8px; }
+#hsrcField .hsrc-ins, #hsrcOwn { display: none; }
+body.hs-mode-ins #hsrcField .hsrc-ins { display: block; margin: 14px 0 6px; }
+body.hs-mode-own #hsrcOwn { display: block; }
+#hsrcField .field-note { display: block; margin-top: 8px; }
+/* s údaji od pojišťovny se nepoužijí posuvníky a předvolby podle vyhlášky */
+body.scen-hosp.hs-mode-own #groupSliders, body.scen-hosp.hs-mode-own #groupHead, body.scen-hosp.hs-mode-own #groupHead + .field-note,
+body.scen-hosp.hs-mode-own .presets-card { display: none; }
+
+/* výsledek hospodaření: hlavní číslo; ve ztrátě červená karta, při změně krátké bliknutí a šipka o kolik */
+.res-kpi { transition: background 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+.res-kpi.is-loss { background: #3a0f12; box-shadow: inset 0 0 0 2px #d64541; }
+.res-kpi.is-loss .l { color: #ff9a9c; }
+.res-kpi .v { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.res-delta { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; animation: res-pop 1.6s var(--ease) forwards; }
+.res-delta.up { background: rgba(94, 230, 154, 0.18); color: #5ee69a; }
+.res-delta.down { background: rgba(255, 122, 124, 0.2); color: #ff9a9c; }
+.res-kpi.flash-down { animation: res-flash-down 0.7s var(--ease); }
+.res-kpi.flash-up { animation: res-flash-up 0.7s var(--ease); }
+@keyframes res-pop { 0% { opacity: 0; transform: translateY(4px); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes res-flash-down { 0% { box-shadow: inset 0 0 0 3px #ff7a7c; } 100% { } }
+@keyframes res-flash-up { 0% { box-shadow: inset 0 0 0 3px #5ee69a; } 100% { } }
+@media (prefers-reduced-motion: reduce) { .res-delta, .res-kpi.flash-down, .res-kpi.flash-up { animation: none; } }
+
+/* krok 2: místo odstavců krátký řádek, štítky a rozbalovací vysvětlení */
+.rec-badge { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--yellow, #f5b800); color: #1d1d1f; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; vertical-align: 1px; }
+.seg-line { display: block; margin-top: 8px; font-size: 13px; color: var(--ink, #1d1d1f); }
+.chips-line { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.info-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #fdf3cf; font-size: 12px; color: #6b6450; line-height: 1.3; }
+.info-chip b { color: #1d1d1f; font-weight: 700; }
+.info-chip.accent { background: #f5b800; color: #3d3000; }
+.info-chip.accent b { color: #1d1d1f; }
+.hatch-swatch { display: inline-block; width: 22px; height: 8px; border-radius: 4px; background: repeating-linear-gradient(135deg, rgba(214, 69, 65, 0.6) 0 2px, transparent 2px 5px), #f3e4b5; }
+details.more { margin-top: 6px; font-size: 12px; color: #6b6450; }
+details.more summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #8a6d00; }
+details.more summary::-webkit-details-marker { display: none; }
+details.more summary::before { content: "ⓘ"; font-weight: 400; }
+details.more[open] summary { margin-bottom: 4px; }
+details.more p { margin: 0; line-height: 1.5; max-width: 62ch; }

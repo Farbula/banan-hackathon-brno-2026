@@ -6,9 +6,7 @@ Spuštění (ze složky Úhradovka):
 """
 import time
 from pathlib import Path
-from typing import Any, Dict, List
-
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
