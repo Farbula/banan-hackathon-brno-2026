@@ -941,13 +941,12 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 /* import vedle exportu */
 #pdfExport[hidden] { display: none; }
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.import-menu { min-width: 290px; }
 .export-menu button[hidden] { display: none; }
-.imp-year { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px 4px; font-size: 13px; font-weight: 600; }
-.imp-year .req { color: #c0392b; }
-.imp-year input { width: 110px; font: inherit; font-weight: 500; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.18); background: #fff; color: var(--ink); }
-.imp-year input.bad { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192, 57, 43, 0.18); }
-.imp-year-msg { color: #c0392b !important; }
+.import-menu { min-width: 220px; }
+.imp-year-in { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 9px 12px; margin: 2px 0 6px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, 0.18); background: #fff; color: var(--ink); }
+.imp-year-in.bad { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192, 57, 43, 0.18); }
+.imp-year-msg { margin: 0 10px 6px; font-size: 12px; color: #c0392b; max-width: 260px; }
+.banner .link-btn { border: 0; background: none; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; color: inherit; padding: 0; margin-left: 4px; }
 .import-menu code { font-size: 11px; }
 .import > button.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
 #impStatus { margin: 10px 0 0; }
