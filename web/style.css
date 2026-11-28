@@ -591,3 +591,12 @@ html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
 .tab > .askThis { display: block; margin: 16px 0 0 auto; }
 .msg .expl h4 { margin: 10px 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
 #whyCard .ask select { flex: 0 0 auto; }
+/* po skoku z tlačítka „Zeptat se AI“ nesmí nadpis karty zmizet pod lepící hlavičkou */
+#whyCard { scroll-margin-top: 130px; }
+@media (max-width: 700px) {
+  #whyCard { scroll-margin-top: 16px; }
+  /* řádek s výběrem, otázkou a tlačítkem se na mobilu skládá pod sebe */
+  .ask { flex-wrap: wrap; }
+  .ask select, #whyCard .ask select, .ask textarea { flex: 1 1 100%; }
+  .ask button.primary { flex: 1 1 100%; align-self: stretch; }
+}
