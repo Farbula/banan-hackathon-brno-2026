@@ -86,7 +86,9 @@
   function paintRanges() {
     document.querySelectorAll("input[type=range]").forEach((r) => {
       const min = +r.min, max = +r.max, v = +r.value;
-      const p0 = ((Math.min(Math.max(0, min), max) - min) / (max - min)) * 100;
+      // výplň od nuly, nebo od výchozí hodnoty posuvníku (data-zero, např. růst podle ÚV)
+      const zero = r.dataset.zero != null ? +r.dataset.zero : 0;
+      const p0 = ((Math.min(Math.max(zero, min), max) - min) / (max - min)) * 100;
       const pv = ((v - min) / (max - min)) * 100;
       const a = Math.min(p0, pv), b = Math.max(p0, pv);
       r.style.setProperty("--range-bg", `linear-gradient(to right, #f3e4b5 ${a}%, #f5b800 ${a}%, #f5b800 ${b}%, #f3e4b5 ${b}%)`);
@@ -394,10 +396,36 @@
   const bind = (id, fn) => { document.getElementById(id).oninput = document.getElementById(id).onchange = (e) => { fn(e.target); render(); }; };
   bind("baseMode", (e) => (state.opt.baseMode = e.value));
   bind("incAdj", (e) => { state.opt.incomeAdjPct = +e.value; document.getElementById("incVal").textContent = pct(+e.value); });
-  bind("outCost", (e) => { if (!document.getElementById("outCostUseMz").checked) state.opt.outlookCostPct = +e.value; updOut(); });
-  bind("outCostUseMz", (e) => { state.opt.outlookCostPct = e.checked ? null : +document.getElementById("outCost").value; updOut(); });
+  // Výhled: posuvník růstu nákladů. Výchozí poloha = průměrný růst podle ÚV (celý systém); rozsah ±3 p. b.
+  // kolem něj, aby byl posun vidět. Pohnutím posuvníku se volba „jako ÚV“ sama vypne.
+  const mzTot = D.mz[Y0].total, UV_PCT = Math.round((mzTot[1] / mzTot[0] - 1) * 1000) / 10;
+  const outCostEl = document.getElementById("outCost");
+  outCostEl.min = Math.max(0, Math.floor(UV_PCT) - 3); outCostEl.max = Math.ceil(UV_PCT) + 3; outCostEl.step = 0.1;
+  outCostEl.value = UV_PCT; outCostEl.dataset.zero = UV_PCT;
+  document.getElementById("outScale").innerHTML = `<span>${nf(0).format(+outCostEl.min)} %</span><span>ÚV ${Y0}: ${nf(1).format(UV_PCT)} %</span><span>${nf(0).format(+outCostEl.max)} %</span>`;
+  bind("outCost", (e) => {
+    state.opt.outlookCostPct = +e.value;
+    document.getElementById("outCostUseMz").checked = false;
+    updOut();
+  });
+  bind("outCostUseMz", (e) => {
+    state.opt.outlookCostPct = e.checked ? null : +outCostEl.value;
+    if (e.checked) outCostEl.value = UV_PCT;
+    updOut();
+  });
+  updOut();
   bind("outInc", (e) => { state.opt.outlookIncomeAdjPct = +e.value; document.getElementById("outIncVal").textContent = pct(+e.value).replace("%", "p. b."); });
-  function updOut() { document.getElementById("outVal").textContent = state.opt.outlookCostPct == null ? `jako ÚV ${Y0}` : pct(state.opt.outlookCostPct); }
+  function updOut() {
+    const v = state.opt.outlookCostPct;
+    document.getElementById("outVal").textContent = v == null ? `jako ÚV ${Y0} (≈ ${nf(1).format(UV_PCT)} % ročně)` : `${nf(1).format(v)} % ročně`;
+    // dopad na saldo posledního roku výhledu proti růstu podle ÚV
+    const el = document.getElementById("outImp");
+    if (v == null) { el.textContent = ""; return; }
+    const a = M.forecast(state.ins, Object.assign({}, state.opt, { outlookCostPct: null })).outlook[1].saldo;
+    const b = M.forecast(state.ins, state.opt).outlook[1].saldo;
+    el.textContent = `saldo ${Yp2}: ${bn(a, 2)} → ${bn(b, 2)}`;
+    el.className = "impact " + (b - a >= 0 ? "pos" : "neg");
+  }
   document.getElementById("reset").onclick = () => {
     state.opt = JSON.parse(JSON.stringify(M.DEFAULTS));
     syncControls();
@@ -419,7 +447,7 @@
     });
     document.querySelectorAll("#sensList input").forEach((c) => (c.checked = !!(o.sensitivity || {})[c.dataset.s]));
     document.getElementById("outCostUseMz").checked = o.outlookCostPct == null;
-    document.getElementById("outCost").value = o.outlookCostPct == null ? 0 : o.outlookCostPct;
+    document.getElementById("outCost").value = o.outlookCostPct == null ? UV_PCT : o.outlookCostPct;
     updOut();
     document.getElementById("outInc").value = o.outlookIncomeAdjPct || 0;
     document.getElementById("outIncVal").textContent = pct(o.outlookIncomeAdjPct || 0).replace("%", "p. b.");
@@ -782,7 +810,12 @@
     chart("chInsPer", {
       type: "bar",
       data: { labels: rows.map((r) => insName(r.i)), datasets: [{ label: `Kč na standardizovaného pojištěnce ${Y0}`, data: rows.map((r) => r.per), backgroundColor: rows.map((r) => (r.i === state.ins ? C.accent : alpha(C.accent, 0.3))), barPercentage: 0.6 }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + nf(0).format(c.raw) + " Kč" } } } },
+      options: {
+        maintainAspectRatio: false,
+        // pevná osa 50–60 tis. Kč, aby byly rozdíly mezi pojišťovnami vidět (sloupce nezačínají od nuly)
+        scales: { y: { min: 50000, max: 60000, ticks: { stepSize: 2000, callback: (v) => nf(0).format(v) } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + nf(0).format(c.raw) + " Kč" } } },
+      },
     });
   }
 
@@ -985,7 +1018,13 @@
   });
   state.hosp = Object.keys(H)[0] || null;
   hospSel.onchange = () => { state.hosp = hospSel.value; render(); };
-  document.getElementById("hospToScen").onclick = () => showTab("scenare");
+  // z Nemocnic rovnou do scénáře pro tutéž nemocnici (režim „Nemocnice“, vybraná nemocnice zůstane)
+  document.getElementById("hospToScen").onclick = () => {
+    state.scenMode = "hosp";
+    if (!activePresets().some((p) => p.id === state.preset)) state.preset = null;
+    showTab("scenare");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Odhad úhrad nemocnice na roky T−1 a T. Nemocnice roste stejně jako segment za celý systém:
   //   akutní péče = nem + jpl (jednodenní péče je samostatně až od 2026), centrové léky = nem_cl.
@@ -1010,6 +1049,13 @@
     return { acute, cl, v25, v26, v27, t25: tot(v25), t26: tot(v26), t27: tot(v27), sysShare: (h.zp / (acute.sys25 + cl.sys25)) * 100 };
   }
 
+  // barvy koláče výnosů: úhrady pojišťoven v odstínech žluté (u NOC jedna za každého člena),
+  // ostatní výnosy v neutrálních odstínech; každá položka má jinou barvu
+  function hospRevColors(items) {
+    const zp = ["#f5b800", "#ffdc5c", "#a87900", "#ffeeb0"], other = [C.ink, C.grayDark, C.violet, C.gray, "#d9d9de", "#5c5d68"];
+    let iz = 0, io = 0;
+    return items.map((r) => (r.zp ? zp[iz++ % zp.length] : other[io++ % other.length]));
+  }
   function renderHospitals() {
     const h = H[state.hosp];
     const banner = document.getElementById("hospBanner");
@@ -1067,7 +1113,7 @@
 
     chart("chHospRev", {
       type: "doughnut",
-      data: { labels: h.revenue.map((r) => r.label), datasets: [{ data: h.revenue.map((r) => r.value / 1e3), backgroundColor: h.revenue.map((r, n) => (r.zp ? C.accent : [C.ink, C.grayDark, C.violet, C.gray, "#ffe699"][n % 5])) }] },
+      data: { labels: h.revenue.map((r) => r.label), datasets: [{ data: h.revenue.map((r) => r.value / 1e3), backgroundColor: hospRevColors(h.revenue), borderColor: "#fff", borderWidth: 2 }] },
       options: { maintainAspectRatio: false, plugins: { legend: { position: "right" }, tooltip: { callbacks: { label: (c) => `${c.label}: ${nf(0).format(c.raw)} mil. Kč (${nf(1).format(h.revenue[c.dataIndex].pct)} %)` } } } },
     });
 
@@ -1080,18 +1126,29 @@
         .map(([l, k, p]) => `<tr><td>${l}</td><td>${mil(f.v25[k])}</td><td>${idx(p.i26)}</td><td>${mil(f.v26[k])}</td><td>${idx(p.i27)}</td><td>${mil(f.v27[k])}</td><td>${pct(growth(f.v27[k], f.v25[k]))}</td></tr>`).join("") +
       `<tr class="total"><td>Celkem úhrady pojišťoven</td><td>${mil(f.t25)}</td><td></td><td>${mil(f.t26)}</td><td></td><td>${mil(f.t27)}</td><td>${pct(growth(f.t27, f.t25))}</td></tr>`;
 
+    // levá osa: nejmenší rozpětí v celých mld. Kč, které pokryje výnosy i náklady této nemocnice
+    const hv = h.history.flatMap((r) => [r.revenue / 1e6, r.costs / 1e6]);
+    const yMin = Math.floor(Math.min(...hv)), yMax = Math.max(Math.ceil(Math.max(...hv)), yMin + 1);
+    // mezi dolní a horní hranicí aspoň 3 čáry (aspoň 4 dílky): největší „hezký“ krok, který to splní
+    const ySpan = yMax - yMin;
+    const yStep = [5, 2, 1, 0.5, 0.25, 0.2, 0.1].find((st) => ySpan / st >= 4 && Math.abs(ySpan / st - Math.round(ySpan / st)) < 1e-9) || 0.1;
+    const yDec = yStep >= 1 ? 0 : yStep >= 0.5 || yStep === 0.2 || yStep === 0.1 ? 1 : 2;
     chart("chHospHist", {
       data: {
         labels: h.history.map((r) => r.year),
         datasets: [
-          { type: "bar", label: "Výnosy", data: h.history.map((r) => r.revenue / 1e6), backgroundColor: C.accent },
-          { type: "bar", label: "Náklady", data: h.history.map((r) => r.costs / 1e6), backgroundColor: C.gray },
-          { type: "line", label: "Výsledek (mil. Kč)", data: h.history.map((r) => r.result / 1e3), borderColor: C.ink, backgroundColor: C.ink, yAxisID: "y2", tension: 0 },
+          // výsledek (černá čára) se kreslí před sloupci: nižší order = navrchu
+          { type: "line", label: "Výsledek (mil. Kč)", data: h.history.map((r) => r.result / 1e3), borderColor: C.ink, backgroundColor: C.ink, yAxisID: "y2", tension: 0, order: 0 },
+          { type: "bar", label: "Výnosy", data: h.history.map((r) => r.revenue / 1e6), backgroundColor: C.accent, order: 1 },
+          { type: "bar", label: "Náklady", data: h.history.map((r) => r.costs / 1e6), backgroundColor: C.gray, order: 1 },
         ],
       },
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-        scales: { y: { title: { display: true, text: "mld. Kč" } }, y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "výsledek mil. Kč" } } },
+        scales: {
+          y: { min: yMin, max: yMax, ticks: { stepSize: yStep, callback: (v) => nf(yDec).format(v) }, title: { display: true, text: "mld. Kč" } },
+          y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "výsledek mil. Kč" } },
+        },
       },
     });
 
@@ -1130,7 +1187,8 @@
       x.classList.toggle("on", on); x.setAttribute("aria-checked", on ? "true" : "false");
     });
     document.body.classList.toggle("no-ins", noIns);
-    document.body.classList.toggle("no-picker", active === "pojistovny");
+    // Srovnání pojišťoven ukazuje všechny pojišťovny, Metodika na pojišťovně nezávisí: výběr tam nedává smysl
+    document.body.classList.toggle("no-picker", active === "pojistovny" || active === "metodika");
     sel.disabled = noIns;
     const fn = RENDERERS[active];
     if (fn) fn();
@@ -1224,13 +1282,40 @@
     SENS.filter((x) => o.sensitivity[x.id]).forEach((x) => parts.push(x.label));
     if (o.outlookCostPct != null) parts.push(`výhled: náklady ${pct(o.outlookCostPct)} ročně`);
     if (o.outlookIncomeAdjPct) parts.push(`výhled: příjmy ${pct(o.outlookIncomeAdjPct).replace("%", "p. b.")} proti mzdám`);
+    if (typeof imported === "string" && imported) parts.push(`vlastní data: ${imported}`);
     if (!parts.length) return preset ? preset.name : "podle vyhlášky (bez úprav)";
     return (preset ? preset.name + ": " : "") + parts.join(" · ");
   }
-  function exportPdf(mode) {
+  // počká, až podmínka platí (nebo vyprší čas); setTimeout místo requestAnimationFrame,
+  // protože ten se na kartě na pozadí nevolá
+  const until = (cond, ms) => new Promise((res) => {
+    const t0 = Date.now();
+    (function tick() { if (cond() || Date.now() - t0 > ms) res(cond()); else setTimeout(tick, 50); })();
+  });
+  // je plátno grafu opravdu nakreslené (má aspoň nějaké neprůhledné pixely)?
+  function drawn(cv) {
+    if (!cv.width || !cv.height) return false;
+    try {
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+      for (let k = 3; k < d.length; k += 64) if (d[k]) return true;
+    } catch (e) { return true; }
+    return false;
+  }
+  let exporting = false;
+  async function exportPdf(mode) {
     pdfMenu.hidden = true; pdfBtn.setAttribute("aria-expanded", "false");
+    if (exporting) return;
+    exporting = true;
+    // náhled tisku se otevře až po načtení a vykreslení grafů; do té doby ukazujeme, že se pracuje
+    const wait = document.createElement("div");
+    wait.className = "pdf-wait no-print";
+    wait.setAttribute("role", "status");
+    wait.textContent = "Připravuji PDF, načítám grafy…";
+    document.body.appendChild(wait);
     const active = document.querySelector(".tab.active").id;
     const tabs = mode === "all" ? Object.keys(RENDERERS) : [active];
+    await until(() => !!window.Chart, 8000); // knihovna grafů z CDN
+    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]);
     const f = M.forecast(state.ins, state.opt);
     const link = location.origin + location.pathname + scenarioToHash();
     const now = new Date().toLocaleString("cs-CZ", { dateStyle: "long", timeStyle: "short" });
@@ -1257,10 +1342,19 @@
       render();
     };
     window.addEventListener("afterprint", done);
-    // počkat na vykreslení grafů (bez animace), pak otevřít tisk
+    // počkat, až jsou všechny grafy na tištěných záložkách nakreslené (nejvýš 5 s)
+    const canvases = () => tabs.flatMap((id) => [...document.querySelectorAll(`#${id} .chart canvas`)]);
+    const allDrawn = await until(() => canvases().every(drawn), 5000);
+    if (!allDrawn) wait.textContent = "Některé grafy se nenačetly, otevírám tisk bez nich…";
     // Grafy do tisku jako obrázky: Chart.js při přepnutí do tisku mění velikost plátna a stihne ho
-    // vymazat dřív, než se překreslí, takže v PDF by grafy chyběly. Obrázek se už nemění.
-    requestAnimationFrame(() => requestAnimationFrame(() => { snapshotCharts(); keepTogether(); window.print(); }));
+    // vymazat dřív, než se překreslí. Obrázky se dekódují asynchronně – tisk až po jejich načtení.
+    await snapshotCharts();
+    // sbalené části (slovníček) otevřít už teď, aby keepTogether měřil skutečnou výšku; zavře je afterprint
+    document.querySelectorAll("details:not([open])").forEach((d) => { d.open = true; d.dataset.printOpened = "1"; });
+    keepTogether();
+    wait.remove();
+    exporting = false;
+    window.print();
   }
   pdfBtn.onclick = (e) => {
     e.stopPropagation();
@@ -1272,8 +1366,11 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pdfMenu.hidden) { pdfMenu.hidden = true; pdfBtn.focus(); } });
   // grafy přizpůsobit šířce stránky i při tisku přes Ctrl+P
   // tisk přes Ctrl+P (bez tlačítka): grafy přepočítat na šířku stránky a po tisku vrátit
+  // Vrací Promise, která se splní, až jsou všechny obrázky načtené. Plátno se v tisku skryje jen
+  // u grafu, jehož obrázek je opravdu načtený (třída ready), jinak se vytiskne samo plátno.
   function snapshotCharts() {
     clearSnapshots();
+    const waits = [];
     document.querySelectorAll("main .chart canvas").forEach((cv) => {
       if (!cv.width || !cv.height) return;
       try {
@@ -1282,9 +1379,13 @@
         img.alt = "";
         img.src = cv.toDataURL("image/png");
         cv.after(img);
+        const ready = () => img.naturalWidth && img.classList.add("ready");
+        waits.push((img.decode ? img.decode() : new Promise((r) => (img.onload = r))).then(ready, ready));
       } catch (e) { /* plátno nejde přečíst – v tisku zůstane samo plátno */ }
     });
     document.body.classList.add("has-snapshots");
+    // pojistka: nečekat déle než 1,5 s
+    return Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 1500))]);
   }
   // Karta s tabulkou, která se vejde na jednu stránku A4, se v tisku nerozdělí (class keep).
   // Delší tabulky se zalomit musí. Výška stránky A4 bez okrajů je asi 1015 px, necháme rezervu.
@@ -1321,6 +1422,155 @@
   window.addEventListener("afterprint", () => {
     document.querySelectorAll("details[data-print-opened]").forEach((d) => { d.open = false; delete d.dataset.printOpened; });
   });
+
+  // ------------------------------------------------------------ import vlastních souborů
+  // Uživatel nahraje soubor a podle něj se upraví parametry výpočtu (jen v tomto prohlížeči, nic se neukládá):
+  //  - scénář (.json): pojišťovna a posuvníky (stejný tvar, jaký dává „Stáhnout aktuální scénář“)
+  //  - parametry vyhlášky MZ (.json ve tvaru data/mz/uv<rok>.json): indexy segmentů, příjmy, fondy
+  //  - indexy segmentů (.csv): segment + index / růst v % / základ a odhad
+  const impBtn = document.getElementById("impBtn"), impMenu = document.getElementById("impMenu");
+  const impFile = document.getElementById("impFile"), impStatus = document.getElementById("impStatus");
+  const MZ_ORIG = JSON.parse(JSON.stringify(D.mz[Y0]));
+  let imported = null; // popis importu pro hlavičku PDF
+  const segKey = (v) => {
+    const t = String(v || "").trim().toLowerCase();
+    const s = SEGS.find((x) => x.key.toLowerCase() === t || x.name.toLowerCase() === t);
+    return s && s.key;
+  };
+  const numCz = (v) => { const n = parseFloat(String(v ?? "").replace(/\s| /g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+  function setMenuOpen(open) { impMenu.hidden = !open; impBtn.setAttribute("aria-expanded", String(open)); }
+  function impMsg(html, ok = true) {
+    impStatus.className = "banner " + (ok ? "ok" : "warn");
+    impStatus.innerHTML = html;
+    impStatus.hidden = false;
+  }
+  const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  // nové indexy segmentů pro cílový rok: index = odhad / základ, základ (OS) zůstává
+  function applyIndexes(idx, label) {
+    const mzT = D.mz[Y0];
+    Object.entries(idx).forEach(([k, i]) => { mzT.seg[k][1] = mzT.seg[k][0] * i; });
+    mzT.total[1] = Object.values(mzT.seg).reduce((a, v) => a + v[1], 0);
+    return Object.keys(idx).length;
+  }
+  function importCsv(text, name) {
+    const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 2) throw new Error("Soubor CSV je prázdný.");
+    const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
+    const head = lines[0].split(sep).map((h) => h.trim().toLowerCase());
+    const col = (...names) => head.findIndex((h) => names.some((n) => h === n || h.startsWith(n)));
+    const cSeg = col("segment", "klic", "klíč", "key", "druh"), cIdx = col("index"), cPct = col("rust", "růst", "rust_pct", "růst_%"), cBase = col("zaklad", "základ", "base"), cFc = col("odhad", "forecast");
+    if (cSeg < 0 || (cIdx < 0 && cPct < 0 && (cBase < 0 || cFc < 0))) throw new Error("CSV musí mít sloupec „segment“ a k němu „index“, „rust_pct“, nebo „zaklad“ a „odhad“. Stáhněte si vzor.");
+    const idx = {}, bad = [];
+    lines.slice(1).forEach((l, n) => {
+      const c = l.split(sep);
+      const k = segKey(c[cSeg]);
+      if (!k) { bad.push(`řádek ${n + 2}: neznámý segment „${c[cSeg]}“`); return; }
+      let i = null;
+      if (cIdx >= 0 && numCz(c[cIdx]) != null) i = numCz(c[cIdx]);
+      else if (cPct >= 0 && numCz(c[cPct]) != null) i = 1 + numCz(c[cPct]) / 100;
+      else if (cBase >= 0 && cFc >= 0 && numCz(c[cBase])) i = numCz(c[cFc]) / numCz(c[cBase]);
+      if (i == null || !(i > 0) || i > 3) { bad.push(`řádek ${n + 2}: chybí nebo nesmyslná hodnota`); return; }
+      idx[k] = i;
+    });
+    if (!Object.keys(idx).length) throw new Error("V CSV není žádný použitelný řádek. " + bad.slice(0, 3).join("; "));
+    const n = applyIndexes(idx, name);
+    return { what: `indexy ${n} segmentů pro ÚV ${Y0}`, warn: bad };
+  }
+  function importJson(text, name) {
+    let o;
+    try { o = JSON.parse(text); } catch (e) { throw new Error("Soubor není platný JSON: " + e.message); }
+    if (o && o.seg && typeof o.seg === "object") { // parametry MZ
+      const mzT = D.mz[Y0], bad = [];
+      let n = 0;
+      Object.entries(o.seg).forEach(([k0, v]) => {
+        const k = segKey(k0);
+        if (!k || !Array.isArray(v) || v.length < 2 || !(+v[0] > 0) || !(+v[1] >= 0)) { if (!k0.startsWith("_")) bad.push(`segment „${k0}“`); return; }
+        mzT.seg[k][0] = +v[0]; mzT.seg[k][1] = +v[1];
+        if (v.length > 2 && +v[2] > 0) mzT.seg[k][2] = +v[2];
+        n++;
+      });
+      if (!n) throw new Error("V souboru nejsou žádné segmenty ve tvaru [základ, odhad].");
+      mzT.total = [Object.values(mzT.seg).reduce((a, v) => a + v[0], 0), Object.values(mzT.seg).reduce((a, v) => a + v[1], 0)];
+      if (+o.income > 0) mzT.income = +o.income;
+      if (Array.isArray(o.other_funds) && o.other_funds.length === 2) mzT.other_funds = o.other_funds.map(Number);
+      const yr = o.year || (String(o.source || o.base_label || "").match(/20\d\d/) || [])[0];
+      return { what: `parametry MZ (${n} segmentů${+o.income > 0 ? ", příjmy" : ""})${yr && String(yr) !== Y0 ? ` – pozor, soubor je zřejmě pro rok ${yr}, použito pro ÚV ${Y0}` : ""}`, warn: bad.length ? [`přeskočeno: ${bad.join(", ")}`] : [] };
+    }
+    // scénář: buď tvar ze „Stáhnout aktuální scénář“, nebo krátký tvar z odkazu (#scenar=)
+    const sc = o.scenario || o;
+    const known = ["ins", "baseMode", "incomeAdjPct", "groupAdjPct", "groupAdj", "sensitivity", "outlookCostPct", "outlookIncomeAdjPct", "i", "g", "s", "ia", "oi", "oc", "b"];
+    if (!sc || typeof sc !== "object" || !Object.keys(sc).some((k) => known.includes(k))) throw new Error("Neznámý obsah JSON. Očekávám scénář nebo parametry MZ (s položkou „seg“).");
+    const groups = sc.groupAdjPct || sc.g || {};
+    const sens = Array.isArray(sc.sensitivity) ? sc.sensitivity : Array.isArray(sc.s) ? sc.s : Object.keys(sc.sensitivity || {}).filter((k) => sc.sensitivity[k]);
+    const ins = sc.ins || sc.i;
+    const warn = [];
+    if (ins && !(ins === "ALL" || ins === "SZP" || D.insurers.includes(ins))) warn.push(`neznámá pojišťovna „${ins}“`);
+    Object.keys(groups).filter((g) => !GROUPS.includes(g)).forEach((g) => warn.push(`neznámá skupina „${g}“`));
+    sens.filter((id) => !SENS.some((x) => x.id === id)).forEach((id) => warn.push(`neznámé riziko „${id}“`));
+    applyScenario({
+      ins: ins && (ins === "ALL" || ins === "SZP" || D.insurers.includes(ins)) ? ins : state.ins,
+      baseMode: (sc.baseMode || sc.b) === "zpp" ? "zpp" : "os",
+      incomeAdjPct: +(sc.incomeAdjPct ?? sc.ia) || 0,
+      outlookIncomeAdjPct: +(sc.outlookIncomeAdjPct ?? sc.oi) || 0,
+      groupAdj: (sc.groupAdj || Object.entries(groups).map(([group, pp]) => ({ group, pp: +pp }))).filter((g) => GROUPS.includes(g.group)),
+      sensitivity: sens.filter((id) => SENS.some((x) => x.id === id)),
+    });
+    const oc = sc.outlookCostPct ?? sc.oc;
+    if (oc != null && Number.isFinite(+oc)) { state.opt.outlookCostPct = +oc; syncControls(); }
+    return { what: "scénář", warn };
+  }
+  async function importFile(file) {
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("Soubor je větší než 2 MB.");
+      const text = await file.text();
+      const r = /\.csv$/i.test(file.name) || (!/\.json$/i.test(file.name) && !text.trim().startsWith("{")) ? importCsv(text, file.name) : importJson(text, file.name);
+      imported = `${r.what} ze souboru ${file.name}`;
+      document.getElementById("impReset").hidden = !/segment|MZ/.test(r.what);
+      impMsg(`Načteno: <b>${esc2(imported)}</b>. Výpočty na všech záložkách se přepočítaly.` +
+        (r.warn.length ? `<br><span class="warn">Upozornění: ${esc2(r.warn.slice(0, 5).join("; "))}${r.warn.length > 5 ? " …" : ""}</span>` : ""), !r.warn.length);
+      render();
+    } catch (e) {
+      impMsg(`Soubor ${esc2(file.name)} se nepodařilo načíst: ${esc2(e.message)}`, false);
+    }
+  }
+  impBtn.onclick = (e) => { e.stopPropagation(); setMenuOpen(impMenu.hidden); };
+  impMenu.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-imp]");
+    if (!b) return;
+    setMenuOpen(false);
+    const what = b.dataset.imp;
+    if (what === "file") { impFile.value = ""; impFile.click(); }
+    if (what === "tpl-csv") {
+      const rows = SEGS.map((x) => [x.key, `"${x.name}"`, nf(6).format(M.mzIndex(Y0, x.key)).replace(/\s/g, ""), nf(2).format((M.mzIndex(Y0, x.key) - 1) * 100).replace(/\s/g, "")].join(";"));
+      download(`indexy-uv${Y0}.csv`, "﻿segment;nazev;index;rust_pct\n" + rows.join("\n") + "\n", "text/csv");
+    }
+    if (what === "tpl-json") {
+      const o = state.opt;
+      download(`scenar-uv${Y0}.json`, JSON.stringify({ _comment: `Scénář simulátoru ÚV ${Y0}`, ins: state.ins, baseMode: o.baseMode, incomeAdjPct: o.incomeAdjPct, groupAdjPct: o.groupAdjPct,
+        sensitivity: Object.keys(o.sensitivity).filter((k) => o.sensitivity[k]), outlookCostPct: o.outlookCostPct, outlookIncomeAdjPct: o.outlookIncomeAdjPct }, null, 1), "application/json");
+    }
+    if (what === "reset") {
+      D.mz[Y0] = Object.assign(D.mz[Y0], JSON.parse(JSON.stringify(MZ_ORIG)));
+      imported = null;
+      b.hidden = true;
+      impMsg("Vráceny původní parametry vyhlášky z dat.");
+      render();
+    }
+  });
+  impFile.onchange = () => { if (impFile.files[0]) importFile(impFile.files[0]); };
+  // soubor jde i přetáhnout na tlačítko Import
+  impBtn.addEventListener("dragover", (e) => { e.preventDefault(); impBtn.classList.add("drop"); });
+  impBtn.addEventListener("dragleave", () => impBtn.classList.remove("drop"));
+  impBtn.addEventListener("drop", (e) => { e.preventDefault(); impBtn.classList.remove("drop"); if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]); });
+  document.addEventListener("click", (e) => { if (!impMenu.hidden && !e.target.closest(".import")) setMenuOpen(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !impMenu.hidden) { setMenuOpen(false); impBtn.focus(); } });
 
   window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře

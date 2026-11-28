@@ -15,7 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Chart.js je v projektu, aby grafy šly i bez internetu (demo) -->
+  <script src="vendor/chart.umd.min.js"></script>
 </head>
 <body>
   <div class="app">
@@ -66,6 +67,18 @@
     <div class="page-head">
       <div class="title-row">
         <h1 id="pageTitle">Pojišťovny</h1>
+        <div class="page-actions">
+        <div class="export import">
+          <button type="button" class="secondary" id="impBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2.5M4.8 5.7 8 2.5l3.2 3.2"/><path d="M2.5 11v1.6c0 .5.4.9.9.9h9.2c.5 0 .9-.4.9-.9V11"/></svg><span>Import</span></button>
+          <div class="export-menu import-menu" id="impMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-imp="file">Nahrát soubor…</button>
+            <p class="hint">Scénář (.json), parametry vyhlášky MZ (.json jako <code>data/mz/uv2027.json</code>) nebo indexy segmentů (.csv).</p>
+            <button type="button" role="menuitem" data-imp="tpl-csv">Stáhnout vzor indexů (.csv)</button>
+            <button type="button" role="menuitem" data-imp="tpl-json">Stáhnout aktuální scénář (.json)</button>
+            <button type="button" role="menuitem" data-imp="reset" id="impReset" hidden>Vrátit původní data</button>
+          </div>
+          <input type="file" id="impFile" accept=".json,.csv,application/json,text/csv" hidden>
+        </div>
         <div class="export">
           <button type="button" class="secondary" id="pdfBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7"/><path d="M2.5 11v1.6c0 .5.4.9.9.9h9.2c.5 0 .9-.4.9-.9V11"/></svg><span>Export PDF</span></button>
           <div class="export-menu" id="pdfMenu" role="menu" hidden>
@@ -74,7 +87,9 @@
             <p class="hint">Otevře se tisk prohlížeče, zvolte „Uložit jako PDF“.</p>
           </div>
         </div>
+        </div>
       </div>
+      <div class="banner ok" id="impStatus" role="status" hidden></div>
       <p class="sub">Kolik bude péče stát, kdo to zaplatí a jestli na to budou peníze. ÚV 2025 → 2027, výhled do 2029.</p>
       <div class="scen-mode" id="scenModeBar">
         <span class="scen-mode-l" id="scenModeLabel">Scénář pro</span>
@@ -200,6 +215,8 @@
             <p class="hint">Pro tyto roky vyhláška ještě není, dopočítává je model.</p>
             <label class="row">Růst nákladů ročně <span class="val" id="outVal">jako ÚV 2027</span>
               <input type="range" id="outCost" min="0" max="10" step="0.1" value="0">
+              <span class="range-scale" id="outScale" aria-hidden="true"></span>
+              <span class="impact" id="outImp"></span>
             </label>
             <label class="check"><input type="checkbox" id="outCostUseMz" checked> použít indexy segmentů z ÚV 2027</label>
             <label class="row">Růst příjmů oproti růstu mezd (MF) <span class="val" id="outIncVal">0 p. b.</span>
@@ -346,6 +363,7 @@
   <script src="model.js"></script>
   <script src="hospitals.js"></script>
   <script src="app.js"></script>
+  <script src="demo.js"></script>
   <script src="assistant.js"></script>
   </div>
   </div>

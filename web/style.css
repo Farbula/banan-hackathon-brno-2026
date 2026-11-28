@@ -577,6 +577,8 @@ html[data-look="plain"] body { background: var(--bg); }
 html[data-look="plain"] .topbar { background: rgba(246, 245, 241, 0.85); }
 html[data-look="plain"] .sidebar { background: rgba(255, 255, 255, 0.7); }
 html[data-look="plain"] #tabs button:hover { background: rgba(0, 0, 0, 0.04); }
+/* aktivní položka při najetí myší: pozadí zesvětlí, proto text a ikona černé */
+html[data-look="plain"] #tabs button.active:not(.ai-tab):hover, html[data-look="plain"] #tabs button.active:not(.ai-tab):hover .ico { color: var(--ink); }
 html[data-look="plain"] .card { box-shadow: var(--shadow); }
 html[data-look="plain"] .hero { background: #0d0e14; }
 html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
@@ -733,7 +735,6 @@ html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
 }
 
 /* AI: vysvětli a zdůvodni */
-.tab > .askThis { display: block; margin: 16px 0 0 auto; }
 .msg .expl h4 { margin: 10px 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
 #whyCard .ask select { flex: 0 0 auto; }
 /* po skoku z tlačítka „Zeptat se AI“ nesmí nadpis karty zmizet pod lepící hlavičkou */
@@ -812,8 +813,8 @@ body.printing td:first-child, body.printing th:first-child { min-width: 0; width
   .chart canvas { max-width: 100% !important; height: auto !important; }
   /* grafy jako obrázky (snapshotCharts): plátno schovat, obrázek ukázat v plné šířce karty */
   body.has-snapshots .chart { height: auto !important; }
-  body.has-snapshots .chart canvas { display: none !important; }
-  body.has-snapshots .print-img { display: block !important; width: 100% !important; height: auto !important; max-height: 260px; object-fit: contain; object-position: left top; }
+  body.has-snapshots .chart:has(.print-img.ready) canvas { display: none !important; }
+  body.has-snapshots .print-img.ready { display: block !important; width: 100% !important; height: auto !important; max-height: 260px; object-fit: contain; object-position: left top; }
   /* dlouhé tabulky a texty se smí zalomit přes stránku, jinak by po nadpisu zůstala prázdná stránka */
   /* tabulka se drží na jedné stránce, pokud se tam vejde (delší se zalomí), nadpis karty zůstane u ní */
   .card:has(.tablewrap), .card.prose, .card:has(table) { break-inside: auto; page-break-inside: auto; }
@@ -842,6 +843,14 @@ body.printing td:first-child, body.printing th:first-child { min-width: 0; width
     margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid #ccc;
   }
   footer { padding: 8px 0 0 !important; font-size: 10px; break-before: avoid; break-inside: avoid; }
+  /* PDF bez rámečků: karty, dlaždice, hero a pruhy jen jako obsah na bílém pozadí */
+  .card, .kpi, .kpis > *, .hero, .result-card, .banner, .tablewrap, .print-head, .hero-stat, .mini, .minis > *,
+  details, .glossary, .sens, .chart, .print-img, .tab[data-print-title]::before {
+    border: 0 !important; box-shadow: none !important; outline: 0 !important; border-radius: 0 !important;
+  }
+  .card { padding: 6px 0 10px !important; margin-bottom: 10px !important; }
+  .kpi { padding: 4px 0 !important; }
+  .banner { padding: 4px 0 !important; background: none !important; }
 }
 
 
@@ -917,3 +926,26 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
   .glossary summary::after { display: none; }
   .glossary dl { margin-top: 10px; }
 }
+
+/* indikátor přípravy PDF (na obrazovce, do tisku nejde) */
+.pdf-wait {
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 200;
+  padding: 10px 16px; border-radius: 999px; background: var(--banan-ink, #0d0e14); color: #fff;
+  font-size: 14px; font-weight: 600; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+@media print { .pdf-wait { display: none !important; } }
+
+/* import vedle exportu */
+.page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.import-menu { min-width: 290px; }
+.import-menu code { font-size: 11px; }
+#impBtn.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
+#impStatus { margin: 10px 0 0; }
+
+/* demo režim AI asistenta */
+.demo-badge { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(245, 190, 0, 0.22); color: var(--ink); }
+.demo-sugg { margin-top: 10px; }
+
+/* stupnice pod posuvníkem růstu nákladů ve výhledu */
+.range-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
+.range-scale span:nth-child(2) { color: var(--ink-2, #4a4b55); font-weight: 600; }
