@@ -73,6 +73,36 @@ def test_scenario():
     check_request(calls[-1], "scenario")
 
 
+def check_nested(schema, where):
+    """Strukturovaný výstup i ve vnořených objektech: všechna pole povinná a žádná navíc."""
+    if schema.get("type") == "object":
+        check_schema(schema, where)
+        for k, v in schema["properties"].items():
+            check_nested(v, f"{where}.{k}")
+    elif schema.get("type") == "array":
+        check_nested(schema["items"], f"{where}[]")
+
+
+def test_ask():
+    payload = {"kind": "scenario", "answer": "Nastavuji nemocnice +1 p. b. pro VoZP.", "reasons": [], "sources": [],
+               "navigate": {"tab": "scenare", "ins": "201", "seg": ""}, "apply_scenario": True,
+               "scenario": {"ins": "201", "baseMode": "os", "incomeAdjPct": 0, "groupAdj": [{"group": "Nemocnice", "pp": 1}],
+                            "sensitivity": [], "outlookIncomeAdjPct": 0},
+               "export_pdf": False, "unsupported": ""}
+    ai._client = FakeClient(payload)
+    enums = {"tabs": [{"id": "prehled", "name": "Pojišťovny"}, {"id": "scenare", "name": "Scénáře"}],
+             "insurers": [{"id": "ALL", "name": "Všechny"}, {"id": "201", "name": "VoZP"}],
+             "groups": ["Nemocnice"], "sensitivity": [{"id": "s1", "label": "Riziko", "value_mld": -1.0}],
+             "segments": [{"id": "nem", "name": "Nemocnice"}]}
+    out = ai.ask("Co když nemocnice dostanou o 1 % víc?", [{"question": "Proč?", "answer": "Protože."}],
+                 {"tab": "prehled", "ins": "201"}, "Saldo 2027 | −0,67", "metodika", enums)
+    assert out == payload
+    check_request(calls[-1], "ask")
+    check_nested(calls[-1]["output_config"]["format"]["schema"], "ask")
+    sent = json.loads(calls[-1]["messages"][0]["content"])
+    assert sent["otazka"].startswith("Co když") and sent["historie"] and sent["kontext"]["ins"] == "201"
+
+
 def test_errors_are_readable():
     payload = {"answer": "", "reasons": [], "sources": [], "not_in_data": ""}
     for stop, words in (("refusal", "odmítl"), ("max_tokens", "useknuta")):
@@ -88,7 +118,7 @@ def test_errors_are_readable():
 def test_server_routes():
     from server.main import app
     paths = {r.path for r in app.routes}
-    for p in ("/api/health", "/api/scenario", "/api/explain", "/api/why", "/api/extract-upload", "/api/build-data"):
+    for p in ("/api/health", "/api/ask", "/api/scenario", "/api/explain", "/api/why", "/api/extract-upload", "/api/build-data"):
         assert p in paths, f"chybí endpoint {p}"
 
 
