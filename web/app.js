@@ -782,8 +782,8 @@
       data: { labels: rows.map((r) => insName(r.i)), datasets: [{ label: `Kč na standardizovaného pojištěnce ${Y0}`, data: rows.map((r) => r.per), backgroundColor: rows.map((r) => (r.i === state.ins ? C.accent : alpha(C.accent, 0.3))), barPercentage: 0.6 }] },
       options: {
         maintainAspectRatio: false,
-        // pevná osa 30–60 tis. Kč, aby byly rozdíly mezi pojišťovnami vidět (sloupce nezačínají od nuly)
-        scales: { y: { min: 30000, max: 60000, ticks: { stepSize: 5000, callback: (v) => nf(0).format(v) } } },
+        // pevná osa 40–60 tis. Kč, aby byly rozdíly mezi pojišťovnami vidět (sloupce nezačínají od nuly)
+        scales: { y: { min: 40000, max: 60000, ticks: { stepSize: 5000, callback: (v) => nf(0).format(v) } } },
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + nf(0).format(c.raw) + " Kč" } } },
       },
     });
