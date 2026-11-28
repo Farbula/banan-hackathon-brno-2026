@@ -112,10 +112,43 @@
       outlook.push({ year: y, seg: Object.assign({}, seg), health: h, income: inc, other: oth, saldo: inc - h - oth, wages: D.mfWages[y] });
     });
 
+    const u = uncertainty(ins);
+    const bandOf = (saldo, health, income, yearsAhead) => {
+      const w = Math.sqrt((u.costPct * health) ** 2 + (u.incPct * income) ** 2) / 100 * Math.sqrt(1 + yearsAhead);
+      return { lo: saldo - w, hi: saldo + w, w };
+    };
+    outlook.forEach((o, n) => (o.band = bandOf(o.saldo, o.health, o.income, n + 1)));
+
     return {
       ins, base, seg: cT, health: healthT, other: otherT, income: incomeT, sens,
       saldo: saldoT, insured: fz[ins].insured, insuredStd: insuredStd(fz, ins), outlook,
+      band: Object.assign(bandOf(saldoT, healthT, incomeT, 0), u),
     };
+  }
+
+  // ------------------------------------------------------------------ pásmo neistoty salda
+  // Jak moc se model v minulosti mýlil, přeneseno na saldo cílového roku:
+  //  - náklady: chyba testu na roce T−2 (skutečnost), u každé pojišťovny vlastní, ale aspoň
+  //    chyba za celý systém (jeden rok je jen jedno měření a malá vlastní chyba může být náhoda).
+  //  - příjmy: chyba vlastního odhadu příjmů MZ pro T−2 a posun podílu pojišťovny na příjmech
+  //    mezi skutečností T−3 a T−2 (model předpokládá stálý podíl).
+  //  - obě složky jsou nezávislé: w = √((chyba nákladů × náklady)² + (chyba příjmů × příjmy)²).
+  //  - výhled T+h: w × √(1 + h) – čím dál dopředu, tím širší pásmo.
+  // Nejde o statistický interval spolehlivosti, ale o typickou chybu modelu na minulých letech.
+  function uncertainty(ins) {
+    const btYear = per("actual", T - 2) && per("actual", T - 3) ? T - 2 : T - 1;
+    const own = (i) => { const b = backtest(btYear, i); return b ? Math.abs(b.errPct) : 0; };
+    const systemPct = own("ALL");
+    const costPct = Math.max(own(ins), systemPct);
+    const mzInc = mzOwnAccuracy()[1];
+    const mzIncPct = mzInc ? Math.abs(mzInc.errPct) : 0;
+    let sharePct = 0;
+    if (ins !== "ALL" && K.a3 && K.a2) {
+      const share = (k) => ratio(D.fund[k][ins].income, D.fund[k].ALL.income);
+      sharePct = Math.abs(ratio(share(K.a2), share(K.a3)) - 1) * 100;
+    }
+    const incPct = Math.sqrt(mzIncPct ** 2 + sharePct ** 2);
+    return { costPct, ownCostPct: own(ins), systemCostPct: systemPct, incPct, mzIncPct, sharePct, btYear: String(btYear) };
   }
 
   // ------------------------------------------------------------------ časová řada pro pojišťovnu
@@ -129,8 +162,8 @@
       const c = D.costs[p.key][ins], fu = D.fund[p.key][ins];
       return { year: p.year, kind: p.kind, seg: c.seg, health: c.total, income: fu.income, other: fu.spending - fu.health, saldo: fu.saldo, insured: fu.insured };
     });
-    pts.push({ year: ty(0), kind: `prognóza ÚV ${T}`, seg: f.seg, health: f.health, income: f.income, other: f.other, saldo: f.saldo, insured: f.insured });
-    f.outlook.forEach((o) => pts.push({ year: o.year, kind: "výhled", seg: o.seg, health: o.health, income: o.income, other: o.other, saldo: o.saldo, insured: f.insured }));
+    pts.push({ year: ty(0), kind: `prognóza ÚV ${T}`, seg: f.seg, health: f.health, income: f.income, other: f.other, saldo: f.saldo, insured: f.insured, band: f.band });
+    f.outlook.forEach((o) => pts.push({ year: o.year, kind: "výhled", seg: o.seg, health: o.health, income: o.income, other: o.other, saldo: o.saldo, insured: f.insured, band: o.band }));
     return pts;
   }
 
@@ -178,7 +211,7 @@
   }
 
   window.MODEL = {
-    T, ty, K, per, PERIODS, OUTLOOK, DEFAULTS, forecast, insuredStd, series, backtest,
+    T, ty, K, per, PERIODS, OUTLOOK, DEFAULTS, forecast, insuredStd, series, backtest, uncertainty,
     backtestActual: (ins) => backtest(T - 2, ins), backtestPlan: (ins) => backtest(T - 1, ins),
     mzOwnAccuracy, reconcile, mzIndex, osAdj, segIndexT, SEG,
     // starší názvy (kód a testy z doby ÚV 2027)

@@ -85,3 +85,21 @@ test("scénář s riziky saldo zhorší, s příležitostmi zlepší", () => {
   assert.ok(M.forecast("ALL", opt(sens.filter((s) => s.value < 0).map((s) => s.id))).saldo < base, "rizika");
   assert.ok(M.forecast("ALL", opt(sens.filter((s) => s.value > 0).map((s) => s.id))).saldo > base, "příležitosti");
 });
+
+test("pásmo neistoty salda: obsahuje saldo, je kladné a s výhledem se rozšiřuje", () => {
+  for (const ins of ["ALL", "SZP", ...D.insurers]) {
+    const f = M.forecast(ins, M.DEFAULTS), b = f.band;
+    assert.ok(b.w > 0 && Number.isFinite(b.w), `${ins} šířka ${b.w}`);
+    assert.ok(b.lo < f.saldo && f.saldo < b.hi, `${ins} saldo uvnitř pásma`);
+    assert.ok(f.outlook[0].band.w > b.w && f.outlook[1].band.w > f.outlook[0].band.w, `${ins} výhled širší`);
+    // chyba nákladů jednotlivé pojišťovny je aspoň chyba za celý systém
+    assert.ok(b.costPct >= M.uncertainty("ALL").costPct - 1e-9, `${ins} chyba nákladů`);
+  }
+});
+
+test("pásmo neistoty VoZP 2027: −0,67 mld. Kč, rozpětí asi −1,37 až +0,04", () => {
+  const b = M.forecast("201", M.DEFAULTS).band;
+  near(b.lo / 1e6, -1.37, 0.02, "spodní hrana, mld. Kč");
+  near(b.hi / 1e6, 0.04, 0.02, "horní hrana, mld. Kč");
+  near(M.uncertainty("ALL").costPct, 1.15, 0.05, "chyba nákladů za systém, %");
+});

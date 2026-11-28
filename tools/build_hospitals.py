@@ -271,8 +271,61 @@ def build_mou():
     }
 
 
+def build_noc(members):
+    """Národní onkologické centrum Brno = MOÚ + FN Brno + FNUSA. Nemá vlastní účetnictví,
+    proto sčítáme členské nemocnice (data/noc/noc-brno-clenovia-2025.csv je kontrolní součet)."""
+    d = ROOT / "data" / "noc"
+    total = next(r for r in read_csv(d / "noc-brno-clenovia-2025.csv") if r["clen"] == "NOC Brno spolu")
+    year = max(m["year"] for m in members)
+    zp = sum(m["zp"] for m in members)
+    rev = sum(m["revenueTotal"] for m in members)
+    assert abs(zp - tis(total["vynosy_od_zp_kc"])) <= 2, "součet ZP nesedí s data/noc"
+    years = sorted(set.intersection(*[{h["year"] for h in m["history"]} for m in members]))
+    hist = [{"year": y, **{k: sum(next(h for h in m["history"] if h["year"] == y)[k] for m in members) for k in ("costs", "revenue", "result")}}
+            for y in years]
+    return {
+        "key": "NOC",
+        "name": "Národní onkologické centrum Brno (MOÚ + FN Brno + FNUSA)",
+        "short": "NOC Brno",
+        "ico": " · ".join(m["ico"] for m in members),
+        "year": year,
+        "source": "Součet výročních zpráv členů 2025; složení NOC Brno: Onconet (Národní onkologický program)",
+        "sourceUrl": "https://old.onconet.cz/?kocid=2&pg=detail-koc",
+        "zp": zp,
+        "zpShare": round(zp / rev * 100, 1),
+        "revenueTotal": rev,
+        "costTotal": sum(m["costTotal"] for m in members),
+        # centrové léky uvádí jen MOÚ a FNUSA; část FN Brno roste v odhadu s akutní péčí
+        "centreDrugs": sum(m["centreDrugs"] or 0 for m in members),
+        "revenue": [
+            {"label": f"Úhrady zdravotních pojišťoven – {m['short']}", "value": m["zp"], "pct": round(m["zp"] / rev * 100, 1), "zp": True} for m in members
+        ] + [{"label": "Ostatní výnosy (všichni členové)", "value": rev - zp, "pct": round((rev - zp) / rev * 100, 1), "zp": False}],
+        "costs": [{"label": f"Náklady celkem – {m['short']}", "value": m["costTotal"], "pct": round(m["costTotal"] / sum(x["costTotal"] for x in members) * 100, 1)} for m in members],
+        "history": hist,
+        "centres": [
+            {"clinic": m["short"], "centre": c["clinic"] + ": " + c["centre"]} for m in members for c in m["centres"][:4]
+        ] + [{"clinic": "Regionální onkologická skupina (ROS)",
+              "centre": "Brno: Nemocnice Milosrdných bratří, SurGal Clinic, Úrazová nemocnice, Vojenská nemocnice Brno, Poliklinika Viniční; "
+                        "kraj: Blansko, Boskovice, Břeclav (Hustopeče), TGM Hodonín, Kyjov, Vyškov, Ivančice, Znojmo"}],
+        "stats": [
+            {"label": "Členské nemocnice", "value": len(members)},
+            {"label": "Nemocnice a pracoviště v regionální onkologické skupině", "value": 14},
+            {"label": "Noví pacienti se zhoubným novotvarem (jen MOÚ)", "value": 4829},
+        ] + [{"label": f"Výsledek hospodaření {year} – {m['short']} (mil. Kč)", "value": round(m["history"][-1]["result"] / 1000)} for m in members],
+        "checks": {"revenueSumMatches": all(m["checks"]["revenueSumMatches"] for m in members),
+                   # položky nákladů jsou celkové náklady členů, jejich součet sedí s celkem
+                   "costSumDiff": 0},
+        "notes": [
+            "NOC Brno nemá vlastní účetnictví ani výroční zprávu: čísla jsou součtem tří členských nemocnic za celé nemocnice, ne jen za onkologii.",
+            "Centrové léky jsou součet MOÚ a FNUSA; FN Brno je ve zprávě samostatně neuvádí, její úhrady rostou indexem akutní péče.",
+            "Náklady FNUSA obsahují nevysvětlený rozdíl 42,3 mil. Kč mezi položkami a celkem (viz data/fnusa).",
+        ],
+    }
+
+
 def main():
-    data = {"FNUSA": build_fnusa(), "FNBRNO": build_fnbrno(), "MOU": build_mou()}
+    members = {"FNUSA": build_fnusa(), "FNBRNO": build_fnbrno(), "MOU": build_mou()}
+    data = {**members, "NOC": build_noc([members["MOU"], members["FNBRNO"], members["FNUSA"]])}
     OUT.write_text(
         "// Vygenerováno tools/build_hospitals.py – neupravovat ručně. Částky v tis. Kč.\n"
         "window.HOSPITALS = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n",
