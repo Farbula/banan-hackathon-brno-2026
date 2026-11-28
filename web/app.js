@@ -6,7 +6,8 @@
   shiftStaticYears(); // dřív, než skript vloží do stránky vlastní texty s roky
   const SEGS = D.segments;
   const GROUPS = [...new Set(SEGS.map((s) => s.group))];
-  const state = { ins: "201", opt: JSON.parse(JSON.stringify(M.DEFAULTS)), group: null, seg: "nem" };
+  // cmp = porovnání ve Strukturách péče: { a, b } sloupce, nebo "all" = všechny roky
+  const state = { ins: "201", opt: JSON.parse(JSON.stringify(M.DEFAULTS)), group: null, seg: "nem", cmp: { a: "plan", b: "f" } };
   const charts = {};
 
   // ------------------------------------------------------------ formátování
@@ -789,25 +790,89 @@
     const valCells = (v, keys) => `${v.slice(0, 3).map((n) => `<td>${mil(n)}</td>`).join("")}${estCells(keys)}<td>${mil(v[3])}</td>`;
     const estHead = oe ? `<th title="${mzSrc}: plán pojišťovny ${Ym1} opravený MZ po segmentech na očekávanou skutečnost">${Ym1}<br><span class="ref">oček. skutečnost MZ</span></th>` +
       `<th class="own-est" title="Skutečnost ${oe.baseYear} (výroční zprávy) × indexy ÚV ${oe.indexYear} × (1 + ${nf(2).format(oe.biasPct)} %) – o tolik stejný postup podhodnotil test na roce ${oe.baseYear}">${Ym1}<br><span class="ref">nezávislý odhad</span></th>` : "";
-    const head = `<tr><th>Segment</th>${cols.slice(0, 3).map((p) => `<th>${p.year}<br><span class="ref">${p.kind}</span></th>`).join("")}${estHead}<th>${cols[3].year}<br><span class="ref">${cols[3].kind}</span></th><th>Δ ${Y0}/${Ym1}<br>mil. Kč</th><th title="Náš výpočet: prognóza ${Y0} proti plánu ${Ym1} vybrané pojišťovny">Δ %<br><span class="ref">data</span></th><th title="${mzSrc}: odhad ${Y0} proti očekávané skutečnosti ${Ym1}, celý systém">Růst dle MZ<br><span class="ref">DZ ÚV ${Y0}</span></th><th title="Δ % z dat minus růst podle MZ, v procentních bodech">Rozdíl<br><span class="ref">p. b.</span></th><th>Podíl ${Y0}</th></tr>`;
-    let body = "";
+    // ---------------- porovnání dvou sloupců (výchozí: prognóza T proti plánu T−1 = stejná čísla jako plná tabulka)
+    const COLS = [
+      { id: "a3", y: Ym3, kind: "skutečnost", v: (k) => s[0].seg[k] || 0 },
+      { id: "a2", y: Ym2, kind: "skutečnost", v: (k) => s[1].seg[k] || 0 },
+      { id: "plan", y: Ym1, kind: "plán ZPP", v: (k) => s[2].seg[k] || 0 },
+      oe && { id: "os", y: Ym1, kind: "oček. skutečnost MZ", v: (k) => oe.mzSeg[k] || 0 },
+      oe && { id: "own", y: Ym1, kind: "nezávislý odhad", v: (k) => oe.seg[k] || 0, cls: "own-est" },
+      { id: "f", y: Y0, kind: s[3].kind, v: (k) => s[3].seg[k] || 0 },
+      { id: "o1", y: Yp1, kind: "výhled (model)", v: (k) => s[4].seg[k] || 0 },
+      { id: "o2", y: Yp2, kind: "výhled (model)", v: (k) => s[5].seg[k] || 0 },
+    ].filter(Boolean);
+    const PAIRS = [
+      { a: "plan", b: "f", t: `${Y0} proti plánu ${Ym1}` },
+      oe && { a: "os", b: "f", t: `${Y0} proti oček. skutečnosti (jako MZ)` },
+      { a: "a3", b: "a2", t: `Skutečnost ${Ym2} proti ${Ym3}` },
+      { a: "a2", b: "plan", t: `Plán ${Ym1} proti skutečnosti ${Ym2}` },
+      oe && { a: "os", b: "own", t: `${Ym1}: nezávislý odhad proti MZ` },
+      { a: "f", b: "o2", t: `Výhled ${Yp2} proti ${Y0}` },
+    ].filter(Boolean);
+    const colOf = (id) => COLS.find((c) => c.id === id);
+    if (state.cmp !== "all" && !(state.cmp && colOf(state.cmp.a) && colOf(state.cmp.b))) state.cmp = { a: "plan", b: "f" };
+    const cmpBox = document.getElementById("segCmp");
+    const isPair = (p) => state.cmp !== "all" && state.cmp.a === p.a && state.cmp.b === p.b;
+    const opts = (sel) => COLS.map((c) => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${c.y} ${c.kind}</option>`).join("");
+    cmpBox.innerHTML = `<span class="cmp-l">Porovnat</span>` +
+      PAIRS.map((p, n) => `<button type="button" data-p="${n}" class="${isPair(p) ? "on" : ""}">${p.t}</button>`).join("") +
+      `<button type="button" data-p="all" class="${state.cmp === "all" ? "on" : ""}">Všechny roky</button>` +
+      `<span class="cmp-own">${state.cmp === "all" ? "" : `<label>Od <select id="cmpA">${opts(state.cmp.a)}</select></label><label>do <select id="cmpB">${opts(state.cmp.b)}</select></label>`}</span>`;
+    cmpBox.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
+      state.cmp = b.dataset.p === "all" ? "all" : { a: PAIRS[+b.dataset.p].a, b: PAIRS[+b.dataset.p].b }; renderStruct();
+    }));
+    ["cmpA", "cmpB"].forEach((id) => { const el = document.getElementById(id); if (el) el.onchange = () => { state.cmp = { a: document.getElementById("cmpA").value, b: document.getElementById("cmpB").value }; renderStruct(); }; });
+
+    let head, body = "";
     const groups = state.group ? [state.group] : GROUPS;
-    let tot = [0, 0, 0, 0];
-    groups.forEach((g) => {
-      const segs = SEGS.filter((x) => x.group === g);
-      const gv = cols.map((p) => segs.reduce((a, x) => a + p.seg[x.key], 0));
-      gv.forEach((v, i) => (tot[i] += v));
-      body += `<tr class="group seg ${state.seg === "g:" + g ? "sel" : ""}" data-k="g:${g}" title="Zobrazit vývoj celé skupiny"><td>${g}</td>${valCells(gv, segs.map((x) => x.key))}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
-      segs.forEach((x) => {
-        const v = cols.map((p) => p.seg[x.key]);
-        body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${valCells(v, [x.key])}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
+    if (state.cmp !== "all") {
+      const A = colOf(state.cmp.a), B = colOf(state.cmp.b);
+      const sumC = (c, keys) => keys.reduce((t, k) => t + c.v(k), 0);
+      const allKeys = SEGS.map((x) => x.key), totB = sumC(B, allKeys);
+      // růst podle MZ má smysl jen u prognózy T (MZ ho měří od očekávané skutečnosti T−1)
+      const withMz = B.id === "f" && (A.id === "plan" || A.id === "os");
+      const lbl = (c) => `${c.y}<br><span class="ref">${c.kind}</span>`;
+      head = `<tr><th>Segment</th><th class="${A.cls || ""}">${lbl(A)}</th><th class="${B.cls || ""}">${lbl(B)}</th><th>Změna<br><span class="ref">mil. Kč</span></th><th>Změna<br><span class="ref">%</span></th>` +
+        (withMz ? `<th title="${mzSrc}: odhad ${Y0} proti očekávané skutečnosti ${Ym1}, celý systém">Růst dle MZ<br><span class="ref">DZ ÚV ${Y0}</span></th><th title="Změna % minus růst podle MZ, v procentních bodech">Rozdíl<br><span class="ref">p. b.</span></th>` : "") +
+        `<th>Podíl<br><span class="ref">${B.y} ${B.kind}</span></th></tr>`;
+      const row = (cls0, dk, title, name, keys, mzTitle) => {
+        const a = sumC(A, keys), b = sumC(B, keys);
+        return `<tr class="${cls0} ${state.seg === dk ? "sel" : ""}" data-k="${dk}"${title ? ` title="${title}"` : ""}><td>${name}</td><td class="${A.cls || ""}">${mil(a)}</td><td class="${B.cls || ""}">${mil(b)}</td><td>${mil(b - a)}</td><td class="${cls(b - a)}">${a || !b ? pct(growth(b, a)) : "–"}</td>` +
+          (withMz ? mzCells(growth(b, a), keys, mzTitle) : "") + `<td>${dk === "all" ? "100" : totB ? nf(1).format((b / totB) * 100) : "0,0"} %</td></tr>`;
+      };
+      groups.forEach((g) => {
+        const segs = SEGS.filter((x) => x.group === g);
+        body += row("group seg", "g:" + g, "Zobrazit vývoj celé skupiny", g, segs.map((x) => x.key), "součet segmentů skupiny");
+        segs.forEach((x) => (body += row("seg", x.key, "", `${x.name}<div class="ref">${x.ref}</div>`, [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)));
       });
-    });
-    if (!state.group) body += `<tr class="total seg ${state.seg === "all" ? "sel" : ""}" data-k="all" title="Zobrazit vývoj všech nákladů"><td>Náklady na zdravotní služby celkem</td>${valCells(tot, groups.flatMap((g) => SEGS.filter((x) => x.group === g).map((x) => x.key)))}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
-    document.getElementById("segMzNote").innerHTML = `<b>Δ % z dat</b> = naše prognóza ${Y0} proti plánu ${Ym1} pro ${insName(state.ins)}. <b>Růst dle MZ</b> = tabulka ${mzSrc} za celý systém (odhad ${Y0} / očekávaná skutečnost ${Ym1}), u skupin a celku ze součtu segmentů. ` +
-      `Rozdíl vzniká hlavně tím, že MZ měří růst od očekávané skutečnosti ${Ym1}, kdežto pojišťovny plánovaly jinak (korekce OS / ZPP), a u jednotlivé pojišťovny jinou skladbou péče. Úpravy ve Scénářích se promítnou jen do Δ % z dat.`;
-    if (oe) document.getElementById("segMzNote").innerHTML += `<br><b>${Ym1} oček. skutečnost MZ</b> = plán pojišťovny opravený ministerstvem po segmentech (z plánů). <b>${Ym1} nezávislý odhad</b> = skutečnost ${oe.baseYear} z výročních zpráv × indexy ÚV ${oe.indexYear} × (1 + ${nf(2).format(oe.biasPct)} %); přirážka je systematické podhodnocení stejného postupu v testu na roce ${oe.baseYear}. ` +
-      `Za ${insName(state.ins)}: MZ ${bn(oe.mzTotal, 1)}, nezávislý odhad <b>${bn(oe.total, 1)}</b> (${pct(growth(oe.total, oe.mzTotal))}). U jednotlivých segmentů je odhad méně spolehlivý než u součtů.`;
+      if (!state.group) body += row("total seg", "all", "Zobrazit vývoj všech nákladů", "Náklady na zdravotní služby celkem", allKeys, "součet všech segmentů");
+      // poznámky jen k tomu, co je v tabulce vidět
+      const notes = [`<b>${A.y} ${A.kind}</b> → <b>${B.y} ${B.kind}</b> pro ${insName(state.ins)}, částky v mil. Kč. Podíl = podíl segmentu na nákladech ve sloupci ${B.y}.`];
+      if (withMz) notes.push(`<b>Růst dle MZ</b> = tabulka ${mzSrc} za celý systém (odhad ${Y0} / očekávaná skutečnost ${Ym1}). ${A.id === "plan" ? `Rozdíl vzniká hlavně tím, že MZ měří růst od očekávané skutečnosti ${Ym1}, ne od plánu pojišťoven.` : `Za celý systém je změna stejná jako u MZ (stejný základ), u pojišťovny se liší skladbou péče.`}`);
+      if ([A.id, B.id].includes("own") || [A.id, B.id].includes("os")) notes.push(`<b>Oček. skutečnost MZ</b> = plán pojišťovny opravený ministerstvem. <b>Nezávislý odhad</b> = skutečnost ${oe.baseYear} × indexy ÚV ${oe.indexYear} × (1 + ${nf(2).format(oe.biasPct)} %).`);
+      if ([A.id, B.id].some((id) => ["o1", "o2"].includes(id))) notes.push(`Roky ${Yp1}–${Yp2} jsou modelový výhled, ne vyhláška.`);
+      if (SEGS.some((x) => x.foldInto) && [A, B].some((c) => +c.y <= T - 2) && [A, B].some((c) => +c.y >= T - 1))
+        notes.push("Jednodenní péče je samostatný řádek až od roku " + Ym1 + ", dříve byla součástí nemocnic; srovnávejte proto skupinu Nemocnice.");
+      document.getElementById("segMzNote").innerHTML = notes.join(" ");
+    } else {
+      head = `<tr><th>Segment</th>${cols.slice(0, 3).map((p) => `<th>${p.year}<br><span class="ref">${p.kind}</span></th>`).join("")}${estHead}<th>${cols[3].year}<br><span class="ref">${cols[3].kind}</span></th><th>Δ ${Y0}/${Ym1}<br>mil. Kč</th><th title="Náš výpočet: prognóza ${Y0} proti plánu ${Ym1} vybrané pojišťovny">Δ %<br><span class="ref">data</span></th><th title="${mzSrc}: odhad ${Y0} proti očekávané skutečnosti ${Ym1}, celý systém">Růst dle MZ<br><span class="ref">DZ ÚV ${Y0}</span></th><th title="Δ % z dat minus růst podle MZ, v procentních bodech">Rozdíl<br><span class="ref">p. b.</span></th><th>Podíl ${Y0}</th></tr>`;
+      let tot = [0, 0, 0, 0];
+      groups.forEach((g) => {
+        const segs = SEGS.filter((x) => x.group === g);
+        const gv = cols.map((p) => segs.reduce((a, x) => a + p.seg[x.key], 0));
+        gv.forEach((v, i) => (tot[i] += v));
+        body += `<tr class="group seg ${state.seg === "g:" + g ? "sel" : ""}" data-k="g:${g}" title="Zobrazit vývoj celé skupiny"><td>${g}</td>${valCells(gv, segs.map((x) => x.key))}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
+        segs.forEach((x) => {
+          const v = cols.map((p) => p.seg[x.key]);
+          body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${valCells(v, [x.key])}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
+        });
+      });
+      if (!state.group) body += `<tr class="total seg ${state.seg === "all" ? "sel" : ""}" data-k="all" title="Zobrazit vývoj všech nákladů"><td>Náklady na zdravotní služby celkem</td>${valCells(tot, groups.flatMap((g) => SEGS.filter((x) => x.group === g).map((x) => x.key)))}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
+      document.getElementById("segMzNote").innerHTML = `<b>Δ % z dat</b> = naše prognóza ${Y0} proti plánu ${Ym1} pro ${insName(state.ins)}. <b>Růst dle MZ</b> = tabulka ${mzSrc} za celý systém (odhad ${Y0} / očekávaná skutečnost ${Ym1}), u skupin a celku ze součtu segmentů. ` +
+        `Rozdíl vzniká hlavně tím, že MZ měří růst od očekávané skutečnosti ${Ym1}, kdežto pojišťovny plánovaly jinak (korekce OS / ZPP), a u jednotlivé pojišťovny jinou skladbou péče. Úpravy ve Scénářích se promítnou jen do Δ % z dat.`;
+      if (oe) document.getElementById("segMzNote").innerHTML += `<br><b>${Ym1} oček. skutečnost MZ</b> = plán pojišťovny opravený ministerstvem po segmentech (z plánů). <b>${Ym1} nezávislý odhad</b> = skutečnost ${oe.baseYear} z výročních zpráv × indexy ÚV ${oe.indexYear} × (1 + ${nf(2).format(oe.biasPct)} %); přirážka je systematické podhodnocení stejného postupu v testu na roce ${oe.baseYear}. ` +
+        `Za ${insName(state.ins)}: MZ ${bn(oe.mzTotal, 1)}, nezávislý odhad <b>${bn(oe.total, 1)}</b> (${pct(growth(oe.total, oe.mzTotal))}). U jednotlivých segmentů je odhad méně spolehlivý než u součtů.`;
+    }
     const t = document.getElementById("segTable");
     t.innerHTML = head + body;
     t.querySelectorAll("tr.seg").forEach((r) => (r.onclick = () => {
