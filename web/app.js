@@ -1222,6 +1222,7 @@
     SENS.filter((x) => o.sensitivity[x.id]).forEach((x) => parts.push(x.label));
     if (o.outlookCostPct != null) parts.push(`výhled: náklady ${pct(o.outlookCostPct)} ročně`);
     if (o.outlookIncomeAdjPct) parts.push(`výhled: příjmy ${pct(o.outlookIncomeAdjPct).replace("%", "p. b.")} proti mzdám`);
+    if (typeof imported === "string" && imported) parts.push(`vlastní data: ${imported}`);
     if (!parts.length) return preset ? preset.name : "podle vyhlášky (bez úprav)";
     return (preset ? preset.name + ": " : "") + parts.join(" · ");
   }
@@ -1361,6 +1362,155 @@
   window.addEventListener("afterprint", () => {
     document.querySelectorAll("details[data-print-opened]").forEach((d) => { d.open = false; delete d.dataset.printOpened; });
   });
+
+  // ------------------------------------------------------------ import vlastních souborů
+  // Uživatel nahraje soubor a podle něj se upraví parametry výpočtu (jen v tomto prohlížeči, nic se neukládá):
+  //  - scénář (.json): pojišťovna a posuvníky (stejný tvar, jaký dává „Stáhnout aktuální scénář“)
+  //  - parametry vyhlášky MZ (.json ve tvaru data/mz/uv<rok>.json): indexy segmentů, příjmy, fondy
+  //  - indexy segmentů (.csv): segment + index / růst v % / základ a odhad
+  const impBtn = document.getElementById("impBtn"), impMenu = document.getElementById("impMenu");
+  const impFile = document.getElementById("impFile"), impStatus = document.getElementById("impStatus");
+  const MZ_ORIG = JSON.parse(JSON.stringify(D.mz[Y0]));
+  let imported = null; // popis importu pro hlavičku PDF
+  const segKey = (v) => {
+    const t = String(v || "").trim().toLowerCase();
+    const s = SEGS.find((x) => x.key.toLowerCase() === t || x.name.toLowerCase() === t);
+    return s && s.key;
+  };
+  const numCz = (v) => { const n = parseFloat(String(v ?? "").replace(/\s| /g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+  function setMenuOpen(open) { impMenu.hidden = !open; impBtn.setAttribute("aria-expanded", String(open)); }
+  function impMsg(html, ok = true) {
+    impStatus.className = "banner " + (ok ? "ok" : "warn");
+    impStatus.innerHTML = html;
+    impStatus.hidden = false;
+  }
+  const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  // nové indexy segmentů pro cílový rok: index = odhad / základ, základ (OS) zůstává
+  function applyIndexes(idx, label) {
+    const mzT = D.mz[Y0];
+    Object.entries(idx).forEach(([k, i]) => { mzT.seg[k][1] = mzT.seg[k][0] * i; });
+    mzT.total[1] = Object.values(mzT.seg).reduce((a, v) => a + v[1], 0);
+    return Object.keys(idx).length;
+  }
+  function importCsv(text, name) {
+    const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 2) throw new Error("Soubor CSV je prázdný.");
+    const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
+    const head = lines[0].split(sep).map((h) => h.trim().toLowerCase());
+    const col = (...names) => head.findIndex((h) => names.some((n) => h === n || h.startsWith(n)));
+    const cSeg = col("segment", "klic", "klíč", "key", "druh"), cIdx = col("index"), cPct = col("rust", "růst", "rust_pct", "růst_%"), cBase = col("zaklad", "základ", "base"), cFc = col("odhad", "forecast");
+    if (cSeg < 0 || (cIdx < 0 && cPct < 0 && (cBase < 0 || cFc < 0))) throw new Error("CSV musí mít sloupec „segment“ a k němu „index“, „rust_pct“, nebo „zaklad“ a „odhad“. Stáhněte si vzor.");
+    const idx = {}, bad = [];
+    lines.slice(1).forEach((l, n) => {
+      const c = l.split(sep);
+      const k = segKey(c[cSeg]);
+      if (!k) { bad.push(`řádek ${n + 2}: neznámý segment „${c[cSeg]}“`); return; }
+      let i = null;
+      if (cIdx >= 0 && numCz(c[cIdx]) != null) i = numCz(c[cIdx]);
+      else if (cPct >= 0 && numCz(c[cPct]) != null) i = 1 + numCz(c[cPct]) / 100;
+      else if (cBase >= 0 && cFc >= 0 && numCz(c[cBase])) i = numCz(c[cFc]) / numCz(c[cBase]);
+      if (i == null || !(i > 0) || i > 3) { bad.push(`řádek ${n + 2}: chybí nebo nesmyslná hodnota`); return; }
+      idx[k] = i;
+    });
+    if (!Object.keys(idx).length) throw new Error("V CSV není žádný použitelný řádek. " + bad.slice(0, 3).join("; "));
+    const n = applyIndexes(idx, name);
+    return { what: `indexy ${n} segmentů pro ÚV ${Y0}`, warn: bad };
+  }
+  function importJson(text, name) {
+    let o;
+    try { o = JSON.parse(text); } catch (e) { throw new Error("Soubor není platný JSON: " + e.message); }
+    if (o && o.seg && typeof o.seg === "object") { // parametry MZ
+      const mzT = D.mz[Y0], bad = [];
+      let n = 0;
+      Object.entries(o.seg).forEach(([k0, v]) => {
+        const k = segKey(k0);
+        if (!k || !Array.isArray(v) || v.length < 2 || !(+v[0] > 0) || !(+v[1] >= 0)) { if (!k0.startsWith("_")) bad.push(`segment „${k0}“`); return; }
+        mzT.seg[k][0] = +v[0]; mzT.seg[k][1] = +v[1];
+        if (v.length > 2 && +v[2] > 0) mzT.seg[k][2] = +v[2];
+        n++;
+      });
+      if (!n) throw new Error("V souboru nejsou žádné segmenty ve tvaru [základ, odhad].");
+      mzT.total = [Object.values(mzT.seg).reduce((a, v) => a + v[0], 0), Object.values(mzT.seg).reduce((a, v) => a + v[1], 0)];
+      if (+o.income > 0) mzT.income = +o.income;
+      if (Array.isArray(o.other_funds) && o.other_funds.length === 2) mzT.other_funds = o.other_funds.map(Number);
+      const yr = o.year || (String(o.source || o.base_label || "").match(/20\d\d/) || [])[0];
+      return { what: `parametry MZ (${n} segmentů${+o.income > 0 ? ", příjmy" : ""})${yr && String(yr) !== Y0 ? ` – pozor, soubor je zřejmě pro rok ${yr}, použito pro ÚV ${Y0}` : ""}`, warn: bad.length ? [`přeskočeno: ${bad.join(", ")}`] : [] };
+    }
+    // scénář: buď tvar ze „Stáhnout aktuální scénář“, nebo krátký tvar z odkazu (#scenar=)
+    const sc = o.scenario || o;
+    const known = ["ins", "baseMode", "incomeAdjPct", "groupAdjPct", "groupAdj", "sensitivity", "outlookCostPct", "outlookIncomeAdjPct", "i", "g", "s", "ia", "oi", "oc", "b"];
+    if (!sc || typeof sc !== "object" || !Object.keys(sc).some((k) => known.includes(k))) throw new Error("Neznámý obsah JSON. Očekávám scénář nebo parametry MZ (s položkou „seg“).");
+    const groups = sc.groupAdjPct || sc.g || {};
+    const sens = Array.isArray(sc.sensitivity) ? sc.sensitivity : Array.isArray(sc.s) ? sc.s : Object.keys(sc.sensitivity || {}).filter((k) => sc.sensitivity[k]);
+    const ins = sc.ins || sc.i;
+    const warn = [];
+    if (ins && !(ins === "ALL" || ins === "SZP" || D.insurers.includes(ins))) warn.push(`neznámá pojišťovna „${ins}“`);
+    Object.keys(groups).filter((g) => !GROUPS.includes(g)).forEach((g) => warn.push(`neznámá skupina „${g}“`));
+    sens.filter((id) => !SENS.some((x) => x.id === id)).forEach((id) => warn.push(`neznámé riziko „${id}“`));
+    applyScenario({
+      ins: ins && (ins === "ALL" || ins === "SZP" || D.insurers.includes(ins)) ? ins : state.ins,
+      baseMode: (sc.baseMode || sc.b) === "zpp" ? "zpp" : "os",
+      incomeAdjPct: +(sc.incomeAdjPct ?? sc.ia) || 0,
+      outlookIncomeAdjPct: +(sc.outlookIncomeAdjPct ?? sc.oi) || 0,
+      groupAdj: (sc.groupAdj || Object.entries(groups).map(([group, pp]) => ({ group, pp: +pp }))).filter((g) => GROUPS.includes(g.group)),
+      sensitivity: sens.filter((id) => SENS.some((x) => x.id === id)),
+    });
+    const oc = sc.outlookCostPct ?? sc.oc;
+    if (oc != null && Number.isFinite(+oc)) { state.opt.outlookCostPct = +oc; syncControls(); }
+    return { what: "scénář", warn };
+  }
+  async function importFile(file) {
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("Soubor je větší než 2 MB.");
+      const text = await file.text();
+      const r = /\.csv$/i.test(file.name) || (!/\.json$/i.test(file.name) && !text.trim().startsWith("{")) ? importCsv(text, file.name) : importJson(text, file.name);
+      imported = `${r.what} ze souboru ${file.name}`;
+      document.getElementById("impReset").hidden = !/segment|MZ/.test(r.what);
+      impMsg(`Načteno: <b>${esc2(imported)}</b>. Výpočty na všech záložkách se přepočítaly.` +
+        (r.warn.length ? `<br><span class="warn">Upozornění: ${esc2(r.warn.slice(0, 5).join("; "))}${r.warn.length > 5 ? " …" : ""}</span>` : ""), !r.warn.length);
+      render();
+    } catch (e) {
+      impMsg(`Soubor ${esc2(file.name)} se nepodařilo načíst: ${esc2(e.message)}`, false);
+    }
+  }
+  impBtn.onclick = (e) => { e.stopPropagation(); setMenuOpen(impMenu.hidden); };
+  impMenu.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-imp]");
+    if (!b) return;
+    setMenuOpen(false);
+    const what = b.dataset.imp;
+    if (what === "file") { impFile.value = ""; impFile.click(); }
+    if (what === "tpl-csv") {
+      const rows = SEGS.map((x) => [x.key, `"${x.name}"`, nf(6).format(M.mzIndex(Y0, x.key)).replace(/\s/g, ""), nf(2).format((M.mzIndex(Y0, x.key) - 1) * 100).replace(/\s/g, "")].join(";"));
+      download(`indexy-uv${Y0}.csv`, "﻿segment;nazev;index;rust_pct\n" + rows.join("\n") + "\n", "text/csv");
+    }
+    if (what === "tpl-json") {
+      const o = state.opt;
+      download(`scenar-uv${Y0}.json`, JSON.stringify({ _comment: `Scénář simulátoru ÚV ${Y0}`, ins: state.ins, baseMode: o.baseMode, incomeAdjPct: o.incomeAdjPct, groupAdjPct: o.groupAdjPct,
+        sensitivity: Object.keys(o.sensitivity).filter((k) => o.sensitivity[k]), outlookCostPct: o.outlookCostPct, outlookIncomeAdjPct: o.outlookIncomeAdjPct }, null, 1), "application/json");
+    }
+    if (what === "reset") {
+      D.mz[Y0] = Object.assign(D.mz[Y0], JSON.parse(JSON.stringify(MZ_ORIG)));
+      imported = null;
+      b.hidden = true;
+      impMsg("Vráceny původní parametry vyhlášky z dat.");
+      render();
+    }
+  });
+  impFile.onchange = () => { if (impFile.files[0]) importFile(impFile.files[0]); };
+  // soubor jde i přetáhnout na tlačítko Import
+  impBtn.addEventListener("dragover", (e) => { e.preventDefault(); impBtn.classList.add("drop"); });
+  impBtn.addEventListener("dragleave", () => impBtn.classList.remove("drop"));
+  impBtn.addEventListener("drop", (e) => { e.preventDefault(); impBtn.classList.remove("drop"); if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]); });
+  document.addEventListener("click", (e) => { if (!impMenu.hidden && !e.target.closest(".import")) setMenuOpen(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !impMenu.hidden) { setMenuOpen(false); impBtn.focus(); } });
 
   window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře

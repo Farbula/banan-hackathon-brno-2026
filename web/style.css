@@ -933,3 +933,10 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
   font-size: 14px; font-weight: 600; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
 }
 @media print { .pdf-wait { display: none !important; } }
+
+/* import vedle exportu */
+.page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.import-menu { min-width: 290px; }
+.import-menu code { font-size: 11px; }
+#impBtn.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
+#impStatus { margin: 10px 0 0; }
