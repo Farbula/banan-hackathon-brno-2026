@@ -9,7 +9,7 @@
   const DEMO = window.DEMO;
   // demo režim: server neběží nebo nemá API klíč (odpovědi z web/demo.js, čísla živě z modelu)
   const demo = () => !health || !health.api_key;
-  const demoBadge = (note) => `<div class="demo-badge">Demo režim · připravená odpověď, čísla počítá model${note ? " · " + esc(note) : ""}</div>`;
+  const demoBadge = (note) => `<div class="demo-badge">${demo() ? "Demo režim · " : ""}připravená odpověď, čísla počítá model${note ? " · " + esc(note) : ""}</div>`;
 
   async function api(path, body, isForm) {
     const r = await fetch(path, isForm ? { method: "POST", body } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -63,6 +63,8 @@
   const shown = new Map(); // kolikrát už byl návrh nabídnut: střídat, ať se témata neopakují
   const whyTopics = (section) => (DEMO && DEMO.questionsFor ? DEMO.questionsFor(section) : []);
   const kind = (q) => (WHAT_IF.includes(q) ? "Co když" : /^Proč/.test(q) ? "Proč" : "Jak to je");
+  const prefilled = (q) => WHAT_IF.includes(q) || (DEMO && DEMO.isPrefilled && DEMO.isPrefilled(q));
+  let lastScen = null; // poslední scénář z chatu: na „Proč scénář mění saldo…“ odpovídat k němu, ne ke stránce
   // n otázek pro daný kontext, střídavě „proč“ a „co když“, bez už položených
   function topics(section, n, preferWhy) {
     const w = whyTopics(section).filter((q) => !asked.has(q)), s = WHAT_IF.filter((q) => !asked.has(q));
@@ -151,6 +153,7 @@
   $("chatNew").onclick = () => {
     log.querySelectorAll(".cmsg, .chat-sugg, .chat-divider, .chat-anchor").forEach((el) => el.remove());
     asked.clear();
+    lastScen = null;
     shown.clear();
     paintStarters();
     empty.hidden = false;
@@ -178,7 +181,8 @@
     setBusy(true);
     try {
       let sc, note = "";
-      if (demo()) sc = DEMO.scenario(q);
+      const local = prefilled(q);
+      if (demo() || local) sc = DEMO.scenario(q);
       else {
         try {
           sc = await api("/api/scenario", {
@@ -186,7 +190,7 @@
           });
         } catch (e) { sc = DEMO.scenario(q); note = "AI nedostupná: " + e.message; }
       }
-      if (sc.kind === "explain") await answerWhy(q, $("whySection").value, bubble);
+      if (sc.kind === "explain") await answerWhy(q, $("whySection").value, bubble, local);
       else await answerScenario(q, sc, note, bubble);
     } catch (e) {
       bubble.innerHTML = `<p class="neg">Odpověď se nepodařilo získat: ${esc(e.message)}</p>`;
@@ -198,10 +202,12 @@
   }
 
   // otázka „proč / jak“: odpověď z obsahu zvolené části stránky a metodiky
-  async function answerWhy(q, section, bubble) {
+  async function answerWhy(q, section, bubble, local) {
     bubble.innerHTML = typing(`Čtu část „${secName(section)}“ a metodiku…`);
     let r, note = "";
-    if (demo()) r = DEMO.why(q, section);
+    // „Proč scénář mění saldo…“ hned po scénáři v chatu: vysvětlit ten scénář
+    const over = lastScen && /scénář mění saldo/.test(q) ? lastScen : null;
+    if (demo() || local) r = DEMO.why(q, section, over);
     else {
       try {
         // vykreslení ostatních částí nesmí rozbít tu, která je právě vidět
@@ -214,7 +220,7 @@
       <p>${esc(r.answer)}</p>
       ${r.reasons.length ? `<ul class="reasons">${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       ${r.not_in_data ? `<p class="warn">V podkladech není: ${esc(r.not_in_data)}</p>` : ""}
-      <div class="cmeta">${esc(secName(section))} · ${esc(D.insNames[A.state.ins])}${r.sources.length ? ` · Zdroje: ${r.sources.map(esc).join(" · ")}` : ""}${r.matched && r.matched !== q ? ` · odpovídám na: „${esc(r.matched)}“` : ""}</div>`;
+      <div class="cmeta">${esc(secName(section))} · ${esc(D.insNames[over ? over.ins : A.state.ins])}${r.sources.length ? ` · Zdroje: ${r.sources.map(esc).join(" · ")}` : ""}${r.matched && r.matched !== q ? ` · odpovídám na: „${esc(r.matched)}“` : ""}</div>`;
     followUps(bubble, r.suggestions);
   }
 
@@ -238,6 +244,7 @@
     bubble.querySelector(".showScen").onclick = () => { A.applyScenario(sc); A.showTab("scenare"); };
     scrollDown();
     const { f, base, opt, ...results } = sum;
+    lastScen = { ins: sc.ins, opt };
     results.nepodporovano = sc.unsupported || "";
     let ex;
     if (sc.demo) ex = DEMO.explain(q, sc, results);
