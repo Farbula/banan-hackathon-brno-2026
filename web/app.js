@@ -450,7 +450,7 @@
     try {
       const c = JSON.parse(decodeURIComponent(location.hash.slice(8)));
       const o = JSON.parse(JSON.stringify(M.DEFAULTS));
-      o.baseMode = c.b === "zpp" ? "zpp" : "os";
+      o.baseMode = ["zpp", "own"].includes(c.b) ? c.b : "os";
       o.incomeAdjPct = +c.ia || 0;
       Object.entries(c.g || {}).forEach(([k, v]) => { if (GROUPS.includes(k)) o.groupAdjPct[k] = +v; });
       (c.s || []).forEach((id) => { if (SENS.some((x) => x.id === id)) o.sensitivity[id] = true; });
@@ -1033,8 +1033,8 @@
   //   T−1 = skutečnost × (základ T−1 / skutečnost T−2) – základ T−1 stejný jako v prognóze (ZPP T−1, příp. korekce MZ)
   //   T   = T−1 × index ÚV T vč. úprav ze záložky Scénáře
   function hospForecast(h, opt) {
-    const vz25 = D.costs[KP.a2].ALL.seg, zpp26 = D.costs[KP.plan1].ALL.seg;
-    const base26 = (k) => zpp26[k] * (opt.baseMode === "os" ? M.osAdj(k) : 1);
+    const vz25 = D.costs[KP.a2].ALL.seg;
+    const b26 = M.baseFor("ALL", opt.baseMode), base26 = (k) => b26[k];
     const part = (keys) => {
       const a25 = keys.reduce((a, k) => a + vz25[k], 0);
       const a26 = keys.reduce((a, k) => a + base26(k), 0);
@@ -1261,6 +1261,7 @@
     const o = state.opt, parts = [];
     const preset = PRESETS.find((p) => p.id === state.preset);
     if (o.baseMode === "zpp") parts.push("základ: čistý plán pojišťoven");
+    if (o.baseMode === "own") parts.push(`základ: nezávislý odhad skutečnosti ${Ym1}`);
     if (o.incomeAdjPct) parts.push(`příjmy ${Y0} ${pct(o.incomeAdjPct)}`);
     Object.entries(o.groupAdjPct || {}).filter(([, v]) => v).forEach(([g, v]) => parts.push(`${g} ${pct(v).replace("%", "p. b.")}`));
     SENS.filter((x) => o.sensitivity[x.id]).forEach((x) => parts.push(x.label));
@@ -1500,7 +1501,7 @@
     sens.filter((id) => !SENS.some((x) => x.id === id)).forEach((id) => warn.push(`neznámé riziko „${id}“`));
     applyScenario({
       ins: ins && (ins === "ALL" || ins === "SZP" || D.insurers.includes(ins)) ? ins : state.ins,
-      baseMode: (sc.baseMode || sc.b) === "zpp" ? "zpp" : "os",
+      baseMode: ["zpp", "own"].includes(sc.baseMode || sc.b) ? (sc.baseMode || sc.b) : "os",
       incomeAdjPct: +(sc.incomeAdjPct ?? sc.ia) || 0,
       outlookIncomeAdjPct: +(sc.outlookIncomeAdjPct ?? sc.oi) || 0,
       groupAdj: (sc.groupAdj || Object.entries(groups).map(([group, pp]) => ({ group, pp: +pp }))).filter((g) => GROUPS.includes(g.group)),

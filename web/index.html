@@ -197,12 +197,14 @@
               <div class="segmented" id="baseModeSeg" role="radiogroup" aria-label="Výchozí základ 2026">
                 <button type="button" role="radio" data-v="os">Podle MZ</button>
                 <button type="button" role="radio" data-v="zpp">Plán pojišťoven</button>
+                <button type="button" role="radio" data-v="own">Nezávislý odhad</button>
               </div>
               <select id="baseMode" hidden>
                 <option value="os">Plán ZPP 2026 korigovaný na očekávanou skutečnost (metodika MZ)</option>
                 <option value="zpp">Čistý plán pojišťoven ZPP 2026</option>
+                <option value="own">Nezávislý odhad skutečnosti 2026 (skutečnost 2025 × ÚV 2026)</option>
               </select>
-              <span class="field-note">MZ vezme rozpočet pojišťoven na rok 2026 a opraví ho na to, kolik se letos skutečně utratí. „Plán pojišťoven“ je jejich rozpočet bez opravy. Doporučujeme „Podle MZ“, stejně počítá ministerstvo.</span>
+              <span class="field-note">MZ vezme rozpočet pojišťoven na rok 2026 a opraví ho na to, kolik se letos skutečně utratí. „Plán pojišťoven“ je jejich rozpočet bez opravy. „Nezávislý odhad“ vychází ze skutečnosti 2025 (výroční zprávy) a vyhlášky 2026, ne z plánů; za celý systém je o 1,3 % výš než MZ (viz Struktury péče). Doporučujeme „Podle MZ“, stejně počítá ministerstvo.</span>
             </div>
             <label class="row ins-only">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
               <input type="range" id="incAdj" min="-3" max="3" step="0.1" value="0">

@@ -42,7 +42,8 @@
   }
 
   const DEFAULTS = {
-    baseMode: "os", // "os" = ZPP T−1 korigovaný na očekávanou skutečnost MZ, "zpp" = čistý plán pojišťoven
+    baseMode: "os", // "os" = ZPP T−1 korigovaný na očekávanou skutečnost MZ, "zpp" = čistý plán pojišťoven,
+    //               "own" = nezávislý odhad skutečnosti T−1 ze skutečnosti T−2 (ownEstimate)
     incomeAdjPct: 0, // úprava příjmů T v %
     groupAdjPct: {}, // úprava růstu nákladů T po skupinách, procentní body
     sensitivity: {}, // zapnuté položky citlivostní analýzy MZ
@@ -76,14 +77,10 @@
   // ------------------------------------------------------------------ prognóza cílového roku
   function forecast(ins, opt) {
     opt = Object.assign({}, DEFAULTS, opt || {});
-    const zpp = D.costs[K.plan1][ins].seg;
     const fz = D.fund[K.plan1];
     const mzT = MZ[ty(0)];
-    const base = {}, cT = {};
-    SEG.forEach((k) => {
-      base[k] = zpp[k] * (opt.baseMode === "os" ? osAdj(k) : 1);
-      cT[k] = base[k] * segIndexT(k, opt);
-    });
+    const base = baseFor(ins, opt.baseMode), cT = {};
+    SEG.forEach((k) => (cT[k] = base[k] * segIndexT(k, opt)));
     const otherPrev = fz[ins].spending - fz[ins].health;
     const otherRatio = mzT.other_funds ? ratio(mzT.other_funds[1], mzT.other_funds[0]) : 1;
     const otherT = otherPrev * otherRatio;
@@ -203,6 +200,12 @@
     SEG.forEach((k) => (o[k] = zpp[k] * osAdj(k)));
     return o;
   }
+  // výchozí částky T−1 po segmentech podle zvoleného základu
+  function baseFor(ins, mode) {
+    if (mode === "own") { const e = ownEstimate(ins); if (e) return Object.assign({}, e.seg); }
+    if (mode === "zpp") return Object.assign({}, D.costs[K.plan1][ins].seg);
+    return mzExpected(ins);
+  }
   function ownEstimate(ins) {
     const act = D.costs[K.a2][ins].seg, prevY = ty(-1), mzE = mzExpected(ins);
     if (!MZ[prevY]) return null;
@@ -237,7 +240,7 @@
   }
 
   window.MODEL = {
-    T, ty, K, per, PERIODS, OUTLOOK, DEFAULTS, forecast, insuredStd, series, backtest, uncertainty, ownEstimate, mzExpected,
+    T, ty, K, per, PERIODS, OUTLOOK, DEFAULTS, forecast, insuredStd, series, backtest, uncertainty, ownEstimate, mzExpected, baseFor,
     backtestActual: (ins) => backtest(T - 2, ins), backtestPlan: (ins) => backtest(T - 1, ins),
     mzOwnAccuracy, reconcile, mzIndex, osAdj, segIndexT, SEG,
     // starší názvy (kód a testy z doby ÚV 2027)

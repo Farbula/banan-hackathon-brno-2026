@@ -181,6 +181,7 @@
         sc.incomeAdjPct ? `příjmy ${Y0} ${pct(sc.incomeAdjPct)}` : "",
         sc.outlookIncomeAdjPct ? `příjmy ${Yp1}+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
         sc.baseMode === "zpp" ? "základ: čistý plán ZPP" : "",
+        sc.baseMode === "own" ? `základ: nezávislý odhad ${Ym1}` : "",
       ].filter(Boolean);
       a.innerHTML = `${sc.demo ? demoBadge(note) : ""}<div class="interp">${esc(sc.interpretation)}</div>
         <div class="params"><b>${esc(D.insNames[sc.ins])}</b> · ${params.length ? params.join(" · ") : "beze změn proti vyhlášce"}</div>

@@ -65,6 +65,12 @@ python3 tools/build_hospitals.py   # záložka Nemocnice Brno
 
 Srovnání pojišťoven počítá náklady na **standardizovaného pojištěnce**, aby nezáleželo na věkové struktuře klientů. Počty nejsou v datech přímo, odvozujeme je z přerozdělení: `std. pojištěnci = všichni pojištěnci × podíl pojišťovny na pojistném po přerozdělení` (ř. 3 Základního fondu, ZPP 2026). Index (std. / skutečný počet) vychází od 0,92 (ČPZP, OZP) po 1,035 (VZP).
 
+## Nezávislý odhad skutečnosti 2026
+
+Struktury péče ukazují vedle plánu ZPP 2026 i očekávanou skutečnost podle MZ (plán opravený ministerstvem) a **nezávislý odhad**: `skutečnost 2025 × indexy ÚV 2026 × (1 + 1,15 %)`, kde přirážka je podhodnocení stejného postupu v testu na roce 2025 (`MODEL.ownEstimate`). Celý systém: MZ 556,1 mld. Kč, nezávislý odhad 563,2 mld. Kč (+1,3 %).
+
+Ve Scénářích lze přepínačem „Z čeho vycházíme pro rok 2026 → Nezávislý odhad“ (`baseMode: "own"`) spočítat prognózu 2027 z tohoto základu. Celý systém pak má saldo 2027 −7,2 mld. Kč místo +0,3, VoZP −1,26 místo −0,67.
+
 ## Rozpětí salda
 
 U salda se ukazuje rozpětí podle toho, jak se model mýlil na minulých letech (`MODEL.uncertainty`, `forecast().band`). Náklady: chyba testu na roce T−2 pro danou pojišťovnu, aspoň chyba za celý systém. Příjmy: chyba odhadu příjmů MZ pro T−2 a posun podílu pojišťovny na příjmech mezi T−3 a T−2. Spojení `saldo ± √((chyba nákladů × náklady)² + (chyba příjmů × příjmy)²)`, výhled T+1 a T+2 × √2 a × √3. Není to interval spolehlivosti s pravděpodobností, ale typická chyba modelu. VoZP 2027: −0,67 mld. Kč, rozpětí −1,37 až +0,04.
