@@ -832,26 +832,13 @@
       { id: "o1", y: Yp1, kind: "výhled (model)", v: (k) => s[4].seg[k] || 0 },
       { id: "o2", y: Yp2, kind: "výhled (model)", v: (k) => s[5].seg[k] || 0 },
     ].filter(Boolean);
-    const PAIRS = [
-      { a: "plan", b: "f", t: `${Y0} proti plánu ${Ym1}` },
-      oe && { a: "os", b: "f", t: `${Y0} proti oček. skutečnosti (jako MZ)` },
-      { a: "a3", b: "a2", t: `Skutečnost ${Ym2} proti ${Ym3}` },
-      { a: "a2", b: "plan", t: `Plán ${Ym1} proti skutečnosti ${Ym2}` },
-      oe && { a: "os", b: "own", t: `${Ym1}: nezávislý odhad proti MZ` },
-      { a: "f", b: "o2", t: `Výhled ${Yp2} proti ${Y0}` },
-    ].filter(Boolean);
     const colOf = (id) => COLS.find((c) => c.id === id);
-    if (state.cmp !== "all" && !(state.cmp && colOf(state.cmp.a) && colOf(state.cmp.b))) state.cmp = { a: "plan", b: "f" };
+    // jen výběr Od … do … (tlačítka hotových dvojic a „Všechny roky“ jsou pryč)
+    if (!(state.cmp && state.cmp !== "all" && colOf(state.cmp.a) && colOf(state.cmp.b))) state.cmp = { a: "plan", b: "f" };
     const cmpBox = document.getElementById("segCmp");
-    const isPair = (p) => state.cmp !== "all" && state.cmp.a === p.a && state.cmp.b === p.b;
     const opts = (sel) => COLS.map((c) => `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${c.y} ${c.kind}</option>`).join("");
     cmpBox.innerHTML = `<span class="cmp-l">Porovnat</span>` +
-      PAIRS.map((p, n) => `<button type="button" data-p="${n}" class="${isPair(p) ? "on" : ""}">${p.t}</button>`).join("") +
-      `<button type="button" data-p="all" class="${state.cmp === "all" ? "on" : ""}">Všechny roky</button>` +
-      `<span class="cmp-own">${state.cmp === "all" ? "" : `<label>Od <select id="cmpA" data-pop>${opts(state.cmp.a)}</select></label><label>do <select id="cmpB" data-pop>${opts(state.cmp.b)}</select></label>`}</span>`;
-    cmpBox.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
-      state.cmp = b.dataset.p === "all" ? "all" : { a: PAIRS[+b.dataset.p].a, b: PAIRS[+b.dataset.p].b }; renderStruct();
-    }));
+      `<span class="cmp-own"><label>Od <select id="cmpA" data-pop>${opts(state.cmp.a)}</select></label><label>do <select id="cmpB" data-pop>${opts(state.cmp.b)}</select></label></span>`;
     ["cmpA", "cmpB"].forEach((id) => { const el = document.getElementById(id); if (el) el.onchange = () => { state.cmp = { a: document.getElementById("cmpA").value, b: document.getElementById("cmpB").value }; renderStruct(); }; });
 
     let head, body = "";
