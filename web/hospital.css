@@ -10,17 +10,6 @@
 .gnote { display: none; }
 body.scen-hosp .gnote { display: block; margin: 4px 0 6px; font-weight: 400; }
 
-/* podmínky úhrady: vyhláška / podle pojišťovny / údaje od pojišťovny */
-#hsrcField { margin: 6px 0 18px; }
-#hsrcField .segmented { margin-top: 8px; }
-#hsrcField .hsrc-ins, #hsrcOwn { display: none; }
-body.hs-mode-ins #hsrcField .hsrc-ins { display: block; margin: 14px 0 6px; }
-body.hs-mode-own #hsrcOwn { display: block; }
-#hsrcField .field-note { display: block; margin-top: 8px; }
-/* s údaji od pojišťovny se nepoužijí posuvníky a předvolby podle vyhlášky */
-body.scen-hosp.hs-mode-own #groupSliders, body.scen-hosp.hs-mode-own #groupHead, body.scen-hosp.hs-mode-own #groupHead + .field-note,
-body.scen-hosp.hs-mode-own .presets-card { display: none; }
-
 /* výsledek hospodaření: hlavní číslo; ve ztrátě červená karta, při změně krátké bliknutí a šipka o kolik */
 .res-kpi { transition: background 0.35s var(--ease), box-shadow 0.35s var(--ease); }
 .res-kpi.is-loss { background: #3a0f12; box-shadow: inset 0 0 0 2px #d64541; }
