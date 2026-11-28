@@ -50,18 +50,54 @@
     ["scenare", "Scénáře"], ["overeni", "Ověření výpočtu"], ["metodika", "Metodika a zdroje"],
   ];
   const secName = (id) => SECTIONS.find((s) => s[0] === id)[1];
-  const STARTERS = [
-    { t: "Proč", q: `Proč vychází saldo ${Y0} záporné?` },
-    { t: "Proč", q: "Proč je rozpětí salda tak široké?" },
-    { t: "Co když", q: "Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?" },
-    { t: "Co když", q: "Co když se potvrdí všechna rizika ze citlivostní analýzy MZ? Celý systém." },
-    { t: "Jak", q: "Co jsou standardizovaní pojištěnci a proč je používáte?" },
-    { t: "Co když", q: `Kdyby příjmy v letech ${Yp1}–${Yp2} rostly o 1 p. b. pomaleji než mzdy, jak na tom bude ZPMV?` },
+  // otázky „co když“ (scénáře) a otázky „proč / jak“ podle části stránky (FAQ z web/demo.js)
+  const WHAT_IF = [
+    "Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?",
+    "Co když se potvrdí všechna rizika ze citlivostní analýzy MZ? Celý systém.",
+    "Jak dopadne VZP, když bude výběr pojistného o 3 mld. vyšší?",
+    `Kdyby příjmy v letech ${Yp1}–${Yp2} rostly o 1 p. b. pomaleji než mzdy, jak na tom bude ZPMV?`,
+    "Co když praktičtí lékaři dostanou o 2 % víc? Celý systém.",
+    "Co když vycházíme z nezávislého odhadu skutečnosti a nemocnice porostou o 1 p. b. rychleji?",
   ];
+  const asked = new Set(); // na co už v tomhle chatu padla otázka: nenabízet znovu
+  const shown = new Map(); // kolikrát už byl návrh nabídnut: střídat, ať se témata neopakují
+  const whyTopics = (section) => (DEMO && DEMO.questionsFor ? DEMO.questionsFor(section) : []);
+  const kind = (q) => (WHAT_IF.includes(q) ? "Co když" : /^Proč/.test(q) ? "Proč" : "Jak to je");
+  // n otázek pro daný kontext, střídavě „proč“ a „co když“, bez už položených
+  function topics(section, n, preferWhy) {
+    const w = whyTopics(section).filter((q) => !asked.has(q)), s = WHAT_IF.filter((q) => !asked.has(q));
+    const out = [];
+    while (out.length < n && (w.length || s.length)) {
+      const a = preferWhy ? w : s, b = preferWhy ? s : w;
+      if (a.length) out.push(a.shift());
+      if (out.length < n && b.length) out.push(b.shift());
+    }
+    return out;
+  }
   const log = $("chatLog"), input = $("chatQ"), sendBtn = $("chatSend"), empty = $("chatEmpty");
   $("whySection").innerHTML = SECTIONS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("");
-  $("chatStarters").innerHTML = STARTERS.map((s, i) => `<button type="button" data-i="${i}"><span>${esc(s.t)}</span>${esc(s.q)}</button>`).join("");
-  $("chatStarters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) send(STARTERS[+b.dataset.i].q); });
+  let starters = [];
+  function paintStarters() {
+    const sec = $("whySection").value;
+    starters = topics(sec, 6, true);
+    $("chatStarters").innerHTML = starters.map((q, i) => `<button type="button" data-i="${i}"><span>${esc(kind(q))}</span>${esc(q)}</button>`).join("");
+  }
+  $("chatStarters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) send(starters[+b.dataset.i]); });
+  // změna kontextu: nové návrhy, a když už se v chatu mluví, oddělovač s tématy nové části
+  $("whySection").addEventListener("change", () => {
+    paintStarters();
+    if (!log.querySelector(".cmsg")) return;
+    const sec = $("whySection").value;
+    const div = document.createElement("div");
+    div.className = "chat-divider";
+    div.innerHTML = `<span>Kontext: ${esc(secName(sec))}</span>`;
+    log.appendChild(div);
+    const holder = document.createElement("div");
+    holder.className = "chat-anchor";
+    log.appendChild(holder);
+    followUps(holder, topics(sec, 3, true), true);
+    scrollDown(true);
+  });
 
   let busy = false;
   const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
@@ -79,13 +115,22 @@
   }
   const typing = (text) => `<div class="typing" aria-label="${esc(text)}"><i></i><i></i><i></i><span>${esc(text)}</span></div>`;
   // návrhy dalších otázek pod odpovědí: klik je pošle jako novou zprávu
-  function followUps(bubble, list) {
-    if (!list || !list.length) return;
+  function followUps(bubble, list, replace) {
+    list = (list || []).filter((q) => q && !asked.has(q));
+    if (!replace) {
+      // vlastní návrhy odpovědi první, pak témata kontextu; nejméně nabízená dřív
+      const own = list.slice(0, 1), rest = [...list.slice(1), ...topics($("whySection").value, 99, true)].filter((q, i, a) => a.indexOf(q) === i && !own.includes(q));
+      rest.sort((a, b) => (shown.get(a) || 0) - (shown.get(b) || 0));
+      list = [...own, ...rest];
+    }
+    list = list.slice(0, 3);
+    list.forEach((q) => shown.set(q, (shown.get(q) || 0) + 1));
+    if (!list.length) return;
     const box = document.createElement("div");
     box.className = "chat-sugg";
     box.innerHTML = list.slice(0, 3).map((x) => `<button type="button">${esc(x)}</button>`).join("");
     box.querySelectorAll("button").forEach((b, i) => (b.onclick = () => send(list[i])));
-    bubble.after(box);
+    (bubble.closest(".cmsg") || bubble).after(box); // pod zprávu, ne vedle bubliny
   }
 
   function setBusy(on) {
@@ -104,10 +149,15 @@
   });
   $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); send(); });
   $("chatNew").onclick = () => {
-    log.querySelectorAll(".cmsg, .chat-sugg").forEach((el) => el.remove());
+    log.querySelectorAll(".cmsg, .chat-sugg, .chat-divider, .chat-anchor").forEach((el) => el.remove());
+    asked.clear();
+    shown.clear();
+    paintStarters();
     empty.hidden = false;
     input.value = ""; autosize(); input.focus();
   };
+
+  paintStarters();
 
   function whyContext(section) {
     const ids = section === "all" ? SECTIONS.map((s) => s[0]).filter((id) => id !== "all" && id !== "metodika") : [section];
@@ -121,6 +171,7 @@
     const q = String(text ?? input.value).trim();
     if (!q || busy) return;
     input.value = ""; autosize();
+    asked.add(q);
     if (!healthChecked) await checkHealth();
     addMsg("user", esc(q));
     const bubble = addMsg("bot", typing("Přemýšlím…"));
@@ -191,6 +242,7 @@
     let ex;
     if (sc.demo) ex = DEMO.explain(q, sc, results);
     else { try { ex = await api("/api/explain", { question: q, scenario: sc, results }); } catch (e) { ex = DEMO.explain(q, sc, results); } }
+    followUps(bubble, ["Proč scénář mění saldo právě o tolik?", ...WHAT_IF.filter((x) => x !== q).slice(0, 1)]);
     bubble.querySelector(".expl").innerHTML = `<p>${esc(ex.answer)}</p>${ex.highlights.length ? `<ul class="reasons">${ex.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}` +
       (sc.unsupported ? `<p class="warn">Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
   }

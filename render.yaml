@@ -1,0 +1,26 @@
+# Nasazení na Render (render.com → New → Blueprint → vybrat tento repozitář).
+# API klíč se zadává jen v nastavení služby na Renderu, nikdy do repozitáře.
+services:
+  - type: web
+    name: banan-simulator
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    branch: main
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: ANTHROPIC_API_KEY
+        sync: false          # Render se při vytvoření zeptá, hodnota zůstane jen v Renderu
+      - key: TRUST_PROXY
+        value: "1"           # IP adresa návštěvníka z hlavičky proxy (limity na IP)
+      - key: AI_PER_MINUTE
+        value: "12"          # volání AI za minutu z jedné IP (otázka v chatu = 2 volání)
+      - key: AI_PER_DAY
+        value: "400"         # volání AI za den pro celý web
+      - key: UPLOAD_PER_MINUTE
+        value: "4"

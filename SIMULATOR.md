@@ -11,9 +11,34 @@ export ANTHROPIC_API_KEY=...        # klíč z console.anthropic.com
 .venv/bin/uvicorn server.main:app --port 8765
 ```
 
-Pak otevřít http://localhost:8765. Bez API klíče funguje všechno kromě záložky „AI asistent“.
+Pak otevřít http://localhost:8765. Bez API klíče funguje všechno, AI asistent odpovídá v demo režimu (viz níže).
 
 Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
+
+## Nasazení na veřejnou adresu (pro porotu)
+
+Repozitář je připravený pro **Render** (`render.yaml`) i **Railway** (`Procfile`, `.python-version`). Stránka i AI běží z jednoho serveru.
+
+**Render (doporučeno):**
+1. Na render.com se přihlásit přes GitHub a povolit přístup k repozitáři `banan-hackathon-brno-2026` (je soukromý).
+2. New → **Blueprint** → vybrat repozitář. Render načte `render.yaml` (služba `banan-simulator`, větev `main`, Frankfurt).
+3. Na dotaz zadat `ANTHROPIC_API_KEY`. Klíč zůstane jen v nastavení Renderu, **nikdy ho nedávejte do repozitáře**. Bez klíče web běží v demo režimu.
+4. Po nasazení otevřít `https://<název>.onrender.com` a zkontrolovat `/api/health` (`api_key: true`, `limits`).
+5. QR kód: z adresy vyrobit QR (např. v prohlížeči Chrome: Sdílet → Vytvořit QR kód) a vložit na poslední slajd.
+
+**Railway:** New Project → Deploy from GitHub repo → v Variables nastavit `ANTHROPIC_API_KEY`, `TRUST_PROXY=1` a limity níže. Start příkaz se vezme z `Procfile`.
+
+**Limity** (`server/limits.py`), aby nikdo s odkazem neutratil naše kredity:
+| Proměnná | Výchozí | Co dělá |
+| --- | --- | --- |
+| `AI_PER_MINUTE` | 12 | volání AI za minutu z jedné IP (otázka v chatu = 2 volání) |
+| `AI_PER_DAY` | 400 | volání AI za den pro celý web, pak AI odpovídá v demo režimu |
+| `UPLOAD_PER_MINUTE` | 4 | nahrání sešitů za minutu z jedné IP |
+| `TRUST_PROXY` | – | `1` na hostingu za proxy: IP z poslední položky `X-Forwarded-For` (nedá se podvrhnout) |
+
+Hodnota `0` limit vypne. Při překročení server vrátí 429 se srozumitelnou hláškou a chat odpoví v demo režimu.
+
+**Pozor na bezplatný plán Renderu:** po 15 minutách bez návštěvy služba usne a první načtení pak trvá asi minutu. **Pár minut před prezentací stránku otevřete**, ať je vzhůru.
 
 ## AI asistent
 
@@ -91,6 +116,8 @@ Na každém pull requestu a po pushi do `dev` a `main` běží GitHub Actions (`
 ```bash
 node --test tests/          # čísla: 583,66 mld. Kč, backtesty 2025 a 2026, součty, std. pojištěnci
 python tests/test_ai.py     # AI vrstva s falešným klientem (bez API klíče, nic se neplatí)
+python tests/test_limits.py # limity otázek na AI a nahrání sešitů
+python tests/test_import.py # nahrání vlastních sešitů (.xlsx)
 ```
 
 Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou hodnotu v `tests/model.test.js` a do PR napište proč.

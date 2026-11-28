@@ -402,7 +402,8 @@
 
     // vysvětlení místo scénáře
     const hasNumber = /\d/.test(t.replace(/\b(19|20)\d\d\b/g, ""));
-    if (!hasNumber && /^\s*(proc|prec|co je|co znamena|co su|co jsou|jak |ako |odkud|odkial|vysvetli|vysvetl|kdo |kto )/.test(t)) {
+    // „Jak dopadne ZPMV?“ bez připravené odpovědi: ukázat výchozí prognózu té pojišťovny (scénář bez změn)
+    if (!hasNumber && /^\s*(proc|prec|co je|co znamena|co su|co jsou|jak |ako |odkud|odkial|vysvetli|vysvetl|kdo |kto )/.test(t) && (!insTok || rank(question, "all")[0].score)) {
       sc.kind = "explain"; sc.interpretation = "Otázka na vysvětlení, ne nový scénář."; return sc;
     }
 
@@ -453,7 +454,13 @@
     sc.interpretation = parts.length
       ? `Rozumím tomu jako scénář pro ${insName(sc.ins)}: ${parts.join(", ")}${/\.$/.test(parts[parts.length - 1]) ? "" : "."}`
       : `Ve větě jsem nenašel změnu, kterou umím nastavit. Ukazuji výchozí prognózu pro ${insName(sc.ins)}.`;
-    if (!parts.length) sc.unsupported = "Demo režim rozumí jen jednoduchým větám: pojišťovna, skupina péče (např. nemocnice), číslo v % nebo p. b., příjmy, rizika MZ (např. Alzheimer, e-žádanka). Zkuste i připravené scénáře.";
+    // žádná změna k nastavení: je to otázka na vysvětlení (např. „Která pojišťovna dopadne nejhůř?“),
+    // ne scénář. Výchozí prognózu ukázat jen tehdy, když se ptá na konkrétní pojišťovnu a nic jiného nesedí.
+    if (!parts.length && (!insTok || rank(question, "all")[0].score)) {
+      sc.kind = "explain"; sc.interpretation = "Otázka na vysvětlení, ne nový scénář."; return sc;
+    }
+    // dotaz jen na pojišťovnu („Jak dopadne ZPMV?“): výchozí prognóza podle vyhlášky, žádná výtka
+    if (!parts.length) sc.interpretation = `Výchozí prognóza pro ${insName(sc.ins)} podle vyhlášky, bez úprav.`;
     return sc;
   }
 

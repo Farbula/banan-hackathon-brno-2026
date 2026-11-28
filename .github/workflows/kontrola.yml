@@ -44,3 +44,5 @@ jobs:
         run: python tests/test_ai.py
       - name: Nahrání vlastních sešitů (.xlsx), i pro ÚV o rok dál
         run: python tests/test_import.py
+      - name: Limity otázek na AI (veřejná adresa)
+        run: python tests/test_limits.py
