@@ -4,7 +4,8 @@ Pravidlo: AI nikdy nepočítá čísla. Jen
   1) převede otázku na parametry scénáře (JSON), který spočítá ověřený model v prohlížeči,
   2) slovy popíše čísla, která model spočítal,
   3) vytěží tabulky z PDF důvodové zprávy (každé číslo se stránkou a citací),
-  4) vysvětlí a zdůvodní, co ukazuje vybraná část stránky (z textu stránky a metodiky).
+  4) vysvětlí a zdůvodní, co ukazuje vybraná část stránky (z textu stránky a metodiky),
+  5) v AI panelu odpoví a vrátí akce na stránce (záložka, pojišťovna, segment, scénář), které stránka ověří.
 """
 import base64
 import json
@@ -178,6 +179,65 @@ Pravidla:
     content = json.dumps({"otazka": question, "cast_stranky": section_name, "obsah_casti": context, "metodika": methodology},
                          ensure_ascii=False)
     return _call(system, content, schema, effort="medium")
+
+
+# ------------------------------------------------------------------ 5) panel: otázka -> odpověď + akce na stránce
+def ask(question, history, context, page_text, methodology, enums):
+    """Jedna otázka z AI panelu. Vrací odpověď a akce z pevného seznamu (záložka, pojišťovna,
+    segment, scénář, export PDF). Stránka akce ověří a provede, čísla spočítá model v prohlížeči."""
+    tabs = [t["id"] for t in enums.get("tabs", [])]
+    insurers = [i["id"] for i in enums.get("insurers", [])]
+    segments = [x["id"] for x in enums.get("segments", [])]
+    groups = list(enums.get("groups", []))
+    sens = enums.get("sensitivity", [])
+    obj = lambda props: {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
+    schema = obj({
+        "kind": {"type": "string", "enum": ["explain", "scenario", "navigate", "other"],
+                 "description": "explain = proč/jak/odkud; scenario = co když (nastavit scénář); navigate = ukaž/přepni; other = mimo simulátor"},
+        "answer": {"type": "string", "description": "česky, 2–4 věty. U scénáře jen jednou větou, co nastavuješ (čísla doplní model)."},
+        "reasons": {"type": "array", "items": {"type": "string"}, "description": "0–4 krátké body: proč to tak vychází"},
+        "sources": {"type": "array", "items": {"type": "string"}, "description": "zdroje a kroky metodiky, např. 'DZ ÚV 2027, str. 8'"},
+        "navigate": obj({
+            "tab": {"type": "string", "enum": [""] + tabs},
+            "ins": {"type": "string", "enum": [""] + insurers},
+            "seg": {"type": "string", "enum": [""] + segments},
+        }),
+        "apply_scenario": {"type": "boolean"},
+        "scenario": obj({
+            "ins": {"type": "string", "enum": insurers},
+            "baseMode": {"type": "string", "enum": ["os", "zpp", "own"]},
+            "incomeAdjPct": {"type": "number"},
+            "groupAdj": {"type": "array", "items": obj({"group": {"type": "string", "enum": groups}, "pp": {"type": "number"}})},
+            "sensitivity": {"type": "array", "items": {"type": "string", "enum": [x["id"] for x in sens]}},
+            "outlookIncomeAdjPct": {"type": "number"},
+        }),
+        "export_pdf": {"type": "boolean"},
+        "unsupported": {"type": "string", "description": "co z otázky neumíš, jinak prázdný řetězec"},
+    })
+    tab_list = ", ".join(f"{t['id']} ({t['name']})" for t in enums.get("tabs", []))
+    ins_list = ", ".join(f"{i['id']} {i['name']}" for i in enums.get("insurers", []))
+    sens_list = "\n".join(f"- {x['id']}: {x['label']} ({x['value_mld']:+.1f} mld. Kč pro saldo systému)" for x in sens)
+    system = f"""Jsi AI asistent v simulátoru dopadů úhradové vyhlášky {Y[0]} (zdravotní pojišťovny, ČR). Odpovídáš česky, stručně a věcně.
+Uživatel vidí stránku vedle tebe; dostaneš text záložky, na kterou se dívá, metodiku, aktuální pojišťovnu a scénář a poslední výměny konverzace.
+
+Pravidla:
+- NIKDY nic nepočítej a nevymýšlej čísla. Používej jen čísla z textu stránky a metodiky. Nová čísla scénáře spočítá model.
+- kind "explain": vysvětli z textu stránky a metodiky, uveď zdroje. Když to v podkladech není, řekni to.
+- kind "scenario": nastav apply_scenario true a scenario (úplné hodnoty). Navazující otázka („a pro ZPMV?", „a k tomu příjmy −1 %“)
+  vychází z aktuálního scénáře v kontextu, jen změň, co uživatel chce. groupAdj = změna růstu skupiny v procentních bodech.
+  incomeAdjPct = úprava příjmů {Y[0]} v %. baseMode: os = podle MZ (výchozí), zpp = plán pojišťoven, own = nezávislý odhad skutečnosti {Y[-1]}.
+- kind "navigate": když chce něco ukázat nebo přepnout (záložka, pojišťovna, segment v Strukturách péče). answer = co ukazuješ.
+- export_pdf jen na výslovnou žádost o PDF/tisk. Mimo simulátor: kind "other" a zdvořile odmítni.
+- Když akci nepotřebuješ, nech navigate prázdné ("") a apply_scenario false; scenario pak vyplň aktuálním scénářem.
+
+Záložky: {tab_list}
+Pojišťovny: {ins_list}
+Skupiny péče: {", ".join(groups)}
+Rizika a příležitosti MZ (sensitivity):
+{sens_list}"""
+    content = json.dumps({"otazka": question, "historie": history[-4:], "kontext": context,
+                          "text_zalozky": page_text, "metodika": methodology}, ensure_ascii=False)
+    return _call(system, content, schema, effort="low")
 
 
 # ------------------------------------------------------------------ 3) PDF -> tabulka parametrů

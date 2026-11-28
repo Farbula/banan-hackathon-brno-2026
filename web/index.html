@@ -52,6 +52,26 @@
       <button type="button" onclick="location.reload()">Načíst znovu</button>
     </div>
   </div>
+  <!-- AI asistent: panel vpravo, dostupný z každé záložky (web/assistant.js) -->
+  <aside class="ai-panel" id="aiPanel" aria-label="AI asistent" aria-hidden="true">
+    <div class="ai-head">
+      <div class="ai-title"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 9.3 6.7 13.8 8 9.3 9.3 8 13.8 6.7 9.3 2.2 8 6.7 6.7z"/></svg><b>AI asistent</b><span class="ai-mode" id="aiMode"></span></div>
+      <div class="ai-head-btns">
+        <button type="button" class="ai-icon" id="aiClear" title="Vymazat konverzaci">Vymazat</button>
+        <button type="button" class="ai-icon ai-x" id="aiClose" title="Zavřít (Esc)" aria-label="Zavřít">×</button>
+      </div>
+    </div>
+    <div class="ai-thread" id="aiThread" aria-live="polite"></div>
+    <div class="ai-foot">
+      <div class="ai-suggest" id="aiSuggest"></div>
+      <div class="ai-ctx" id="aiCtx"></div>
+      <form class="ai-form" id="aiForm">
+        <textarea id="aiInput" rows="2" placeholder="Zeptejte se… (Enter odešle)"></textarea>
+        <button type="submit" class="primary" id="aiSend" aria-label="Odeslat">Odeslat</button>
+      </form>
+    </div>
+  </aside>
+  <button type="button" class="ai-fab" id="aiFab" aria-controls="aiPanel" title="AI asistent (Ctrl+J)"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 9.3 6.7 13.8 8 9.3 9.3 8 13.8 6.7 9.3 2.2 8 6.7 6.7z"/></svg><span>AI</span></button>
   <div class="app">
   <aside class="sidebar" id="sidebar">
     <div class="side-brand">
@@ -102,6 +122,7 @@
       <div class="title-row">
         <h1 id="pageTitle">Pojišťovny</h1>
         <div class="page-actions">
+        <button type="button" class="secondary ai-open-btn" id="aiOpenBtn" aria-controls="aiPanel" aria-expanded="false" title="AI asistent (Ctrl+J)"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 9.3 6.7 13.8 8 9.3 9.3 8 13.8 6.7 9.3 2.2 8 6.7 6.7z"/></svg><span>Zeptat se AI</span></button>
         <div class="export import">
           <button type="button" class="secondary" id="impBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2.5M4.8 5.7 8 2.5l3.2 3.2"/><path d="M2.5 11v1.6c0 .5.4.9.9.9h9.2c.5 0 .9-.4.9-.9V11"/></svg><span>Import</span></button>
           <div class="export-menu import-menu" id="impMenu" role="menu" hidden>
@@ -357,28 +378,12 @@
 
     <section id="ai" class="tab">
       <div id="aiStatus" class="banner"></div>
-      <div class="card" id="whyCard">
-        <h2>Vysvětli a zdůvodni</h2>
-        <p class="hint">Zeptejte se, proč něco v simulátoru vychází, jak se to počítá nebo odkud jsou data. AI dostane obsah vybrané části stránky a metodiku a odpoví jen z nich, včetně zdroje.</p>
-        <div class="examples" id="whyExamples"></div>
-        <div class="ask">
-          <select id="whySection"></select>
-          <textarea id="whyQ" rows="2" placeholder="Např.: Co jsou standardizovaní pojištěnci a proč mění náklady na pojištěnce?"></textarea>
-          <button id="whyAsk" class="primary">Vysvětlit</button>
-        </div>
-        <div id="whyLog"></div>
+      <div class="card ai-tab-intro">
+        <h2>AI asistent je v panelu vpravo</h2>
+        <p class="hint">Ptejte se z kterékoli záložky: AI vidí, na co se díváte, a umí stránku sama přepnout, vybrat pojišťovnu nebo nastavit scénář (vždy s tlačítkem Vrátit zpět). Čísla počítá ověřený model simulátoru, AI je jen nastavuje a vysvětluje. Zkratka: Ctrl+J.</p>
+        <button type="button" class="primary" data-ai-open>Otevřít AI asistenta</button>
       </div>
       <div class="grid2">
-        <div class="card">
-          <h2>Zeptej se simulátoru</h2>
-          <p class="hint">AI převede otázku na parametry scénáře. Čísla počítá ověřený model simulátoru, ne AI. AI je pak jen popíše.</p>
-          <div class="examples" id="aiExamples"></div>
-          <div class="ask">
-            <textarea id="aiQ" rows="3" placeholder="Např.: Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?"></textarea>
-            <button id="aiAsk" class="primary">Zeptat se</button>
-          </div>
-          <div id="aiLog"></div>
-        </div>
         <div class="card">
           <h2>Čtečka vyhlášky</h2>
           <p class="hint">AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a riziko z citlivostní analýzy. U let 2025–2027 výsledek porovnáme s ručně ověřenými hodnotami.</p>

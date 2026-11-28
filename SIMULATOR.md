@@ -17,10 +17,15 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 
 ## AI asistent
 
-- **Zeptej se simulátoru:** otázka v češtině → AI vrátí parametry scénáře (JSON) → čísla spočítá `web/model.js` → AI je slovy popíše. AI sama nic nepočítá.
-- **Vysvětli a zdůvodni:** otázka „proč / jak / odkud“ k vybrané části stránky (nebo k celému simulátoru) → AI dostane text této části (tabulky, závěry) a metodiku a odpoví jen z nich, se zdrojem. Každá záložka má tlačítko „Zeptat se AI“. Otázku na vysvětlení položenou do „Zeptej se simulátoru“ AI rozpozná a odpoví stejně.
-- **Čtečka vyhlášky:** AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a citlivostní analýzu. U let 2025–2027 se výsledek porovná s ručně ověřenými hodnotami (počet shodných čísel). U roku 2027 lze simulátor přepočítat s vytěženými parametry.
-- Model `claude-opus-5-5`, strukturovaný výstup (JSON schéma), při odmítnutí automatický záložní model.
+AI asistent je **panel vpravo**, dostupný z každé záložky (tlačítko „Zeptat se AI“ v záhlaví, na mobilu plovoucí tlačítko, zkratka **Ctrl/⌘+J**). Jedno pole na otázku, konverzace jako chat:
+
+- **Vysvětlení** („Proč je saldo záporné?“): AI dostane text záložky, na kterou se uživatel dívá, a metodiku, odpoví jen z nich se zdroji („Proč a zdroje“ je sbalené).
+- **Scénář** („Co když nemocnice dostanou o 1 % víc?“): AI nastaví scénář, čísla spočítá `web/model.js`, AI je jen popíše. Odpověď má dlaždice se saldem 2027–2029.
+- **Ovládání stránky** („Ukaž ZPMV“, „Ukaž praktické lékaře“, „Přepni na srovnání“): AI vrací akce z pevného seznamu (záložka, pojišťovna, segment, scénář, export PDF). Stránka je ověří (`sanitize` v `assistant.js`) a provede přes `window.APP`; u každé změny je **Vrátit zpět**.
+- **Paměť:** posledních 4–6 výměn, takže funguje „a pro ZPMV?“ nebo „a k tomu příjmy −1 %“.
+- Stejná otázka bez změny stavu se nepřidá znovu, **Vymazat** smaže konverzaci.
+- Režimy: **živá AI** (server s `ANTHROPIC_API_KEY`, endpoint `/api/ask` + `/api/explain`), jinak **demo** (`DEMO.ask` v `web/demo.js`, bez klíče i bez internetu). Když živá AI selže, odpověď se vezme z dema.
+- Záložka „AI asistent“ obsahuje stav serveru a **Čtečku vyhlášky** (AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech).
 
 ## Demo režim (bez API klíče a bez internetu)
 

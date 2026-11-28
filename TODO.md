@@ -104,7 +104,7 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [ ] zvýraznenie položky pod kurzorom: v menu hotové, inde (karty, riadky tabuliek) ešte nie
 - [ ] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
 - [x] posuvník výhľadu nákladov ukazuje hodnotu a dopad (matkurbel-cmd)
-- [ ] **AI: každé kliknutie na vzorovú otázku pridá ďalšie okno odpovede.** Nechať len poslednú odpoveď, staršie zbaliť, alebo pridať „Vymazat“.
+- [x] **AI: každé kliknutie na vzorovú otázku pridá ďalšie okno odpovede.** Vyriešené v AI paneli (Legersky0): rovnaká otázka sa nepridá znova, je tlačidlo „Vymazat“.
 - [ ] **scenáre pre nemocnice dorobiť** (lolo6prsty): režim pre nemocnicu v Scenároch už je (aj tlačidlo z Nemocníc), Lolo doplní, čo konkrétne chýba
 ---
 

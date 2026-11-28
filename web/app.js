@@ -1688,7 +1688,30 @@
   document.addEventListener("click", (e) => { if (!impMenu.hidden && !e.target.closest(".import")) setMenuOpen(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !impMenu.hidden) { setMenuOpen(false); impBtn.focus(); } });
 
-  window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };
+  // ------------------------------------------------------------ ovládání stránky pro AI asistenta
+  // AI smí stránku měnit jen přes tyto funkce (pevný seznam akcí v assistant.js), nic jiného nespouští.
+  const activeTab = () => (document.querySelector(".tab.active") || {}).id || "prehled";
+  function setIns(i) {
+    if (i !== "ALL" && i !== "SZP" && !D.insurers.includes(i)) return false;
+    state.ins = i; sel.value = i; render(); return true;
+  }
+  function selectSeg(k) {
+    if (!SEGS.some((x) => x.key === k)) return false;
+    state.seg = k; state.group = null;
+    activateTab("struktury", { push: true }); render();
+    const card = document.getElementById("segTitle").closest(".card");
+    card.classList.add("in");
+    setTimeout(() => card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }), 50);
+    return true;
+  }
+  // stav pro „Vrátit zpět“ po akci AI
+  const snapshot = () => ({ ins: state.ins, opt: JSON.parse(JSON.stringify(state.opt)), tab: activeTab(), seg: state.seg, group: state.group, preset: state.preset });
+  function restore(s) {
+    Object.assign(state, { ins: s.ins, opt: JSON.parse(JSON.stringify(s.opt)), seg: s.seg, group: s.group, preset: s.preset });
+    syncControls(); activateTab(s.tab, { push: true }); render();
+  }
+  window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil },
+    activeTab, setIns, selectSeg, snapshot, restore, scenarioSummary, TAB_IDS, tabTitle };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře
   const startHash = location.hash.slice(1);
   if (scenarioFromHash()) { syncControls(); activateTab("scenare"); }
