@@ -562,6 +562,21 @@
     : "Při přesnosti modelu nelze vyloučit deficit ani přebytek.";
   // "−0,67 mld. Kč" -> číslo velkým písmem, jednotka menším
   const bigNum = (v, d) => `<span id="heroNum">${nf(d).format(v / 1e6)}</span><span class="unit">mld. Kč</span>`;
+  // rozdělí text po slovech na řádky o nejvýš `width` znacích; víc než `lines` řádků zkrátí „…“
+  function wrapLabel(text, width, lines) {
+    const out = [];
+    let cur = "";
+    String(text).split(/\s+/).forEach((w) => {
+      if (cur && (cur + " " + w).length > width) {
+        // jednopísmenná předložka (v, k, s, z…) nezůstane na konci řádku
+        const m = cur.match(/^(.*\S)\s+([aikosuvzAIKOSUVZ])$/);
+        if (m) { out.push(m[1]); cur = m[2] + " " + w; } else { out.push(cur); cur = w; }
+      } else cur = cur ? cur + " " + w : w;
+    });
+    if (cur) out.push(cur);
+    if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].replace(/\s*\S*$/, "") + "…"; }
+    return out.length > 1 ? out : out[0];
+  }
   function renderOverview() {
     const s = M.series(state.ins, state.opt);
     const y26 = s[2], y27 = s[3];
@@ -646,7 +661,8 @@
       data: { labels: drivers.map((x) => segName(x.k)), datasets: [{ label: `Změna ${Y0} vs plán ${Ym1} (mil. Kč)`, data: drivers.map((x) => x.d / 1e3), backgroundColor: drivers.map((x) => (x.d >= 0 ? C.accent : C.green)), barPercentage: 0.7 }] },
       options: {
         indexAxis: "y", maintainAspectRatio: false,
-        scales: { y: { ticks: { callback(v) { const t = this.getLabelForValue(v); return t.length > 30 ? t.slice(0, 29) + "…" : t; } } } },
+        // dlouhý název segmentu se zalomí na dva řádky (po slovech), místo aby se usekl
+        scales: { y: { ticks: { autoSkip: false, callback(v) { return wrapLabel(this.getLabelForValue(v), 26, 2); } } } },
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + nf(0).format(c.raw) + " mil. Kč" } } },
       },
     });
@@ -722,7 +738,7 @@
       }] },
       options: {
         indexAxis: "y", maintainAspectRatio: false, layout: { padding: { right: 56 } },
-        scales: { x: { title: { display: true, text: "mld. Kč" } }, y: { ticks: { autoSkip: false, callback(v) { const t = this.getLabelForValue(v); return t.length > 28 ? t.slice(0, 27) + "…" : t; } } } },
+        scales: { x: { title: { display: true, text: "mld. Kč" } }, y: { ticks: { autoSkip: false, callback(v) { return wrapLabel(this.getLabelForValue(v), 26, 2); } } } }, // dlouhé popisky na dva řádky
         plugins: { legend: { display: false }, tooltip: { callbacks: {
           label: (c) => { const r = rows[c.dataIndex]; return " " + (r.total ? nf(2).format(r.b / 1e6) : signed(r.v)) + " mld. Kč"; },
         } } },
@@ -772,7 +788,7 @@
       const segs = SEGS.filter((x) => x.group === g);
       const gv = cols.map((p) => segs.reduce((a, x) => a + p.seg[x.key], 0));
       gv.forEach((v, i) => (tot[i] += v));
-      body += `<tr class="group"><td>${g}</td>${valCells(gv, segs.map((x) => x.key))}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
+      body += `<tr class="group seg ${state.seg === "g:" + g ? "sel" : ""}" data-k="g:${g}" title="Zobrazit vývoj celé skupiny"><td>${g}</td>${valCells(gv, segs.map((x) => x.key))}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
       segs.forEach((x) => {
         const v = cols.map((p) => p.seg[x.key]);
         body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${valCells(v, [x.key])}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
@@ -793,15 +809,19 @@
       card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
     }));
 
+    // vybraný řádek: segment (klíč) nebo celá skupina ("g:Primární péče") = součet jejích segmentů
     const k = state.seg;
-    document.getElementById("segTitle").textContent = `Vývoj: ${segName(k)} (${insName(state.ins)})`;
+    const grpName = k.startsWith("g:") ? k.slice(2) : null;
+    const keys = grpName ? SEGS.filter((x) => x.group === grpName).map((x) => x.key) : [k];
+    const val = (p) => keys.reduce((a, kk) => a + (p.seg[kk] || 0), 0);
+    document.getElementById("segTitle").textContent = `Vývoj: ${grpName ? grpName + " (celá skupina)" : segName(k)} (${insName(state.ins)})`;
     chart("chSeg", {
       type: "bar",
       data: {
         labels: s.map((p) => [p.year, p.kind]),
         datasets: [
-          { type: "bar", label: "Náklady (mld. Kč)", data: s.map((p) => p.seg[k] / 1e6), backgroundColor: s.map((p) => (+p.year >= T ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, yAxisID: "y", order: 2 },
-          { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && s[i - 1].seg[k] ? growth(p.seg[k], s[i - 1].seg[k]) : null)), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
+          { type: "bar", label: "Náklady (mld. Kč)", data: s.map((p) => val(p) / 1e6), backgroundColor: s.map((p) => (+p.year >= T ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, yAxisID: "y", order: 2 },
+          { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && val(s[i - 1]) ? growth(val(p), val(s[i - 1])) : null)), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
         ],
       },
       options: {
@@ -818,8 +838,9 @@
       },
     });
     // poznámky k segmentu z dat (config → segments.note / notes podle roku), jen pro roky zobrazené v řadě
-    const sd = SEGS.find((x) => x.key === k), shown = new Set(s.map((p) => p.year));
-    const note = [sd.note, ...Object.entries(sd.notes || {}).filter(([y]) => shown.has(y)).map(([, t]) => t)].filter(Boolean).join(" ");
+    const shown = new Set(s.map((p) => p.year));
+    const note = keys.map((kk) => SEGS.find((x) => x.key === kk))
+      .flatMap((sd) => [sd.note, ...Object.entries(sd.notes || {}).filter(([y]) => shown.has(y)).map(([, t]) => t)]).filter(Boolean).join(" ");
     document.getElementById("segNote").textContent = note;
   }
 

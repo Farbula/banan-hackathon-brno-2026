@@ -393,7 +393,7 @@ window.HOSPITALS = {
   "ico": "00209805",
   "year": 2025,
   "source": "Výroční zpráva MOÚ 2025, Hospodaření MOÚ a Základní informace v číslech",
-  "sourceUrl": "https://www.mou.cz/dokumenty/t1331",
+  "sourceUrl": "https://static.mou.cz/d/mou.cz/files/8397.pdf/s-7f676dcd8e95?_ts=1785747825",
   "zp": 3269071,
   "zpShare": 88.5,
   "revenueTotal": 3693468,

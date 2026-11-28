@@ -227,7 +227,7 @@ def build_mou():
         "ico": "00209805",
         "year": int(last["rok"]),
         "source": f"Výroční zpráva MOÚ {last['rok']}, Hospodaření MOÚ a Základní informace v číslech",
-        "sourceUrl": "https://www.mou.cz/dokumenty/t1331",
+        "sourceUrl": "https://static.mou.cz/d/mou.cz/files/8397.pdf/s-7f676dcd8e95?_ts=1785747825",
         "zp": tis(zp["kc"]),
         "zpShare": float(zp["podiel_pct"]),
         "revenueTotal": tis(rev_total["kc"]),
