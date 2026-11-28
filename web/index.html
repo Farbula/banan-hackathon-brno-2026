@@ -24,11 +24,14 @@
       <img class="logo" src="img/logo-icon.svg" alt="Banán">
       <div class="side-name"><b>Simulátor ÚV</b><span>Tým Banán</span></div>
     </div>
-    <button type="button" class="side-ins" id="sideIns" aria-label="Změnit pojišťovnu">
-      <span class="side-ins-l">Pojišťovna</span>
-      <span class="side-ins-v"><span class="ins-code" id="sideInsCode">201</span><b id="sideInsName">VoZP</b></span>
-      <span class="side-ins-c">Změnit</span>
-    </button>
+    <div class="side-ins-wrap">
+      <button type="button" class="side-ins" id="sideIns" aria-label="Změnit pojišťovnu" aria-haspopup="listbox" aria-expanded="false" aria-controls="sideMenu">
+        <span class="side-ins-l">Pojišťovna</span>
+        <span class="side-ins-v"><span class="ins-code" id="sideInsCode">201</span><b id="sideInsName">VoZP</b></span>
+        <span class="side-ins-c">Změnit</span>
+      </button>
+      <div class="ins-menu side-menu" id="sideMenu" role="listbox" aria-label="Pojišťovna" hidden></div>
+    </div>
     <nav id="tabs" aria-label="Hlavní menu">
       <div class="nav-label">Dopady vyhlášky</div>
       <button data-tab="prehled" class="active"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.7.7 0 0 1-.7.7H3.2a.7.7 0 0 1-.7-.7z"/><path d="M6.4 13.7V9.4h3.2v4.3"/></svg><span class="lbl">Pojišťovny</span></button>

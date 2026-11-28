@@ -189,7 +189,6 @@
     pk.classList.remove("flash"); void pk.offsetWidth; pk.classList.add("flash");
   }
   const reduceMotionPick = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.getElementById("sideIns").addEventListener("click", goPicker);
 
   // karta v sidebaru se ukáže, až když hlavní výběr pod nadpisem odjede z obrazovky
   const pickerSeen = new Map();
@@ -197,7 +196,11 @@
     const r = e.target.closest("tr.pick[data-ins]");
     if (r) pickIns(r.dataset.ins);
   });
-  function syncSideIns() { document.body.classList.toggle("picker-in-view", [...pickerSeen.values()].some(Boolean)); }
+  function syncSideIns() {
+    const seen = [...pickerSeen.values()].some(Boolean);
+    document.body.classList.toggle("picker-in-view", seen);
+    if (seen && !sideMenu.hidden) setMenu(sideIns, sideMenu, false);
+  }
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => pickerSeen.set(en.target.id, en.isIntersecting));
@@ -209,37 +212,40 @@
   // mobilní lišta: tlačítko vpravo nahoře otevře seznam pojišťoven
   const topIns = document.getElementById("topIns");
   const insMenu = document.getElementById("insMenu");
-  function fillInsMenu() {
-    if (isHospTab()) {
-      insMenu.innerHTML = Object.values(HOSPS).map((x) =>
-        `<button type="button" role="option" data-pick="${x.key}" aria-selected="${x.key === state.hosp}"><span class="nm"><b>${x.short}</b><small>${x.name}</small></span></button>`).join("");
-      return;
-    }
-    insMenu.innerHTML = ["ALL", "SZP", ...D.insurers].map((i, n) =>
+  // seznam pojišťoven (nebo nemocnic) pro rozbalovací menu: v mobilní liště i u karty v sidebaru
+  function menuHTML() {
+    if (isHospTab()) return Object.values(HOSPS).map((x) =>
+      `<button type="button" role="option" data-pick="${x.key}" aria-selected="${x.key === state.hosp}"><span class="nm"><b>${x.short}</b><small>${x.name}</small></span></button>`).join("");
+    return ["ALL", "SZP", ...D.insurers].map((i, n) =>
       (n === 2 ? '<div class="ins-menu-sep" role="separator"></div>' : "") +
       `<button type="button" role="option" data-pick="${i}" aria-selected="${i === state.ins}"><span class="ins-code${i.length === 3 ? "" : " agg"}">${i.length === 3 ? i : i === "ALL" ? "Σ" : "ZP"}</span><span class="nm"><b>${shortName(i)}</b>${i.length === 3 ? "" : `<small>${subName(i)}</small>`}</span></button>`).join("");
   }
-  function setInsMenu(open) {
-    if (open) fillInsMenu();
-    insMenu.hidden = !open;
-    topIns.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) (insMenu.querySelector('[aria-selected="true"]') || insMenu.querySelector("[data-pick]")).focus();
+  const sideIns = document.getElementById("sideIns"), sideMenu = document.getElementById("sideMenu");
+  const MENUS = [[topIns, insMenu], [sideIns, sideMenu]];
+  function setMenu(btn, menu, open) {
+    if (open) { MENUS.forEach(([b, m]) => m !== menu && setMenu(b, m, false)); menu.innerHTML = menuHTML(); }
+    menu.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) (menu.querySelector('[aria-selected="true"]') || menu.querySelector("[data-pick]")).focus();
   }
-  topIns.addEventListener("click", (e) => { e.stopPropagation(); setInsMenu(insMenu.hidden); });
-  insMenu.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-pick]");
-    if (!b) return;
-    setInsMenu(false); topIns.focus();
-    if (isHospTab()) pickHosp(b.dataset.pick); else pickIns(b.dataset.pick);
+  const setInsMenu = (open) => setMenu(topIns, insMenu, open);
+  MENUS.forEach(([btn, menu]) => {
+    btn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(btn, menu, menu.hidden); });
+    menu.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (!b) return;
+      setMenu(btn, menu, false); btn.focus();
+      if (isHospTab()) pickHosp(b.dataset.pick); else pickIns(b.dataset.pick);
+    });
+    menu.addEventListener("keydown", (e) => {
+      const items = [...menu.querySelectorAll("[data-pick]")];
+      const k = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault(); items[(k + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+      } else if (e.key === "Escape") { e.stopPropagation(); setMenu(btn, menu, false); btn.focus(); }
+    });
   });
-  insMenu.addEventListener("keydown", (e) => {
-    const items = [...insMenu.querySelectorAll("[data-pick]")];
-    const k = items.indexOf(document.activeElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault(); items[(k + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
-    } else if (e.key === "Escape") { e.stopPropagation(); setInsMenu(false); topIns.focus(); }
-  });
-  document.addEventListener("click", (e) => { if (!insMenu.hidden && !insMenu.contains(e.target)) setInsMenu(false); });
+  document.addEventListener("click", (e) => MENUS.forEach(([b, m]) => { if (!m.hidden && !m.contains(e.target)) setMenu(b, m, false); }));
 
   // ------------------------------------------------------------ výsuvné menu (úzké obrazovky)
   const menuBtn = document.getElementById("menuBtn");

@@ -882,3 +882,32 @@ body.scen-hosp .ins-only { display: none; }
 body.scen-hosp #groupSliders label.row:not([data-hosp]) { display: none; }
 body.scen-hosp #groupSliders { display: flex; flex-direction: column; }
 body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
+
+/* rozbalovací seznam pod kartou v sidebaru (počítač) */
+.side-ins-wrap { position: relative; }
+.side-ins[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--banan-yellow), 0 6px 14px rgba(150, 110, 0, 0.12); }
+.side-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% - 8px); z-index: 80;
+  max-height: calc(100vh - 160px); overflow-y: auto; padding: 6px; border-radius: 14px; background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 18px 44px rgba(13, 14, 20, 0.22);
+  animation: menuIn 0.18s var(--ease);
+}
+.side-menu[hidden] { display: none; }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.side-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px;
+  background: transparent; font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+}
+.side-menu button:hover, .side-menu button:focus-visible { background: var(--fill); outline: none; box-shadow: none; }
+.side-menu button[aria-selected="true"] { background: var(--banan-ink); color: #fff; }
+.side-menu button[aria-selected="true"] .ins-code { background: var(--banan-yellow); color: var(--banan-ink); }
+.side-menu button[aria-selected="true"] small { color: rgba(255, 255, 255, 0.6); }
+.side-menu .ins-code {
+  flex: none; min-width: 34px; text-align: center; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+  background: var(--banan-ink); color: var(--banan-yellow); font-variant-numeric: tabular-nums;
+}
+.side-menu .ins-code.agg { background: var(--fill-2); color: var(--banan-ink); }
+.side-menu .nm { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.side-menu b { font-family: var(--font-display); font-size: 14px; }
+.side-menu small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-menu .ins-menu-sep { height: 1px; margin: 4px 8px; background: var(--line); }
