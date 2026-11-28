@@ -737,7 +737,7 @@
       }] },
       options: {
         indexAxis: "y", maintainAspectRatio: false, layout: { padding: { right: 56 } },
-        scales: { x: { title: { display: true, text: "mld. Kč" } }, y: { ticks: { autoSkip: false, callback(v) { const t = this.getLabelForValue(v); return t.length > 28 ? t.slice(0, 27) + "…" : t; } } } },
+        scales: { x: { title: { display: true, text: "mld. Kč" } }, y: { ticks: { autoSkip: false, callback(v) { return wrapLabel(this.getLabelForValue(v), 26, 2); } } } }, // dlouhé popisky na dva řádky
         plugins: { legend: { display: false }, tooltip: { callbacks: {
           label: (c) => { const r = rows[c.dataIndex]; return " " + (r.total ? nf(2).format(r.b / 1e6) : signed(r.v)) + " mld. Kč"; },
         } } },
