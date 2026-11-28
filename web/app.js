@@ -1151,8 +1151,11 @@
       data: {
         labels: [`${h.year} skutečnost`, `${Ym1} odhad`, `${Y0} odhad`],
         datasets: [
-          { label: "Akutní péče a ostatní úhrady", data: [f.v25.acute, f.v26.acute, f.v27.acute].map((v) => v / 1e6), backgroundColor: C.ink },
-          { label: "Centrové léky", data: [f.v25.cl, f.v26.cl, f.v27.cl].map((v) => v / 1e6), backgroundColor: C.accent },
+          // skládaný sloupec: centrové léky nahoře zaoblené jen shora, akutní péče pod nimi bez zaoblení nahoře
+          { label: "Akutní péče a ostatní úhrady", data: [f.v25.acute, f.v26.acute, f.v27.acute].map((v) => v / 1e6), backgroundColor: C.ink,
+            borderRadius: h.centreDrugs != null ? { topLeft: 0, topRight: 0, bottomLeft: 8, bottomRight: 8 } : 8 },
+          { label: "Centrové léky", data: [f.v25.cl, f.v26.cl, f.v27.cl].map((v) => v / 1e6), backgroundColor: C.accent,
+            borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 } },
         ].filter((ds) => h.centreDrugs != null || ds.label !== "Centrové léky"),
       },
       options: {
