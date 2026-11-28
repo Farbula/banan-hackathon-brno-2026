@@ -947,6 +947,11 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 .demo-sugg { margin-top: 10px; }
 /* nezávislý odhad skutečnosti ve Strukturách péče */
 th.own-est, td.own-est { background: rgba(245, 190, 0, 0.12); }
+/* celý sloupec žlutě i v šedých řádcích skupin, při najetí myší a ve vybraném řádku (žlutá vrstva přes podklad řádku) */
+tr.group td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), var(--fill); }
+tr.seg:hover td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), #fffbeb; }
+html[data-look="plain"] tr.seg:hover td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), #fafaf7; }
+tr.sel td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), var(--accent-soft) !important; }
 
 /* stupnice pod posuvníkem růstu nákladů ve výhledu (vlastní třída, .range-scale používá pásmo neistoty v premium.css) */
 .out-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
