@@ -1022,6 +1022,13 @@
     return { acute, cl, v25, v26, v27, t25: tot(v25), t26: tot(v26), t27: tot(v27), sysShare: (h.zp / (acute.sys25 + cl.sys25)) * 100 };
   }
 
+  // barvy koláče výnosů: úhrady pojišťoven v odstínech žluté (u NOC jedna za každého člena),
+  // ostatní výnosy v neutrálních odstínech; každá položka má jinou barvu
+  function hospRevColors(items) {
+    const zp = ["#f5b800", "#ffdc5c", "#a87900", "#ffeeb0"], other = [C.ink, C.grayDark, C.violet, C.gray, "#d9d9de", "#5c5d68"];
+    let iz = 0, io = 0;
+    return items.map((r) => (r.zp ? zp[iz++ % zp.length] : other[io++ % other.length]));
+  }
   function renderHospitals() {
     const h = H[state.hosp];
     const banner = document.getElementById("hospBanner");
@@ -1079,7 +1086,7 @@
 
     chart("chHospRev", {
       type: "doughnut",
-      data: { labels: h.revenue.map((r) => r.label), datasets: [{ data: h.revenue.map((r) => r.value / 1e3), backgroundColor: h.revenue.map((r, n) => (r.zp ? C.accent : [C.ink, C.grayDark, C.violet, C.gray, "#ffe699"][n % 5])) }] },
+      data: { labels: h.revenue.map((r) => r.label), datasets: [{ data: h.revenue.map((r) => r.value / 1e3), backgroundColor: hospRevColors(h.revenue), borderColor: "#fff", borderWidth: 2 }] },
       options: { maintainAspectRatio: false, plugins: { legend: { position: "right" }, tooltip: { callbacks: { label: (c) => `${c.label}: ${nf(0).format(c.raw)} mil. Kč (${nf(1).format(h.revenue[c.dataIndex].pct)} %)` } } } },
     });
 
