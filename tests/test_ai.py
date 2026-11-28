@@ -73,6 +73,17 @@ def test_scenario():
     check_request(calls[-1], "scenario")
 
 
+def check_nested(schema, where):
+    """Strukturovaný výstup i ve vnořených objektech: všechna pole povinná a žádná navíc."""
+    if schema.get("type") == "object":
+        check_schema(schema, where)
+        for k, v in schema["properties"].items():
+            check_nested(v, f"{where}.{k}")
+    elif schema.get("type") == "array":
+        check_nested(schema["items"], f"{where}[]")
+
+
+
 def test_errors_are_readable():
     payload = {"answer": "", "reasons": [], "sources": [], "not_in_data": ""}
     for stop, words in (("refusal", "odmítl"), ("max_tokens", "useknuta")):

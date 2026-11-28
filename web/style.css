@@ -939,10 +939,17 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 @media print { .pdf-wait { display: none !important; } }
 
 /* import vedle exportu */
+#pdfExport[hidden] { display: none; }
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .import-menu { min-width: 290px; }
+.export-menu button[hidden] { display: none; }
+.imp-year { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px 4px; font-size: 13px; font-weight: 600; }
+.imp-year .req { color: #c0392b; }
+.imp-year input { width: 110px; font: inherit; font-weight: 500; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.18); background: #fff; color: var(--ink); }
+.imp-year input.bad { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192, 57, 43, 0.18); }
+.imp-year-msg { color: #c0392b !important; }
 .import-menu code { font-size: 11px; }
-#impBtn.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
+.import > button.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
 #impStatus { margin: 10px 0 0; }
 
 /* demo režim AI asistenta */
@@ -950,6 +957,11 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 .demo-sugg { margin-top: 10px; }
 /* nezávislý odhad skutečnosti ve Strukturách péče */
 th.own-est, td.own-est { background: rgba(245, 190, 0, 0.12); }
+/* celý sloupec žlutě i v šedých řádcích skupin, při najetí myší a ve vybraném řádku (žlutá vrstva přes podklad řádku) */
+tr.group td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), var(--fill); }
+tr.seg:hover td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), #fffbeb; }
+html[data-look="plain"] tr.seg:hover td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), #fafaf7; }
+tr.sel td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), var(--accent-soft) !important; }
 
 /* stupnice pod posuvníkem růstu nákladů ve výhledu (vlastní třída, .range-scale používá pásmo neistoty v premium.css) */
 .out-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
@@ -958,3 +970,29 @@ th.own-est, td.own-est { background: rgba(245, 190, 0, 0.12); }
 /* graf „Nejvíc přidá“: popisky na dva řádky potřebují víc místa */
 .chart.chart-tall { height: 440px; }
 @media print { .chart.chart-tall { height: 360px !important; } }
+
+/* Struktury péče: výběr porovnávaných let */
+.cmp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.cmp-bar .cmp-l { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.cmp-bar button { font: inherit; font-size: 13px; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 0; background: var(--accent-soft); color: var(--ink); }
+.cmp-bar button.on { background: var(--ink); color: #fff; }
+.cmp-bar .cmp-own { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: 6px; font-size: 13px; color: var(--muted); }
+.cmp-bar .cmp-own select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.15); background: #fff; color: var(--ink); }
+
+/* rozbalený seznam výběrů Od/do (Struktury péče) a Kontext (AI asistent): místo systémového seznamu
+   karta jako ostatní menu stránky, větší zaoblené položky, při najetí světle žlutá (web/app.js: select[data-pop]) */
+.sel-pop {
+  position: fixed; z-index: 200; max-height: min(360px, 60vh); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+.sel-pop button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink);
+  padding: 10px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.sel-pop button + button { margin-top: 2px; }
+.sel-pop button:hover, .sel-pop button:focus-visible { background: #fff7d1; outline: none; box-shadow: none; }
+.sel-pop button.on { font-weight: 600; background: var(--accent-soft); }
+.sel-pop button.on::after { content: "✓"; font-size: 13px; color: var(--ink); }
+.sel-pop button:disabled { color: var(--faint); cursor: default; background: none; }

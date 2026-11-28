@@ -42,10 +42,13 @@ Hodnota `0` limit vypne. Při překročení server vrátí 429 se srozumitelnou 
 
 ## AI asistent
 
-- **Zeptej se simulátoru:** otázka v češtině → AI vrátí parametry scénáře (JSON) → čísla spočítá `web/model.js` → AI je slovy popíše. AI sama nic nepočítá.
-- **Vysvětli a zdůvodni:** otázka „proč / jak / odkud“ k vybrané části stránky (nebo k celému simulátoru) → AI dostane text této části (tabulky, závěry) a metodiku a odpoví jen z nich, se zdrojem. Každá záložka má tlačítko „Zeptat se AI“. Otázku na vysvětlení položenou do „Zeptej se simulátoru“ AI rozpozná a odpoví stejně.
-- **Čtečka vyhlášky:** AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a citlivostní analýzu. U let 2025–2027 se výsledek porovná s ručně ověřenými hodnotami (počet shodných čísel). U roku 2027 lze simulátor přepočítat s vytěženými parametry.
-- Model `claude-opus-5-5`, strukturovaný výstup (JSON schéma), při odmítnutí automatický záložní model.
+AI asistent je **chat v záložce „AI asistent“**. Jedno pole na otázku, konverzace pod sebou, Enter odešle, „Nový chat“ ji smaže:
+
+- **Vysvětlení** („Proč je saldo záporné?“): AI dostane text části stránky zvolené v **Kontext** a metodiku, odpoví jen z nich se zdroji (`/api/why`).
+- **Scénář** („Co když nemocnice dostanou o 1 % víc?“): AI otázku převede na scénář (`/api/scenario`), čísla spočítá `web/model.js`, AI je jen popíše (`/api/explain`). Odpověď má salda 2027–2029 a tlačítko „Otevřít ve Scénářích“.
+- Návrhy otázek se řídí Kontextem, pod každou odpovědí jsou 3 další (střídají se, už položené se nenabízí).
+- Režimy: **živá AI** (server s `ANTHROPIC_API_KEY`), jinak **demo** (`web/demo.js`, bez klíče i bez internetu). Když živá AI selže nebo narazí na limit, odpověď se vezme z dema.
+- Pod chatem je **Čtečka vyhlášky** (AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech).
 
 ## Demo režim (bez API klíče a bez internetu)
 
@@ -117,9 +120,23 @@ python tests/test_import.py # nahrání vlastních sešitů (.xlsx)
 
 Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou hodnotu v `tests/model.test.js` a do PR napište proč.
 
-## Import vlastních dat (tlačítko Import vedle Export PDF)
+## Import vlastních dat (tlačítka „Přidat vyhlášku“ a „Přidat data“ vedle Exportovat PDF)
 
-Úpravy platí jen v otevřeném prohlížeči, do dat se nic neukládá. Soubor jde nahrát přes menu nebo přetáhnout na tlačítko.
+Úpravy platí jen v otevřeném prohlížeči, do dat se nic neukládá. Soubor jde nahrát přes menu nebo přetáhnout na příslušné tlačítko.
+
+V obou menu je **povinný rok**, bez něj se soubor nenahraje (ani přetažením):
+- **Přidat vyhlášku**: rok ÚV, jen roky, pro které simulátor parametry má (`data/mz/`). Import změní parametry právě toho roku. Soubor s jiným rokem (JSON `year` / `source`, rok vytěžený z PDF) se odmítne.
+- **Přidat data**: u sešitů a scénáře rok ÚV, pro kterou jsou. Sešity se odmítnou, když nesedí s `target` v configu (pro jiný rok nahrajte vlastní `config.json`). Scénář jen pro ÚV, kterou simulátor právě počítá. U výroční zprávy rok, za který je, a musí sedět s rokem ve zprávě. Server dostane rok v poli `year` a kontroluje ho také.
+
+**Přidat vyhlášku** (.pdf, .xlsx, .json, .csv), „Vrátit původní vyhlášku“:
+- **PDF důvodové zprávy MZ**: tabulku nákladů po segmentech vytěží AI (`POST /api/extract-upload`, potřebuje `ANTHROPIC_API_KEY`), chybějící segmenty zůstanou původní a stránka ukáže, kolik hodnot sedí s ručně ověřenými.
+- **XLSX**: první list ve stejném tvaru jako CSV indexů níže (`POST /api/xlsx-table` ho jen přečte).
+- JSON parametrů MZ a CSV indexů jako dosud.
+
+**Přidat data** (.xlsx, .csv, .pdf, scénář .json), „Vrátit původní data“:
+- **Účty pojišťoven jako .xlsx nebo .csv** (lze kombinovat). CSV je jeden list: `<sešit>.csv` pro jednolistový sešit, u sešitů s více listy `<sešit>__<název listu>.csv` (např. `Základní fond zdravotního pojištění - VZ 2025__2 ZFZP saldo.csv` a `…__1 ZUK.csv`). Oddělovač `;`, `,` nebo tabulátor, kódování UTF-8 i Windows-1250.
+- **Výroční zpráva pojišťovny (.pdf)**: AI vytěží tabulku nákladů na zdravotní služby (`POST /api/insurer-report`), server řádky převede na segmenty stejně jako sešity a odmítne výsledek, když součet segmentů nesedí s celkovými náklady. Nahradí skutečnost té pojišťovny za rok zprávy (jen roky, které jsou v `config.json` jako skutečnost), souhrny SZP a všech pojišťoven se přepočítají. Příjmy a fond zůstanou ze sešitů.
+- Scénář (.json) a stažení aktuálního scénáře.
 
 - **Scénář (.json)**: `ins`, `baseMode`, `incomeAdjPct`, `groupAdjPct` (`{"Nemocnice": 1.5}`), `sensitivity` (pole id rizik), `outlookCostPct`, `outlookIncomeAdjPct`. Vzor: „Stáhnout aktuální scénář“.
 - **Parametry vyhlášky MZ (.json)** ve tvaru `data/mz/uv<rok>.json`: `seg` (`[základ, odhad, (ZPP)]`), volitelně `income`, `other_funds`. Použijí se pro cílový rok.
@@ -127,6 +144,6 @@ Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou h
 
 - **Účty pojišťoven (.xlsx)**, menu „Nahrát účty pojišťoven“ nebo přetažení sešitů na tlačítko: sešity nákladů na zdravotní služby a základního fondu pojmenované jako v `data/config.json` (velikost písmen a diakritika nevadí). Pro jiný cílový rok (např. ÚV 2028) nahrajte i vlastní `config.json` a parametry MZ `uv<rok>.json`; co nenahrajete, vezme se z `data/`. Zpracuje je **server** (`POST /api/build-data`) stejným kódem jako `tools/build_data.py`, chyby vrátí srozumitelně (chybějící sešit, list, sloupec). Výsledná data platí jen v otevřené záložce prohlížeče (sessionStorage), nikam se neukládají. Pruh důvěryhodnosti se skryje a AI dostane poznámku, že čísla jsou z nahraných sešitů. Na statickém hostingu bez serveru nefunguje.
 
-„Vrátit původní data“ obnoví parametry MZ z `web/data.js`, po nahrání sešitů vrátí data simulátoru.
+„Vrátit původní vyhlášku“ obnoví parametry MZ z `web/data.js`, „Vrátit původní data“ po nahrání sešitů vrátí data simulátoru.
 
 Kontrola: `python tests/test_import.py` (sešity vyrobí `tests/make_workbooks.py`, i posunuté na ÚV 2028).

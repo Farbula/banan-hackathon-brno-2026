@@ -378,8 +378,8 @@
     ["Doprava a záchranka", ["doprav", "zachran", "zzs"]],
     ["Léky a prostředky (mimo vyhlášku)", ["recept", "lekarn", "pomuck", "prostredk", "leky na"]],
   ];
-  const UP = ["vic", "viac", "vyss", "draz", "rychlej", "zvys", "naros", "pridaj", "pridat", "navys", "nad "];
-  const DOWN = ["mene", "menej", "mensi", "niz", "pomalej", "sniz", "usetr", "slabs", "pod ", "klesn", "uber"];
+  const UP = ["vic", "viac", "vyss", "draz", "rychlej", "zvys", "naros", "narast", "stoup", "vzros", "pridaj", "pridat", "navys", "nad "];
+  const DOWN = ["mene", "menej", "mensi", "niz", "pomalej", "sniz", "usetr", "slabs", "pod ", "kles", "propad", "spadn", "uber"];
   const SENS_STEMS = {
     vyber: ["vyssi vyber", "vyber pojistn"], naklady26: ["nizsi naklady", "trend"], provoz: ["uspor", "provozni fond"],
     ezadanka: ["zadank"], tep: ["endoprot", "tep"], sestry: ["sestr"], alzheimer: ["alzheim"], ockpers: ["ockovan personal", "ockovani person"],
@@ -394,9 +394,11 @@
 
     // pojišťovna
     const insTok = tokens.find((x) => INS_TOKENS[x]);
+    sc.insExplicit = true;
     if (insTok) sc.ins = INS_TOKENS[insTok];
     else if (has(t, ["zamestnanec", "szp"])) sc.ins = "SZP";
-    else if (has(t, ["cely system", "celem system", "cely sytem", "vsechny pojist", "vsetky poist", "cely trh"])) sc.ins = "ALL";
+    else if (has(t, ["cely system", "celem system", "cely sytem", "vsechny pojist", "vsetky poist", "cely trh", "vsechny", "vsetky"])) sc.ins = "ALL";
+    else sc.insExplicit = false;
 
     // vysvětlení místo scénáře
     const hasNumber = /\d/.test(t.replace(/\b(19|20)\d\d\b/g, ""));
