@@ -1145,12 +1145,10 @@
     const p = Object.assign({}, HM.defaults(rate), hop, { cap: hsrc.mode === "own" ? hsrc.cap || 0 : 0 });
     return HM.pnl(b, f, p, years).result;
   }
-  // ztrátový úsek posuvníku: kde by výsledek vyšel záporný, když ostatní posuvníky stojí ve výchozí poloze.
-  // Hranice se tak při tažení jiného posuvníku nehýbe; mění se jen s podmínkami úhrady (vyhláška,
-  // pojišťovna, údaje od pojišťovny), základem 2026 a nemocnicí. Celkový výsledek ukazuje karta vpravo.
+  // ztrátový úsek posuvníku (ostatní posuvníky, jak jsou): kde je výsledek < 0
   function lossZone(el, fn) {
     const min = +el.min, max = +el.max, r0 = fn(min), r1 = fn(max);
-    if (r0 >= 0 && r1 >= 0) { clearZone(el); return null; }
+    if (r0 >= 0 && r1 >= 0) { delete el.dataset.loss; delete el.dataset.limit; return null; }
     if (r0 < 0 && r1 < 0) { el.dataset.loss = "all"; el.dataset.limit = min; return { side: "all" }; }
     let lo = min, hi = max;
     for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if ((fn(mid) < 0) === (r0 < 0)) lo = mid; else hi = mid; }
@@ -1159,42 +1157,18 @@
     return { side, x };
   }
   function clearZone(el) { delete el.dataset.loss; delete el.dataset.limit; }
-  const zoneCache = {};
   function hospZones(h) {
-    const hs = state.hsrc, years = +Y0 - h.year;
-    const opt0 = { ...state.opt, groupAdjPct: Object.fromEntries(GROUPS.map((g) => [g, 0])) };
-    // podmínky úhrady: celé (určují hranice provozu) a bez údajů ze smlouvy (pro posuvníky smlouvy samotné)
-    const condFull = { ...hs }, condBase = { ...hs, acute: null, cl: null, cap: 0 };
-    // náklady ve výchozí poloze pevně podle podmínek, aby se nehýbaly s posuvníkem, pro který hranici hledáme
-    const hopFixed = (cond) => {
-      const keep = state.hsrc; state.hsrc = cond; const f = hospU(h, opt0); state.hsrc = keep;
-      const d = HM.defaults(HM.uhrRate(f, years)); delete d.cap; return d;
-    };
-    const calc = (key, build) => {
-      if (zoneCache[key]) return zoneCache[key];
-      const res = {};
-      Object.entries(build()).forEach(([id, fn]) => { const el = document.getElementById(id); lossZone(el, fn); res[id] = { loss: el.dataset.loss, limit: el.dataset.limit }; });
-      return (zoneCache[key] = res);
-    };
-    const base = [h.key, opt0.baseMode];
-    const zOps = calc(JSON.stringify([...base, condFull]), () => {
-      const hf = hopFixed(condFull), z = {};
-      HOP.forEach((s) => (z["hop_" + s.k] = (x) => hospResult(h, opt0, condFull, { ...hf, [s.k]: x })));
-      if (hs.mode !== "own") GROUPS.forEach((g, n) => {
-        if (["Nemocnice", "Centrové léky"].includes(g))
-          z["g_" + n] = (x) => hospResult(h, { ...opt0, groupAdjPct: { ...opt0.groupAdjPct, [g]: x } }, condFull, hf);
-      });
-      return z;
+    const opt = state.opt, hs = state.hsrc, hop = state.hop;
+    HOP.forEach((s) => lossZone(document.getElementById("hop_" + s.k), (x) => hospResult(h, opt, hs, { ...hop, [s.k]: x })));
+    HSRC.forEach((s) => {
+      const el = document.getElementById("hs_" + s.k);
+      if (hs.mode === "own") lossZone(el, (x) => hospResult(h, opt, { ...hs, [s.k]: x }, hop)); else clearZone(el);
     });
-    const zHs = hs.mode !== "own" ? {} : calc(JSON.stringify([...base, condBase, "hs"]), () => {
-      const hf = hopFixed(condBase), z = {};
-      HSRC.forEach((s) => (z["hs_" + s.k] = (x) => hospResult(h, opt0, { ...condBase, [s.k]: x }, hf)));
-      return z;
-    });
-    const all = { ...zOps, ...zHs };
-    [...HOP.map((s) => "hop_" + s.k), ...HSRC.map((s) => "hs_" + s.k), ...GROUPS.map((g, n) => "g_" + n)].forEach((id) => {
-      const el = document.getElementById(id), zz = all[id];
-      if (zz && zz.loss) { el.dataset.loss = zz.loss; el.dataset.limit = zz.limit; } else clearZone(el);
+    GROUPS.forEach((g, n) => {
+      const el = document.getElementById("g_" + n);
+      if (hs.mode !== "own" && ["Nemocnice", "Centrové léky"].includes(g))
+        lossZone(el, (x) => hospResult(h, { ...opt, groupAdjPct: { ...opt.groupAdjPct, [g]: x } }, hs, hop));
+      else clearZone(el);
     });
   }
 
@@ -1222,7 +1196,7 @@
     };
     document.getElementById("hospOpsYears").textContent = `${h.year} → ${Y0}`;
     document.getElementById("hospOpsHint").innerHTML =
-      `Šrafovaný úsek posuvníku = tady by nemocnice v roce ${Y0} skončila ve <b>ztrátě</b> (ostatní posuvníky ve výchozí poloze). Když je v něm jezdec, zčervená. Celkový výsledek všech posuvníků najednou je vpravo. ` +
+      `Šrafovaný úsek posuvníku = nemocnice by v roce ${Y0} skončila ve <b>ztrátě</b> (při ostatních posuvnících, jak jsou). Když je posuvník v něm, zčervená. ` +
       `Výchozí poloha nákladů = růst jako úhrady za péči podle ${state.hsrc.mode === "uv" ? "vyhlášky" : state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : "smlouvy"}: <b>${nf(1).format(rate)} % ročně</b>. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.` +
       (h.key === "NOC" ? " NOC Brno je součet MOÚ, FN Brno a FNUSA." : "");
     HOP.forEach((s) => {
