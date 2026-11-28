@@ -721,14 +721,21 @@
       data: {
         labels: s.map((p) => [p.year, p.kind]),
         datasets: [
-          { type: "bar", label: "Náklady (mil. Kč)", data: s.map((p) => p.seg[k] / 1e3), backgroundColor: s.map((p) => (+p.year >= T ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, order: 2 },
+          { type: "bar", label: "Náklady (mil. Kč)", data: s.map((p) => p.seg[k] / 1e3), backgroundColor: s.map((p) => (+p.year >= T ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, yAxisID: "y", order: 2 },
           { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && s[i - 1].seg[k] ? growth(p.seg[k], s[i - 1].seg[k]) : null)), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
         ],
       },
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-        scales: { y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "%" } } },
-        plugins: { tooltip: { callbacks: { title: (it) => it[0].label.replace(",", " · ") } } },
+        // obě osy výslovně: bez osy "y" by Chart.js dal sloupce (mil. Kč) na osu procent
+        scales: {
+          y: { position: "left", beginAtZero: true, title: { display: true, text: "mil. Kč" } },
+          y2: { position: "right", grace: "15%", grid: { drawOnChartArea: false }, title: { display: true, text: "meziroční růst %" }, ticks: { callback: (v) => nf(1).format(v) + " %" } },
+        },
+        plugins: { tooltip: { callbacks: {
+          title: (it) => it[0].label.replace(",", " · "),
+          label: (c) => c.datasetIndex === 1 ? `Meziroční růst: ${pct(c.raw)}` : `Náklady: ${nf(0).format(c.raw)} mil. Kč`,
+        } } },
       },
     });
     // poznámky k segmentu z dat (config → segments.note / notes podle roku), jen pro roky zobrazené v řadě
