@@ -74,6 +74,13 @@
         </div>
       </div>
       <p class="sub">Kolik bude péče stát, kdo to zaplatí a jestli na to budou peníze. ÚV 2025 → 2027, výhled do 2029.</p>
+      <div class="scen-mode" id="scenModeBar">
+        <span class="scen-mode-l" id="scenModeLabel">Scénář pro</span>
+        <div class="segmented" id="scenModeSeg" role="radiogroup" aria-labelledby="scenModeLabel">
+          <button type="button" role="radio" data-mode="ins">Pojišťovnu</button>
+          <button type="button" role="radio" data-mode="hosp">Nemocnici</button>
+        </div>
+      </div>
       <div class="ins-picker" id="insPicker">
         <div class="ins-head"><span class="ins-label" id="insPickLabel">Zobrazit pojišťovnu</span><span class="ins-hint">čísla na celé stránce se přepočítají</span></div>
         <div class="ins-chips" id="insChips" role="radiogroup" aria-labelledby="insPickLabel"></div>
@@ -172,20 +179,21 @@
               </select>
               <span class="field-note">MZ vezme rozpočet pojišťoven na rok 2026 a opraví ho na to, kolik se letos skutečně utratí. „Plán pojišťoven“ je jejich rozpočet bez opravy. Doporučujeme „Podle MZ“, stejně počítá ministerstvo.</span>
             </div>
-            <label class="row">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
+            <label class="row ins-only">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
               <input type="range" id="incAdj" min="-3" max="3" step="0.1" value="0">
               <span class="impact" id="incImp"></span>
             </label>
-            <h3>Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)</h3>
+            <h3 id="groupHead">Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)</h3>
+            <p class="field-note hosp-only">Nemocnice dostane víc, když úhrady akutní péče nebo centrových léků porostou rychleji, než počítá vyhláška. Stejné nastavení se promítne i do scénáře pojišťoven.</p>
             <div id="groupSliders"></div>
             <button id="reset" class="secondary">Vrátit výchozí nastavení</button>
           </div>
-          <div class="card">
+          <div class="card ins-only">
             <h2><span class="step">3</span>Zapněte rizika a příležitosti</h2>
             <p class="hint">Citlivostní analýza z důvodové zprávy k ÚV 2027 (str. 8–10). Zapnuté položky se promítnou do salda.</p>
             <div id="sensList"></div>
           </div>
-          <div class="card">
+          <div class="card ins-only">
             <h2><span class="step">4</span>Výhled 2028–2029</h2>
             <p class="hint">Pro tyto roky vyhláška ještě není, dopočítává je model.</p>
             <label class="row">Růst nákladů ročně <span class="val" id="outVal">jako ÚV 2027</span>
@@ -321,7 +329,7 @@
     </section>
   </main>
   <div class="scen-bar" id="scenBar" aria-hidden="true">
-    <div><div class="l">Saldo 2027</div><b id="scenBarV"></b></div>
+    <div><div class="l" id="scenBarL">Saldo 2027</div><b id="scenBarV"></b></div>
     <span class="d" id="scenBarD"></span>
     <button class="btn-light" id="scenBarGo">Detail</button>
   </div>

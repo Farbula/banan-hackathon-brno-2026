@@ -868,3 +868,17 @@ tr.pick.sel td { background: var(--banan-ink) !important; color: #fff; }
 tr.pick.sel td:first-child { background: var(--banan-ink) !important; box-shadow: inset 3px 0 0 var(--banan-yellow), -6px 0 0 var(--card); }
 tr.pick.sel td.pos { color: #5ee69a; } tr.pick.sel td.neg { color: #ff9a9c; }
 tr.pick.sel .band-cell { color: rgba(255, 255, 255, 0.6); }
+
+/* Scénáře: přepínač Pojišťovna / Nemocnice nad výběrem */
+.scen-mode { display: none; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+body.on-scen .scen-mode { display: flex; }
+body.on-scen .scen-mode + .ins-picker, body.on-scen .scen-mode ~ .ins-picker { margin-top: 12px; }
+.scen-mode-l { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.scen-mode .segmented { margin-top: 0; background: rgba(255, 255, 255, 0.55); box-shadow: 0 0 0 1px var(--line); }
+/* režim nemocnice: jen posuvníky, které úhrady nemocnice ovlivňují */
+.hosp-only { display: none; }
+body.scen-hosp .hosp-only { display: block; }
+body.scen-hosp .ins-only { display: none; }
+body.scen-hosp #groupSliders label.row:not([data-hosp]) { display: none; }
+body.scen-hosp #groupSliders { display: flex; flex-direction: column; }
+body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }

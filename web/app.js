@@ -134,7 +134,11 @@
     hs.value = k; hs.onchange();
   }
   hospChipsEl.addEventListener("click", (e) => { const b = e.target.closest("[data-hosp]"); if (b) pickHosp(b.dataset.hosp); });
-  const isHospTab = () => document.querySelector(".tab.active").id === "nemocnice";
+  state.scenMode = "ins";
+  const isHospTab = () => {
+    const t = document.querySelector(".tab.active").id;
+    return t === "nemocnice" || (t === "scenare" && state.scenMode === "hosp");
+  };
 
   // šipky vlevo/vpravo přepínají jako u přepínače
   [[chipsEl, "ins", () => state.ins, pickIns], [hospChipsEl, "hosp", () => state.hosp, pickHosp]].forEach(([el, key, cur, pick]) =>
@@ -311,7 +315,7 @@
   const gs = document.getElementById("groupSliders");
   GROUPS.forEach((g) => {
     const id = "g_" + GROUPS.indexOf(g);
-    gs.insertAdjacentHTML("beforeend", `<label class="row">${g} <span class="val" id="${id}v">0 p. b.</span><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="impact" id="${id}i"></span></label>`);
+    gs.insertAdjacentHTML("beforeend", `<label class="row" data-group="${g}"${["Nemocnice", "Centrové léky"].includes(g) ? " data-hosp" : ""}><span class="gname">${g}</span> <span class="val" id="${id}v">0 p. b.</span><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="impact" id="${id}i"></span></label>`);
   });
   GROUPS.forEach((g, n) => {
     const el = document.getElementById("g_" + n);
@@ -345,10 +349,26 @@
     { id: "prijmy", name: "Slabší výběr pojistného", desc: `Příjmy ${Y0} o 2 % pod predikcí MZ`, sc: { incomeAdjPct: -2 } },
   ].filter((p) => !p.sc.groupAdj || p.sc.groupAdj.every((g) => GROUPS.includes(g.group)));
   state.preset = "vyhlaska";
+  // předvolby pro scénář nemocnice: mění jen růst úhrad nemocnic a centrových léků
+  const PRESETS_H = [
+    { id: "vyhlaska", name: "Podle vyhlášky", desc: "Úhrady rostou přesně podle ÚV", sc: {} },
+    { id: "h_nem_up", name: "Štědřejší vyhláška", desc: "Akutní péče v nemocnicích +1 p. b.", sc: { groupAdj: [{ group: "Nemocnice", pp: 1 }] } },
+    { id: "h_nem_down", name: "Úspornější vyhláška", desc: "Akutní péče v nemocnicích −1 p. b.", sc: { groupAdj: [{ group: "Nemocnice", pp: -1 }] } },
+    { id: "h_cl_up", name: "Dražší centrová léčba", desc: "Centrové léky +3 p. b. (nové léky)", sc: { groupAdj: [{ group: "Centrové léky", pp: 3 }] } },
+    { id: "h_both", name: "Nemocnice i léky rostou", desc: "Akutní péče +1 p. b., centrové léky +2 p. b.", sc: { groupAdj: [{ group: "Nemocnice", pp: 1 }, { group: "Centrové léky", pp: 2 }] } },
+  ].filter((p) => !p.sc.groupAdj || p.sc.groupAdj.every((g) => GROUPS.includes(g.group)));
+  const activePresets = () => (isHospTab() ? PRESETS_H : PRESETS);
+  document.getElementById("scenModeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (!b || b.dataset.mode === state.scenMode) return;
+    state.scenMode = b.dataset.mode;
+    if (!activePresets().some((p) => p.id === state.preset)) state.preset = null;
+    render();
+  });
   document.getElementById("presets").addEventListener("click", (e) => {
     const b = e.target.closest("[data-preset]");
     if (!b) return;
-    const p = PRESETS.find((x) => x.id === b.dataset.preset);
+    const p = activePresets().find((x) => x.id === b.dataset.preset);
     applyScenario(Object.assign({ ins: state.ins }, p.sc));
     state.preset = p.id;
     render();
@@ -410,6 +430,7 @@
     if (o.outlookCostPct != null) c.oc = o.outlookCostPct;
     if (o.outlookIncomeAdjPct) c.oi = o.outlookIncomeAdjPct;
     if (state.preset) c.p = state.preset;
+    if (state.scenMode === "hosp") { c.m = "h"; c.h = state.hosp; }
     return "#scenar=" + encodeURIComponent(JSON.stringify(c));
   }
   function scenarioFromHash() {
@@ -424,8 +445,9 @@
       o.outlookCostPct = c.oc == null ? null : +c.oc;
       o.outlookIncomeAdjPct = +c.oi || 0;
       if (c.i && (c.i === "ALL" || c.i === "SZP" || D.insurers.includes(c.i))) state.ins = c.i;
+      if (c.m === "h") { state.scenMode = "hosp"; if (c.h && (window.HOSPITALS || {})[c.h]) state.hosp = c.h; }
       state.opt = o;
-      state.preset = PRESETS.some((p) => p.id === c.p) ? c.p : null;
+      state.preset = [...PRESETS, ...PRESETS_H].some((p) => p.id === c.p) ? c.p : null;
       return true;
     } catch (e) { return false; }
   }
@@ -751,6 +773,16 @@
 
   // ------------------------------------------------------------ scénáře
   function renderScen() {
+    const hospNames = { Nemocnice: "Akutní péče v nemocnicích", "Centrové léky": "Centrové léky v nemocnicích" };
+    const hm = isHospTab() && H[state.hosp];
+    document.querySelectorAll("#groupSliders [data-group]").forEach((l) => {
+      l.querySelector(".gname").textContent = hm && hospNames[l.dataset.group] ? hospNames[l.dataset.group] : l.dataset.group;
+    });
+    document.getElementById("groupHead").textContent = hm
+      ? "Rychlejší nebo pomalejší růst úhrad než ve vyhlášce (p. b.)"
+      : "Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)";
+    document.getElementById("scenBarL").textContent = hm ? `Úhrady ${Y0} · ${H[state.hosp].short}` : `Saldo ${Y0}`;
+    if (hm) return renderScenHosp(H[state.hosp]);
     const base = M.forecast(state.ins, M.DEFAULTS), f = M.forecast(state.ins, state.opt);
 
     // karty připravených scénářů s výsledným saldem pro vybranou pojišťovnu
@@ -798,6 +830,47 @@
     bv.className = cls(f.saldo);
     countTo(bv, "bar", f.saldo, fmtBn);
     document.getElementById("scenBarD").textContent = Math.abs(dS) < 500 ? "jako vyhláška" : `${dS > 0 ? "+" : "−"}${bn(Math.abs(dS), 2)} proti vyhlášce`;
+  }
+
+  // scénář pro nemocnici: kolik dostane od všech pojišťoven (částky v tis. Kč)
+  function renderScenHosp(h) {
+    const base = hospForecast(h, M.DEFAULTS), f = hospForecast(h, state.opt);
+    const dMil = (v) => `${v >= 0 ? "+" : "−"}${nf(0).format(Math.abs(v) / 1e3)} mil. Kč`;
+    document.getElementById("presets").innerHTML = PRESETS_H.map((p) => {
+      const r = hospForecast(h, optFrom(p.sc)), dd = r.t27 - base.t27;
+      return `<button class="preset ${state.preset === p.id ? "on" : ""}" data-preset="${p.id}">
+        <span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span>
+        <span class="p-val">${bn(r.t27, 2)}</span><span class="p-desc ${Math.abs(dd) < 500 ? "" : cls(dd)}" style="min-height:0">${Math.abs(dd) < 500 ? "jako vyhláška" : dMil(dd) + " proti vyhlášce"}</span></button>`;
+    }).join("");
+    // dopad posuvníku na úhrady nemocnice
+    GROUPS.forEach((g, n) => {
+      const el = document.getElementById(`g_${n}i`);
+      const o = JSON.parse(JSON.stringify(state.opt)); o.groupAdjPct[g] = 0;
+      const v = f.t27 - hospForecast(h, o).t27;
+      el.textContent = Math.abs(v) < 500 ? "" : `${v >= 0 ? "přidá" : "ubere"} nemocnici ${nf(0).format(Math.abs(v) / 1e3)} mil. Kč v roce ${Y0}`;
+      el.className = "impact " + (v >= 0 ? "pos" : "neg");
+    });
+    const dT = f.t27 - base.t27;
+    document.getElementById("scenLede").innerHTML = Math.abs(dT) < 500
+      ? `Podle vyhlášky dostane ${h.short} v roce ${Y0} od všech pojišťoven <b>${bn(f.t27, 2)}</b>. Vyberte připravený scénář nebo posuňte posuvník.`
+      : `${h.short} dostane v roce ${Y0} <b class="${cls(dT)}">o ${nf(0).format(Math.abs(dT) / 1e3)} mil. Kč ${dT > 0 ? "víc" : "méně"}</b> než podle vyhlášky, celkem ${bn(f.t27, 2)}.`;
+    document.getElementById("resultTitle").textContent = `Výsledek scénáře · ${h.short}`;
+    const d = (a, b) => `<span class="${Math.abs(a - b) < 500 ? "" : cls(a - b)}">${Math.abs(a - b) < 500 ? "jako vyhláška" : dMil(a - b) + " proti vyhlášce"}</span>`;
+    document.getElementById("scenKpis").innerHTML = [
+      kpi(`Úhrady pojišťoven ${Y0}`, `<span id="scenSaldo">${bn(f.t27, 2)}</span>`, `${d(f.t27, base.t27)}<br><span class="band-note">${pct(growth(f.t27, f.t25))} proti skutečnosti ${h.year}</span>`, "", "dark wide"),
+      kpi(`Úhrady ${Ym1}`, bn(f.t26, 2), d(f.t26, base.t26)),
+      kpi(`Akutní péče ${Y0}`, bn(f.v27.acute, 2), `index ${nf(4).format(f.acute.i27)}`),
+      h.centreDrugs == null
+        ? kpi(`Centrové léky ${Y0}`, "neuvádí", "výroční zpráva je nemá zvlášť", "warn")
+        : kpi(`Centrové léky ${Y0}`, bn(f.v27.cl, 2), `index ${nf(4).format(f.cl.i27)}`),
+      kpi(`Úhrady ${h.year}`, bn(f.t25, 2), "skutečnost z výroční zprávy"),
+    ].join("");
+    const fmtBn = (v) => bn(v, 2);
+    countTo(document.getElementById("scenSaldo"), "scenH" + h.key, f.t27, fmtBn);
+    const bv = document.getElementById("scenBarV");
+    bv.className = "";
+    countTo(bv, "barH" + h.key, f.t27, fmtBn);
+    document.getElementById("scenBarD").textContent = Math.abs(dT) < 500 ? "jako vyhláška" : `${dMil(dT)} proti vyhlášce`;
   }
 
   // ------------------------------------------------------------ ověření
@@ -1034,7 +1107,13 @@
     paintIns();
     const active = document.querySelector(".tab.active").id;
     // záložka Nemocnice počítá za všechny pojišťovny dohromady, výběr pojišťovny tam nemá smysl
-    const noIns = active === "nemocnice";
+    const noIns = isHospTab();
+    document.body.classList.toggle("on-scen", active === "scenare");
+    document.body.classList.toggle("scen-hosp", active === "scenare" && noIns);
+    document.querySelectorAll("#scenModeSeg [data-mode]").forEach((x) => {
+      const on = x.dataset.mode === state.scenMode;
+      x.classList.toggle("on", on); x.setAttribute("aria-checked", on ? "true" : "false");
+    });
     document.body.classList.toggle("no-ins", noIns);
     document.body.classList.toggle("no-picker", active === "pojistovny");
     sel.disabled = noIns;
