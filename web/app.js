@@ -1150,7 +1150,13 @@
     // počkat na vykreslení grafů (bez animace), pak otevřít tisk
     // Grafy do tisku jako obrázky: Chart.js při přepnutí do tisku mění velikost plátna a stihne ho
     // vymazat dřív, než se překreslí, takže v PDF by grafy chyběly. Obrázek se už nemění.
-    requestAnimationFrame(() => requestAnimationFrame(() => { snapshotCharts(); keepTogether(); window.print(); }));
+    // Obrázek z data: URL se dekóduje asynchronně – tisk otevřeme až po načtení všech obrázků,
+    // jinak by v PDF zůstala prázdná místa.
+    requestAnimationFrame(() => requestAnimationFrame(async () => {
+      await snapshotCharts();
+      keepTogether();
+      window.print();
+    }));
   }
   pdfBtn.onclick = (e) => {
     e.stopPropagation();
@@ -1162,8 +1168,11 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pdfMenu.hidden) { pdfMenu.hidden = true; pdfBtn.focus(); } });
   // grafy přizpůsobit šířce stránky i při tisku přes Ctrl+P
   // tisk přes Ctrl+P (bez tlačítka): grafy přepočítat na šířku stránky a po tisku vrátit
+  // Vrací Promise, která se splní, až jsou všechny obrázky načtené. Plátno se v tisku skryje jen
+  // u grafu, jehož obrázek je opravdu načtený (třída ready), jinak se vytiskne samo plátno.
   function snapshotCharts() {
     clearSnapshots();
+    const waits = [];
     document.querySelectorAll("main .chart canvas").forEach((cv) => {
       if (!cv.width || !cv.height) return;
       try {
@@ -1172,9 +1181,13 @@
         img.alt = "";
         img.src = cv.toDataURL("image/png");
         cv.after(img);
+        const ready = () => img.naturalWidth && img.classList.add("ready");
+        waits.push((img.decode ? img.decode() : new Promise((r) => (img.onload = r))).then(ready, ready));
       } catch (e) { /* plátno nejde přečíst – v tisku zůstane samo plátno */ }
     });
     document.body.classList.add("has-snapshots");
+    // pojistka: nečekat déle než 1,5 s
+    return Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 1500))]);
   }
   // Karta s tabulkou, která se vejde na jednu stránku A4, se v tisku nerozdělí (class keep).
   // Delší tabulky se zalomit musí. Výška stránky A4 bez okrajů je asi 1015 px, necháme rezervu.
