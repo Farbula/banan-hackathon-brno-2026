@@ -26,3 +26,17 @@ body.scen-hosp #groupSliders label.row { margin: 26px 0 22px; }
 #hospOpsCard h3 { margin-top: 0; }
 .gnote { display: none; }
 body.scen-hosp .gnote { display: block; margin: 4px 0 6px; font-weight: 400; }
+
+/* podmínky úhrady: vyhláška / podle pojišťovny / údaje od pojišťovny */
+#hsrcField { margin: 6px 0 18px; }
+#hsrcField .segmented { margin-top: 8px; }
+#hsrcField .hsrc-ins, #hsrcOwn { display: none; }
+body.hs-mode-ins #hsrcField .hsrc-ins { display: block; margin: 14px 0 6px; }
+body.hs-mode-own #hsrcOwn { display: block; }
+#hsrcField .field-note { display: block; margin-top: 8px; }
+/* s údaji od pojišťovny se nepoužijí posuvníky a předvolby podle vyhlášky */
+body.scen-hosp.hs-mode-own #groupSliders, body.scen-hosp.hs-mode-own #groupHead, body.scen-hosp.hs-mode-own #groupHead + .field-note,
+body.scen-hosp.hs-mode-own .presets-card { display: none; }
+/* popisek značky u kraje posuvníku nesmí přetéct ven */
+.vy-mark.edge-l i { transform: translate(-6px, -100%); }
+.vy-mark.edge-r i { transform: translate(calc(-100% + 6px), -100%); }

@@ -460,6 +460,7 @@
   }
   document.getElementById("reset").onclick = () => {
     state.hop = {};
+    state.hsrc = { ...state.hsrc, acute: null, cl: null, cap: 0 };
     state.opt = JSON.parse(JSON.stringify(M.DEFAULTS));
     syncControls();
     state.preset = "vyhlaska";
@@ -1046,6 +1047,75 @@
   // ukazuje tuto hranici, za ní (šrafovaně) rostou náklady rychleji, než vyhláška platí.
   const HM = window.HOSPMODEL;
   state.hop = {};
+  // podmínky úhrady nemocnici: vyhláška (celý systém), konkrétní pojišťovna, nebo údaje od pojišťovny zadané ručně
+  state.hsrc = { mode: "uv", ins: "111", acute: null, cl: null, cap: 0 };
+  const hsrcIns = document.getElementById("hsrcIns");
+  hsrcIns.innerHTML = D.insurers.map((i) => `<option value="${i}">${i} ${insName(i)}</option>`).join("");
+  hsrcIns.value = state.hsrc.ins;
+  hsrcIns.onchange = () => { state.hsrc.ins = hsrcIns.value; render(); };
+  document.getElementById("hsrcSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]");
+    if (b && b.dataset.v !== state.hsrc.mode) { state.hsrc.mode = b.dataset.v; render(); }
+  });
+  const HSRC = [
+    { k: "acute", name: "Růst úhrady za péči podle smlouvy", unit: "% ročně", min: 0, max: 10, step: 0.1 },
+    { k: "cl", name: "Růst úhrady centrových léků", unit: "% ročně", min: -5, max: 15, step: 0.1 },
+    { k: "cap", name: "Péči navíc platí plně do", unit: "% objemu", min: 0, max: 10, step: 0.5 },
+  ];
+  document.getElementById("hsrcOwn").innerHTML = HSRC.map((s) => `<label class="row hop-row">${s.name} <span class="val" id="hs_${s.k}v"></span>
+      <span class="field-note" id="hs_${s.k}n"></span>
+      <span class="rng-wrap"><input type="range" id="hs_${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">
+        <span class="vy-mark" id="hs_${s.k}m" aria-hidden="true"><i></i></span></span></label>`).join("");
+  HSRC.forEach((s) => document.getElementById("hs_" + s.k).addEventListener("input", (e) => { state.hsrc[s.k] = +e.target.value; render(); }));
+  const yearRate = (a, b, n) => (Math.pow(a / b, 1 / n) - 1) * 100;
+  // úhrady nemocnici podle zvolených podmínek (scénář nemocnice)
+  function hospU(h, opt) {
+    const s = state.hsrc;
+    if (s.mode === "ins") return hospForecast(h, opt, s.ins);
+    const f = hospForecast(h, opt);
+    if (s.mode !== "own") return f;
+    const n = +Y0 - h.year, uv = hospForecast(h, M.DEFAULTS);
+    const ra = s.acute != null ? s.acute : yearRate(uv.v27.acute, uv.v25.acute, n);
+    const rc = s.cl != null ? s.cl : uv.v25.cl ? yearRate(uv.v27.cl, uv.v25.cl, n) : ra;
+    const g1a = 1 + ra / 100, g1c = 1 + rc / 100;
+    const v25 = f.v25, v26 = { acute: v25.acute * g1a, cl: v25.cl * g1c }, v27 = { acute: v26.acute * g1a, cl: v26.cl * g1c };
+    const tot = (v) => v.acute + v.cl;
+    return { ...f, acute: { ...f.acute, i26: g1a, i27: g1a }, cl: { ...f.cl, i26: g1c, i27: g1c }, v26, v27, t26: tot(v26), t27: tot(v27) };
+  }
+  // popisek hranice podle zdroje podmínek
+  const hsrcLabel = () => (state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : state.hsrc.mode === "own" ? "smlouva" : "vyhláška");
+  function renderHsrc(h) {
+    const s = state.hsrc, n = +Y0 - h.year, uv = hospForecast(h, M.DEFAULTS);
+    document.querySelectorAll("#hsrcSeg [data-v]").forEach((b) => { const on = b.dataset.v === s.mode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    document.body.classList.toggle("hs-mode-ins", s.mode === "ins");
+    document.body.classList.toggle("hs-mode-own", s.mode === "own");
+    if (document.activeElement !== hsrcIns) hsrcIns.value = s.ins;
+    const uvA = yearRate(uv.v27.acute, uv.v25.acute, n), uvC = uv.v25.cl ? yearRate(uv.v27.cl, uv.v25.cl, n) : null;
+    const def = { acute: uvA, cl: uvC != null ? uvC : uvA, cap: 0 };
+    HSRC.forEach((x) => {
+      const el = document.getElementById("hs_" + x.k), v = s[x.k] != null ? s[x.k] : def[x.k];
+      if (document.activeElement !== el) el.value = v;
+      el.dataset.zero = def[x.k];
+      document.getElementById(`hs_${x.k}v`).textContent = `${x.k !== "cap" && v > 0 ? "+" : ""}${nf(1).format(v)} ${x.unit}${s[x.k] == null && x.k !== "cap" ? " · jako vyhláška" : ""}`;
+      const m = document.getElementById(`hs_${x.k}m`);
+      const pm = (Math.min(Math.max(def[x.k], x.min), x.max) - x.min) / (x.max - x.min);
+      m.style.setProperty("--p", pm);
+      m.classList.toggle("edge-l", pm < 0.12); m.classList.toggle("edge-r", pm > 0.88);
+      m.querySelector("i").textContent = x.k === "cap" ? "vyhláška 0 %" : `vyhláška ${nf(1).format(def[x.k])} %`;
+      document.getElementById(`hs_${x.k}n`).textContent = {
+        acute: "Dohodnutý růst úhrady akutní péče (DRG, paušály, individuální dohody) proti roku " + h.year + ".",
+        cl: h.centreDrugs == null ? "Výroční zpráva centrové léky zvlášť neuvádí." : "Centrové léky se proplácejí v ceně nákupu: jak roste úhrada, roste i náklad.",
+        cap: "Kolik péče nad sjednaný objem pojišťovna zaplatí v plné výši. Nad touto hranicí platí jen podíl z posuvníku „Péči navíc pojišťovny proplatí“.",
+      }[x.k];
+    });
+    const f = hospU(h, state.opt);
+    const ra = yearRate(f.v27.acute, f.v25.acute, n);
+    document.getElementById("hsrcNote").innerHTML = s.mode === "uv"
+      ? `Indexy úhradové vyhlášky za celý systém: úhrada za péči roste o <b>${nf(1).format(ra)} % ročně</b>.`
+      : s.mode === "ins"
+        ? `Platby ${insName(s.ins)} za nemocniční péči: plán pojišťovny ${Ym1} (opravený jako u MZ) × indexy vyhlášky ${Y0}. Úhrada za péči roste o <b>${nf(1).format(ra)} % ročně</b> (celý systém ${nf(1).format(uvA)} %). Hranice na posuvnících provozu se řídí touto pojišťovnou.`
+        : `Údaje ze smlouvy nebo dohody s pojišťovnou. Hranice na posuvnících provozu se řídí nimi.`;
+  }
   const HOP = [
     { k: "wage", name: "Mzdy a odvody na úvazek", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr", over: true },
     { k: "fte", name: "Počet úvazků", unit: "%", min: -5, max: 10, step: 0.5, mark: 0, over: true, markName: "stav" },
@@ -1068,6 +1138,8 @@
     const years = +Y0 - h.year;
     const b = HM.base(h, H), rate = HM.uhrRate(f, years);
     const def = HM.defaults(rate), p = Object.assign({}, def, state.hop);
+    // strop plně hrazené péče navíc jen z údajů od pojišťovny
+    p.cap = state.hsrc.mode === "own" ? state.hsrc.cap || 0 : 0;
     const r = HM.pnl(b, f, p, years), w = HM.breakEvenWage(b, f, p, years);
     const fmtP = (v, s) => `${v > 0 && s.k !== "pay" ? "+" : ""}${nf(1).format(v)} ${s.unit}`;
     const src = (o) => (o ? ` (výroční zpráva, s. ${o.page})` : "");
@@ -1086,20 +1158,21 @@
     };
     document.getElementById("hospOpsYears").textContent = `${h.year} → ${Y0}`;
     document.getElementById("hospOpsHint").innerHTML =
-      `Čárkovaná čára = co pokryje vyhláška: úhrady za péči (bez centrových léků) rostou o <b>${nf(1).format(rate)} % ročně</b>. Šrafovaně je pásmo, kde náklady rostou rychleji, než vyhláška platí. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.` +
+      `Čárkovaná čára = co pokryje ${state.hsrc.mode === "uv" ? "vyhláška" : state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : "smlouva s pojišťovnou"}: úhrady za péči (bez centrových léků) rostou o <b>${nf(1).format(rate)} % ročně</b>. Šrafovaně je pásmo, kde náklady rostou rychleji, než se platí. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.` +
       (h.key === "NOC" ? " NOC Brno je součet MOÚ, FN Brno a FNUSA." : "");
     HOP.forEach((s) => {
       const el = document.getElementById("hop_" + s.k), v = p[s.k];
       if (document.activeElement !== el) el.value = v;
-      const lim = s.mark === "uhr" ? rate : s.mark;
+      const lim = s.mark === "uhr" ? rate : s.k === "vol" ? p.cap : s.mark;
       if (lim != null) { el.dataset.zero = lim; if (s.over) el.dataset.limit = lim; else delete el.dataset.limit; }
-      document.getElementById(`hop_${s.k}v`).textContent = state.hop[s.k] == null && s.mark === "uhr" ? `${fmtP(v, s)} · ${s.k === "orev" ? "jako úhrady" : "jako vyhláška"}` : fmtP(v, s);
+      document.getElementById(`hop_${s.k}v`).textContent = state.hop[s.k] == null && s.mark === "uhr" ? `${fmtP(v, s)} · ${s.k === "orev" ? "jako úhrady" : "jako " + hsrcLabel()}` : fmtP(v, s);
       document.getElementById(`hop_${s.k}n`).innerHTML = notes[s.k];
       const m = document.getElementById(`hop_${s.k}m`);
       if (m) {
         const pl = (Math.min(Math.max(lim, s.min), s.max) - s.min) / (s.max - s.min);
         m.style.setProperty("--p", pl);
-        m.querySelector("i").textContent = s.mark === "uhr" ? `vyhláška ${nf(1).format(rate)} %` : s.markName || "";
+        m.classList.toggle("edge-l", pl < 0.12); m.classList.toggle("edge-r", pl > 0.88);
+        m.querySelector("i").textContent = s.mark === "uhr" ? `${hsrcLabel()} ${nf(1).format(rate)} %` : s.k === "vol" && p.cap ? `plně hrazeno do +${nf(1).format(p.cap)} %` : s.markName || "";
       }
       // dopad tohoto posuvníku na výsledek proti výchozí poloze
       const d = r.result - HM.pnl(b, f, Object.assign({}, p, { [s.k]: def[s.k] }), years).result;
@@ -1112,10 +1185,11 @@
   }
 
   function renderScenHosp(h) {
-    const base = hospForecast(h, M.DEFAULTS), f = hospForecast(h, state.opt);
+    renderHsrc(h);
+    const base = hospForecast(h, M.DEFAULTS), f = hospU(h, state.opt);
     const dMil = (v) => `${v >= 0 ? "+" : "−"}${nf(0).format(Math.abs(v) / 1e3)} mil. Kč`;
     document.getElementById("presets").innerHTML = PRESETS_H.map((p) => {
-      const r = hospForecast(h, optFrom(p.sc)), dd = r.t27 - base.t27;
+      const r = hospU(h, optFrom(p.sc)), dd = r.t27 - base.t27;
       return `<button class="preset ${state.preset === p.id ? "on" : ""}" data-preset="${p.id}">
         <span class="p-name">${p.name}</span><span class="p-desc">${p.desc}</span>
         <span class="p-val">${bn(r.t27, 2)}</span><span class="p-desc ${Math.abs(dd) < 500 ? "" : cls(dd)}" style="min-height:0">${Math.abs(dd) < 500 ? "jako vyhláška" : dMil(dd) + " proti vyhlášce"}</span></button>`;
@@ -1131,7 +1205,7 @@
     GROUPS.forEach((g, n) => {
       const el = document.getElementById(`g_${n}i`);
       const o = JSON.parse(JSON.stringify(state.opt)); o.groupAdjPct[g] = 0;
-      const v = f.t27 - hospForecast(h, o).t27;
+      const v = f.t27 - hospU(h, o).t27;
       el.textContent = Math.abs(v) < 500 ? "" : `${v >= 0 ? "přidá" : "ubere"} nemocnici ${nf(0).format(Math.abs(v) / 1e3)} mil. Kč v roce ${Y0}`;
       el.className = "impact " + (v >= 0 ? "pos" : "neg");
     });
@@ -1148,7 +1222,7 @@
       kpi(`Výsledek hospodaření ${Y0}`, `<span class="${cls(ops.r.result)}">${ops.r.result >= 0 ? "+" : "−"}${nf(0).format(Math.abs(ops.r.result) / 1e3)} mil. Kč</span>`,
         `${ops.last.year}: ${ops.last.result >= 0 ? "+" : "−"}${nf(0).format(Math.abs(ops.last.result) / 1e3)} mil. Kč · náklady ${Y0} ${bn(ops.r.costs, 2)}`),
       kpi("Mzdy unesou růst nejvýš", ops.w == null ? "–" : `${nf(1).format(ops.w)} % ročně`,
-        ops.w == null ? "ztráta i bez růstu mezd" : `vyhláška: úhrady ${nf(1).format(ops.rate)} % ročně`, ops.w != null && ops.w < ops.rate ? "warn" : ""),
+        ops.w == null ? "ztráta i bez růstu mezd" : `${hsrcLabel()}: úhrady ${nf(1).format(ops.rate)} % ročně`, ops.w != null && ops.w < ops.rate ? "warn" : ""),
       kpi(`Úhrady ${Ym1}`, bn(f.t26, 2), d(f.t26, base.t26)),
       kpi(`Akutní péče ${Y0}`, bn(f.v27.acute, 2), `index ${nf(4).format(f.acute.i27)}`),
       h.centreDrugs == null
@@ -1273,11 +1347,12 @@
   //   akutní péče = nem + jpl (jednodenní péče je samostatně až od 2026), centrové léky = nem_cl.
   //   T−1 = skutečnost × (základ T−1 / skutečnost T−2) – základ T−1 stejný jako v prognóze (ZPP T−1, příp. korekce MZ)
   //   T   = T−1 × index ÚV T vč. úprav ze záložky Scénáře
-  function hospForecast(h, opt) {
-    const vz25 = D.costs[KP.a2].ALL.seg;
-    const b26 = M.baseFor("ALL", opt.baseMode), base26 = (k) => b26[k];
+  // ins = pojišťovna, podle jejíchž plateb za nemocniční péči se úhrada počítá (výchozí celý systém)
+  function hospForecast(h, opt, ins) {
+    const vz25 = D.costs[KP.a2][ins || "ALL"].seg;
+    const b26 = M.baseFor(ins || "ALL", opt.baseMode), base26 = (k) => b26[k] || 0;
     const part = (keys) => {
-      const a25 = keys.reduce((a, k) => a + vz25[k], 0);
+      const a25 = keys.reduce((a, k) => a + (vz25[k] || 0), 0);
       const a26 = keys.reduce((a, k) => a + base26(k), 0);
       const a27 = keys.reduce((a, k) => a + base26(k) * M.segIndexT(k, opt), 0);
       return { i26: a26 / a25, i27: a27 / a26, sys25: a25 };

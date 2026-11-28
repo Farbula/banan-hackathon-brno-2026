@@ -55,3 +55,11 @@ test("prevádzkové údaje z výročných správ sú v dátach so stranou", () =
   assert.equal(H.FNUSA.ops.hospitalizace.page, "75");
   assert.equal(H.NOC.ops.hospitalizace.values["2025"], 69763 + 32384 + 8482);
 });
+
+test("strop od pojišťovny: péče navíc do stropu se platí plně, nad ním jen podílem", () => {
+  const h = H.MOU, b = HM.base(h, H), u = fakeU(h), p = { ...HM.defaults(HM.uhrRate(u, 2)), vol: 4, pay: 0 };
+  const none = HM.pnl(b, u, { ...p, cap: 0 }), full = HM.pnl(b, u, { ...p, cap: 4 }), half = HM.pnl(b, u, { ...p, cap: 2 });
+  near(full.parts.acute, u.v27.acute * 1.04, 1, "plně hrazená péče navíc");
+  near(none.parts.acute, u.v27.acute, 1, "bez stropu a bez úhrady navíc");
+  near(half.parts.acute, u.v27.acute * 1.02, 1, "strop 2 % z 4 %");
+});

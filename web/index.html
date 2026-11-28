@@ -223,7 +223,7 @@
     </section>
 
     <section id="scenare" class="tab">
-      <div class="card">
+      <div class="card presets-card">
         <h2><span class="step">1</span>Vyberte výchozí situaci</h2>
         <p class="hint">Jedním klepnutím nastavíte typickou situaci. Pak ji můžete doladit níže, výsledek se přepočítá hned.</p>
         <div class="presets" id="presets"></div>
@@ -250,6 +250,17 @@
               <input type="range" id="incAdj" min="-3" max="3" step="0.1" value="0">
               <span class="impact" id="incImp"></span>
             </label>
+            <div class="field hosp-only" id="hsrcField">
+              <span>Podle čeho počítat úhrady nemocnici</span>
+              <div class="segmented" id="hsrcSeg" role="radiogroup" aria-label="Podmínky úhrady">
+                <button type="button" role="radio" data-v="uv">Vyhláška</button>
+                <button type="button" role="radio" data-v="ins">Podle pojišťovny</button>
+                <button type="button" role="radio" data-v="own">Údaje od pojišťovny</button>
+              </div>
+              <label class="row hsrc-ins">Pojišťovna <select id="hsrcIns" aria-label="Pojišťovna, podle které počítat úhrady"></select></label>
+              <div id="hsrcOwn"></div>
+              <span class="field-note" id="hsrcNote"></span>
+            </div>
             <h3 id="groupHead">Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)</h3>
             <p class="field-note hosp-only">Nemocnice dostane víc, když úhrady akutní péče nebo centrových léků porostou rychleji, než počítá vyhláška. Stejné nastavení se promítne i do scénáře pojišťoven.</p>
             <div id="groupSliders"></div>
