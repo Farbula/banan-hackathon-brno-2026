@@ -3,7 +3,8 @@
 Pravidlo: AI nikdy nepočítá čísla. Jen
   1) převede otázku na parametry scénáře (JSON), který spočítá ověřený model v prohlížeči,
   2) slovy popíše čísla, která model spočítal,
-  3) vytěží tabulky z PDF důvodové zprávy (každé číslo se stránkou a citací).
+  3) vytěží tabulky z PDF důvodové zprávy (každé číslo se stránkou a citací),
+  4) vysvětlí a zdůvodní, co ukazuje vybraná část stránky (z textu stránky a metodiky).
 """
 import base64
 import json
@@ -86,15 +87,19 @@ def scenario(question, groups, sensitivity, insurers, current_ins):
             },
             "sensitivity": {"type": "array", "items": {"type": "string", "enum": [s["id"] for s in sensitivity]}},
             "outlookIncomeAdjPct": {"type": "number", "description": "odchylka růstu příjmů 2028+ od růstu mezd v p. b."},
+            "kind": {"type": "string", "enum": ["scenario", "explain"],
+                     "description": "scenario = otázka typu 'co když'; explain = žádost o vysvětlení nebo zdůvodnění (proč, jak, odkud, co znamená)"},
             "interpretation": {"type": "string", "description": "jednou větou česky, jak jsi otázku pochopil"},
             "unsupported": {"type": "string", "description": "co z otázky simulátor neumí, jinak prázdný řetězec"},
         },
-        "required": ["ins", "baseMode", "incomeAdjPct", "groupAdj", "sensitivity", "outlookIncomeAdjPct", "interpretation", "unsupported"],
+        "required": ["kind", "ins", "baseMode", "incomeAdjPct", "groupAdj", "sensitivity", "outlookIncomeAdjPct", "interpretation", "unsupported"],
         "additionalProperties": False,
     }
     sens_list = "\n".join(f"- {s['id']}: {s['label']} ({s['value']/1e6:+.1f} mld. Kč na saldo systému)" for s in sensitivity)
     system = f"""Jsi analytik zdravotní pojišťovny. Převádíš otázky na parametry simulátoru dopadů úhradové vyhlášky 2027.
-Nic nepočítej, jen nastav parametry. Výchozí hodnoty jsou nulové / prázdné a baseMode "os".
+Nic nepočítej, jen nastav parametry.
+Pokud uživatel nechce nový scénář, ale vysvětlení nebo zdůvodnění (proč vychází nějaké číslo, jak se počítá,
+odkud jsou data, co znamená pojem), nastav kind "explain" a ostatní parametry nech výchozí. Výchozí hodnoty jsou nulové / prázdné a baseMode "os".
 
 Pojišťovny (kód): 111 VZP, 201 VoZP, 205 ČPZP, 207 OZP, 209 ZPŠ, 211 ZPMV, 213 RBP, SZP = všechny zaměstnanecké, ALL = celý systém.
 Když otázka pojišťovnu nezmiňuje, použij aktuálně vybranou: {current_ins}.
@@ -129,6 +134,34 @@ Používej VÝHRADNĚ čísla z dodaných výsledků, nic nedopočítávej a nev
 Roky 2028–2029 označ jako výhled (model), ne vyhlášku."""
     content = json.dumps({"otazka": question, "scenar": scenario_obj, "vysledky": results}, ensure_ascii=False)
     return _call(system, content, schema, effort="low")
+
+
+# ------------------------------------------------------------------ 4) vysvětlení a zdůvodnění části stránky
+def why(question, section_name, context, methodology):
+    schema = {
+        "type": "object",
+        "properties": {
+            "answer": {"type": "string", "description": "odpověď česky, 3–8 vět, jen s čísly ze vstupu"},
+            "reasons": {"type": "array", "items": {"type": "string"}, "description": "2–5 bodů: proč to tak vychází (příčina, krok výpočtu)"},
+            "sources": {"type": "array", "items": {"type": "string"}, "description": "zdroje a kroky metodiky, o které se odpověď opírá (např. 'DZ ÚV 2027, str. 8')"},
+            "not_in_data": {"type": "string", "description": "co z otázky nelze z podkladů zodpovědět, jinak prázdný řetězec"},
+        },
+        "required": ["answer", "reasons", "sources", "not_in_data"],
+        "additionalProperties": False,
+    }
+    system = """Jsi analytik zdravotní pojišťovny a vysvětluješ uživateli simulátor dopadů úhradové vyhlášky.
+Dostaneš text části stránky, na kterou se ptá (tabulky po řádcích, sloupce oddělené „|“), a metodiku výpočtu.
+Pravidla:
+- Odpovídej česky, věcně, pro člověka bez znalosti modelu.
+- Používej VÝHRADNĚ čísla, která jsou ve vstupu. Nic nedopočítávej, neodhaduj a nevymýšlej.
+  Smíš čísla porovnat slovy (vyšší, nižší, největší), ale nové číslo nevytvářej.
+- Zdůvodni PROČ: který krok metodiky nebo který vstup (index segmentu, výchozí plán, příjmy, přerozdělení,
+  citlivostní analýza…) to číslo způsobuje, a uveď zdroj podle metodiky.
+- Rozlišuj vyhlášku (rok 2027) od modelového výhledu (2028–2029) a skutečnost (2024–2025) od plánu (2026).
+- Když odpověď v podkladech není, řekni to do not_in_data a nehádej."""
+    content = json.dumps({"otazka": question, "cast_stranky": section_name, "obsah_casti": context, "metodika": methodology},
+                         ensure_ascii=False)
+    return _call(system, content, schema, effort="medium")
 
 
 # ------------------------------------------------------------------ 3) PDF -> tabulka parametrů

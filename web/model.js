@@ -38,6 +38,13 @@
     return mzIndex("2027", k) * (1 + adj);
   }
 
+  // Standardizovaní pojištěnci: počet pojištěnců přepočtený podle nákladovosti (věk, pohlaví,
+  // chronická onemocnění). Pojistné po přerozdělení se dělí podle standardizovaných pojištěnců,
+  // proto: std. pojištěnci pojišťovny = všichni pojištěnci × podíl na pojistném po přerozdělení.
+  function insuredStd(fund, ins) {
+    return fund.ALL.insured * ratio(fund[ins].premium, fund.ALL.premium);
+  }
+
   const sumSeg = (o) => SEG.reduce((a, k) => a + (o[k] || 0), 0);
 
   function sensitivityTotal(opt) {
@@ -84,7 +91,7 @@
 
     return {
       ins, base, seg: c27, health: health27, other: other27, income: income27, sens,
-      saldo: saldo27, insured: fz[ins].insured, outlook,
+      saldo: saldo27, insured: fz[ins].insured, insuredStd: insuredStd(fz, ins), outlook,
     };
   }
 
@@ -144,5 +151,5 @@
     };
   }
 
-  window.MODEL = { DEFAULTS, forecast, series, backtest2025, backtest2026, mzOwnAccuracy, reconcile, mzIndex, osAdj, segIndex2027, SEG };
+  window.MODEL = { DEFAULTS, forecast, insuredStd, series, backtest2025, backtest2026, mzOwnAccuracy, reconcile, mzIndex, osAdj, segIndex2027, SEG };
 })();

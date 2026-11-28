@@ -33,6 +33,84 @@
     }
   }
 
+  // ------------------------------------------------------------ vysvětli a zdůvodni
+  const SECTIONS = [
+    ["prehled", "Přehled"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
+    ["scenare", "Scénáře"], ["overeni", "Ověření výpočtu"], ["metodika", "Metodika a zdroje"], ["all", "Celý simulátor"],
+  ];
+  const WHY_EXAMPLES = {
+    prehled: ["Proč vychází saldo 2027 záporné?", "Co nejvíc táhne růst nákladů a proč?"],
+    struktury: ["Proč rostou nemocnice víc než praktičtí lékaři?", "Co znamená index ÚV 2027 u segmentu?"],
+    pojistovny: ["Co jsou standardizovaní pojištěnci a proč je používáte?", "Proč se po standardizaci náklady na pojištěnce mezi pojišťovnami skoro neliší?"],
+    scenare: ["Proč scénář mění saldo právě o tolik?", "Jak se do salda promítají rizika z citlivostní analýzy?"],
+    overeni: ["Proč se odhad roku 2025 liší od skutečnosti?", "Jak víte, že výpočet sedí s ministerstvem?"],
+    metodika: ["Proč příjmy dělíte podle podílu v plánu 2026?", "Proč není výhled 2028–2029 vyhláška?"],
+    all: ["Jak simulátor celkově počítá prognózu 2027?"],
+  };
+  const secName = (id) => SECTIONS.find((s) => s[0] === id)[1];
+  $("whySection").innerHTML = SECTIONS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("");
+  function paintWhyExamples() {
+    const ex = WHY_EXAMPLES[$("whySection").value] || [];
+    $("whyExamples").innerHTML = ex.map((q, i) => `<button data-i="${i}">${esc(q)}</button>`).join("");
+    $("whyExamples").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("whyQ").value = ex[+b.dataset.i]; askWhy(); }));
+  }
+  $("whySection").onchange = paintWhyExamples;
+  paintWhyExamples();
+  $("whyAsk").onclick = () => askWhy();
+  $("whyQ").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) askWhy(); });
+
+  // tlačítko „Zeptat se AI“ v každé části stránky
+  SECTIONS.filter(([id]) => id !== "all").forEach(([id, n]) => {
+    const b = document.createElement("button");
+    b.className = "secondary askThis";
+    b.textContent = `Zeptat se AI na „${n}“`;
+    b.onclick = () => {
+      $("whySection").value = id;
+      paintWhyExamples();
+      A.showTab("ai");
+      $("whyCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      $("whyQ").focus();
+    };
+    $(id).appendChild(b);
+  });
+
+  function whyContext(section) {
+    const ids = section === "all" ? SECTIONS.map((s) => s[0]).filter((id) => id !== "all" && id !== "metodika") : [section];
+    const ctx = ids.map((id) => `### ${secName(id)}\n${A.sectionText(id)}`).join("\n\n");
+    return { ctx, method: A.sectionText("metodika") };
+  }
+
+  async function askWhy(question, section, box) {
+    const q = (question ?? $("whyQ").value).trim();
+    section = section || $("whySection").value;
+    if (!q) return;
+    if (!health) { await checkHealth(); if (!health) return; }
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "msg";
+      box.innerHTML = `<div class="q">${esc(q)}</div><div class="a"></div>`;
+      $("whyLog").prepend(box);
+    }
+    const a = box.querySelector(".a");
+    a.innerHTML = `<span class="spin"></span> Čtu část „${esc(secName(section))}“ a metodiku…`;
+    $("whyAsk").disabled = true;
+    try {
+      // vykreslení ostatních částí nesmí rozbít tu, která je právě vidět
+      const { ctx, method } = whyContext(section);
+      A.render();
+      const r = await api("/api/why", { question: q, section, section_name: secName(section), context: ctx, methodology: method });
+      a.innerHTML = `<div class="params">Část: <b>${esc(secName(section))}</b> · pojišťovna ${esc(D.insNames[A.state.ins])}</div>
+        <div class="expl"><p>${esc(r.answer)}</p>
+        ${r.reasons.length ? `<h4>Proč</h4><ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${r.sources.length ? `<p class="ref">Zdroje: ${r.sources.map(esc).join(" · ")}</p>` : ""}
+        ${r.not_in_data ? `<p class="warn">V podkladech není: ${esc(r.not_in_data)}</p>` : ""}</div>`;
+    } catch (e) {
+      a.innerHTML = `<span class="neg">Chyba: ${esc(e.message)}</span>`;
+    } finally {
+      $("whyAsk").disabled = false;
+    }
+  }
+
   // ------------------------------------------------------------ asistent
   const EXAMPLES = [
     "Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?",
@@ -81,6 +159,11 @@
       const sc = await api("/api/scenario", {
         question: q, groups: A.GROUPS, sensitivity: D.mz["2027"].sensitivity, insurers: ["ALL", "SZP", ...D.insurers], current_ins: A.state.ins,
       });
+      if (sc.kind === "explain") {
+        // otázka na vysvětlení, ne scénář: odpoví režim „Vysvětli a zdůvodni“ nad celým simulátorem
+        await askWhy(q, "all", box);
+        return;
+      }
       const sum = summarize(sc.ins, sc);
       const params = [
         ...(sc.groupAdj || []).map((g) => `${esc(g.group)} ${pct(g.pp).replace("%", "p. b.")}`),
@@ -99,7 +182,7 @@
       results.nepodporovano = sc.unsupported || "";
       const ex = await api("/api/explain", { question: q, scenario: sc, results });
       a.querySelector(".expl").innerHTML = `<p>${esc(ex.answer)}</p><ul>${ex.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` +
-        (sc.unsupported ? `<p class="warn">⚠️ Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
+        (sc.unsupported ? `<p class="warn">Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
     } catch (e) {
       a.innerHTML = `<span class="neg">Chyba: ${esc(e.message)}</span>`;
     } finally {
@@ -141,7 +224,7 @@
         const bad = c.rows.filter((r) => !r.match);
         html += `<h3>Kontrola proti ručně ověřeným hodnotám</h3>` + (bad.length
           ? `<table><tr><th>Segment</th><th>Sloupec</th><th>Ověřeno</th><th>AI</th></tr>${bad.map((r) => `<tr><td>${esc(segName(r.key))}</td><td>${r.col === "base" ? "výchozí rok" : "rok vyhlášky"}</td><td>${nf(0).format(r.truth)}</td><td class="neg">${r.ai == null ? "chybí" : nf(0).format(r.ai)}</td></tr>`).join("")}</table>`
-          : `<p class="pos">✅ Všechna čísla sedí na tis. Kč.</p>`);
+          : `<p class="pos">✓ Všechna čísla sedí na tis. Kč.</p>`);
       } else {
         html += `<p class="hint">Pro tento rok nemáme ručně ověřené hodnoty, výsledek zkontrolujte proti dokumentu.</p>`;
       }
@@ -155,7 +238,7 @@
       if (btn) btn.onclick = () => {
         // nahradí indexy ÚV 2027 hodnotami z PDF (u segmentů, které AI našla)
         Object.entries(c.segments).forEach(([k, v]) => { if (D.mz["2027"].seg[k]) { D.mz["2027"].seg[k][0] = v[0]; D.mz["2027"].seg[k][1] = v[1]; } });
-        btn.textContent = "✅ Simulátor teď počítá s parametry z PDF";
+        btn.textContent = "✓ Simulátor teď počítá s parametry z PDF";
         btn.disabled = true;
         A.render();
       };
