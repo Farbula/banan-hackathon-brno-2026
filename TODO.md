@@ -101,7 +101,7 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [x] scenáre pre nemocnice (režim pre nemocnicu v 
 - [ ] zvýraznenie položky pod kurzorom: v menu hotové, inde (karty, riadky tabuliek) ešte nie
 - [ ] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
-- [ ] **posuvník výhľadu nákladov nič nerobí,** kým je zaškrtnuté „jako ÚV“. Zaškrtávadlo pri pohybe posuvníka samo odškrtnúť, alebo ho nahradiť prepínačom.
+- [x] posuvník výhľadu nákladov ukazuje hodnotu a dopad (matkurbel-cmd)
 - [ ] **AI: každé kliknutie na vzorovú otázku pridá ďalšie okno odpovede.** Nechať len poslednú odpoveď, staršie zbaliť, alebo pridať „Vymazat“.
 
 ---
