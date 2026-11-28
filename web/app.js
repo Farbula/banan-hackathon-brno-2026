@@ -99,12 +99,20 @@
       let bg = `linear-gradient(to right, #f3e4b5 ${a}%, #f5b800 ${a}%, #f5b800 ${b}%, #f3e4b5 ${b}%)`;
       // za hranicí vyhlášky (data-limit) šrafovaně: tady náklady rostou rychleji, než vyhláška platí.
       // Vrstvy odshora: žlutá výplň, zakrytí šraf vlevo od hranice, šrafy, podklad dráhy.
-      if (r.dataset.limit != null) {
-        const pl = ((Math.min(Math.max(+r.dataset.limit, min), max) - min) / (max - min));
-        const x = `calc(11px + (100% - 22px) * ${pl})`;
-        bg = `linear-gradient(to right, transparent ${a}%, #f5b800 ${a}%, #f5b800 ${b}%, transparent ${b}%), ` +
-          `linear-gradient(to right, #f3e4b5 ${x}, transparent ${x}), ` +
-          `repeating-linear-gradient(135deg, rgba(214, 69, 65, 0.45) 0 2px, transparent 2px 5px), #f3e4b5`;
+      // šrafovaný úsek = nemocnice je tam ve ztrátě (data-limit = hranice nuly, data-loss = na které straně);
+      // když je hodnota v něm, posuvník (výplň, jezdec, hodnota) zčervená
+      const side = r.dataset.loss, lim = +r.dataset.limit;
+      const over = side === "all" || (side === "right" && v > lim + 1e-9) || (side === "left" && v < lim - 1e-9);
+      r.classList.toggle("over", !!over);
+      const row = r.closest("label.row"), val = row && row.querySelector(".val");
+      if (val) val.classList.toggle("over", !!over);
+      if (side) {
+        const pl = side === "all" ? 0 : (Math.min(Math.max(lim, min), max) - min) / (max - min);
+        const x = `calc(11px + (100% - 22px) * ${pl})`, fill = over ? "#d64541" : "#f5b800";
+        // vrstvy: šrafy jen přes ztrátový úsek (navrch, ať je hranice vidět i přes výplň), výplň, podklad dráhy
+        const hatch = "repeating-linear-gradient(135deg, rgba(120, 22, 20, 0.5) 0 2px, transparent 2px 5px)";
+        const place = side === "right" ? `right / calc(100% - ${x}) 100%` : side === "left" ? `left / ${x} 100%` : "0 0 / 100% 100%";
+        bg = `${hatch} ${place} no-repeat, linear-gradient(to right, transparent ${a}%, ${fill} ${a}%, ${fill} ${b}%, transparent ${b}%), #f3e4b5`;
       }
       r.style.setProperty("--range-bg", bg);
     });
@@ -351,7 +359,7 @@
   const gs = document.getElementById("groupSliders");
   GROUPS.forEach((g) => {
     const id = "g_" + GROUPS.indexOf(g);
-    gs.insertAdjacentHTML("beforeend", `<label class="row" data-group="${g}"${["Nemocnice", "Centrové léky"].includes(g) ? " data-hosp" : ""}><span class="gname">${g}</span> <span class="val" id="${id}v">0 p. b.</span><span class="field-note gnote" id="${id}n"></span><span class="rng-wrap"><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="vy-mark hosp-mark" style="--p:0.5" aria-hidden="true"><i>vyhláška</i></span></span><span class="impact" id="${id}i"></span></label>`);
+    gs.insertAdjacentHTML("beforeend", `<label class="row" data-group="${g}"${["Nemocnice", "Centrové léky"].includes(g) ? " data-hosp" : ""}><span class="gname">${g}</span> <span class="val" id="${id}v">0 p. b.</span><span class="field-note gnote" id="${id}n"></span><input type="range" id="${id}" min="-5" max="5" step="0.1" value="0"><span class="impact" id="${id}i"></span></label>`);
   });
   GROUPS.forEach((g, n) => {
     const el = document.getElementById("g_" + n);
@@ -991,6 +999,7 @@
     document.getElementById("step2Title").textContent = hm ? `Nastavte úhrady a provoz nemocnice pro rok ${Y0}` : `Dolaďte předpoklady pro rok ${Y0}`;
     document.getElementById("scenBarL").textContent = hm ? `Úhrady ${Y0} · ${H[state.hosp].short}` : `Saldo ${Y0}`;
     if (hm) return renderScenHosp(H[state.hosp]);
+    GROUPS.forEach((g, n) => clearZone(document.getElementById("g_" + n)));
     const base = M.forecast(state.ins, M.DEFAULTS), f = M.forecast(state.ins, state.opt);
 
     // karty připravených scénářů s výsledným saldem pro vybranou pojišťovnu
@@ -1064,8 +1073,7 @@
   ];
   document.getElementById("hsrcOwn").innerHTML = HSRC.map((s) => `<label class="row hop-row">${s.name} <span class="val" id="hs_${s.k}v"></span>
       <span class="field-note" id="hs_${s.k}n"></span>
-      <span class="rng-wrap"><input type="range" id="hs_${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">
-        <span class="vy-mark" id="hs_${s.k}m" aria-hidden="true"><i></i></span></span></label>`).join("");
+      <input type="range" id="hs_${s.k}" min="${s.min}" max="${s.max}" step="${s.step}"></label>`).join("");
   HSRC.forEach((s) => document.getElementById("hs_" + s.k).addEventListener("input", (e) => { state.hsrc[s.k] = +e.target.value; render(); }));
   const yearRate = (a, b, n) => (Math.pow(a / b, 1 / n) - 1) * 100;
   // úhrady nemocnici podle zvolených podmínek (scénář nemocnice)
@@ -1097,11 +1105,6 @@
       if (document.activeElement !== el) el.value = v;
       el.dataset.zero = def[x.k];
       document.getElementById(`hs_${x.k}v`).textContent = `${x.k !== "cap" && v > 0 ? "+" : ""}${nf(1).format(v)} ${x.unit}${s[x.k] == null && x.k !== "cap" ? " · jako vyhláška" : ""}`;
-      const m = document.getElementById(`hs_${x.k}m`);
-      const pm = (Math.min(Math.max(def[x.k], x.min), x.max) - x.min) / (x.max - x.min);
-      m.style.setProperty("--p", pm);
-      m.classList.toggle("edge-l", pm < 0.12); m.classList.toggle("edge-r", pm > 0.88);
-      m.querySelector("i").textContent = x.k === "cap" ? "vyhláška 0 %" : `vyhláška ${nf(1).format(def[x.k])} %`;
       document.getElementById(`hs_${x.k}n`).textContent = {
         acute: "Dohodnutý růst úhrady akutní péče (DRG, paušály, individuální dohody) proti roku " + h.year + ".",
         cl: h.centreDrugs == null ? "Výroční zpráva centrové léky zvlášť neuvádí." : "Centrové léky se proplácejí v ceně nákupu: jak roste úhrada, roste i náklad.",
@@ -1117,22 +1120,56 @@
         : `Údaje ze smlouvy nebo dohody s pojišťovnou. Hranice na posuvnících provozu se řídí nimi.`;
   }
   const HOP = [
-    { k: "wage", name: "Mzdy a odvody na úvazek", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr", over: true },
-    { k: "fte", name: "Počet úvazků", unit: "%", min: -5, max: 10, step: 0.5, mark: 0, over: true, markName: "stav" },
-    { k: "vol", name: "Objem péče (hospitalizace)", unit: "%", min: -5, max: 10, step: 0.5, mark: 0, over: true, markName: "objem ve vyhlášce" },
+    { k: "wage", name: "Mzdy a odvody na úvazek", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
+    { k: "fte", name: "Počet úvazků", unit: "%", min: -5, max: 10, step: 0.5, mark: 0 },
+    { k: "vol", name: "Objem péče (hospitalizace)", unit: "%", min: -5, max: 10, step: 0.5, mark: 0 },
     { k: "pay", name: "Péči navíc pojišťovny proplatí", unit: "%", min: 0, max: 100, step: 5 },
-    { k: "mat", name: "Ceny léků a zdravotnického materiálu", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr", over: true },
-    { k: "opx", name: "Energie a ostatní provoz", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr", over: true },
+    { k: "mat", name: "Ceny léků a zdravotnického materiálu", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
+    { k: "opx", name: "Energie a ostatní provoz", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
     { k: "orev", name: "Ostatní výnosy (granty, lékárna, služby)", unit: "% ročně", min: -10, max: 15, step: 0.1, mark: "uhr" },
   ];
   const hopBox = document.getElementById("hospOps");
   hopBox.innerHTML = HOP.map((s) => `<label class="row hop-row">${s.name} <span class="val" id="hop_${s.k}v"></span>
       <span class="field-note" id="hop_${s.k}n"></span>
-      <span class="rng-wrap"><input type="range" id="hop_${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">
-        ${s.mark != null ? `<span class="vy-mark" id="hop_${s.k}m" aria-hidden="true"><i></i></span>` : ""}</span>
+      <input type="range" id="hop_${s.k}" min="${s.min}" max="${s.max}" step="${s.step}">
       <span class="impact" id="hop_${s.k}i"></span></label>`).join("");
   HOP.forEach((s) => document.getElementById("hop_" + s.k).addEventListener("input", (e) => { state.hop[s.k] = +e.target.value; render(); }));
   const opsVal = (h, k) => { const o = h.ops && h.ops[k]; if (!o) return null; const y = String(h.year); return o.values[y] != null ? { v: o.values[y], page: o.page, unit: o.unit } : null; };
+
+  // výsledek hospodaření nemocnice pro dané nastavení (úhrady, podmínky, provoz)
+  function hospResult(h, opt, hsrc, hop) {
+    const keep = state.hsrc; state.hsrc = hsrc;
+    const f = hospU(h, opt); state.hsrc = keep;
+    const years = +Y0 - h.year, b = HM.base(h, H), rate = HM.uhrRate(f, years);
+    const p = Object.assign({}, HM.defaults(rate), hop, { cap: hsrc.mode === "own" ? hsrc.cap || 0 : 0 });
+    return HM.pnl(b, f, p, years).result;
+  }
+  // ztrátový úsek posuvníku (ostatní posuvníky, jak jsou): kde je výsledek < 0
+  function lossZone(el, fn) {
+    const min = +el.min, max = +el.max, r0 = fn(min), r1 = fn(max);
+    if (r0 >= 0 && r1 >= 0) { delete el.dataset.loss; delete el.dataset.limit; return null; }
+    if (r0 < 0 && r1 < 0) { el.dataset.loss = "all"; el.dataset.limit = min; return { side: "all" }; }
+    let lo = min, hi = max;
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if ((fn(mid) < 0) === (r0 < 0)) lo = mid; else hi = mid; }
+    const x = (lo + hi) / 2, side = r1 < 0 ? "right" : "left";
+    el.dataset.loss = side; el.dataset.limit = x;
+    return { side, x };
+  }
+  function clearZone(el) { delete el.dataset.loss; delete el.dataset.limit; }
+  function hospZones(h) {
+    const opt = state.opt, hs = state.hsrc, hop = state.hop;
+    HOP.forEach((s) => lossZone(document.getElementById("hop_" + s.k), (x) => hospResult(h, opt, hs, { ...hop, [s.k]: x })));
+    HSRC.forEach((s) => {
+      const el = document.getElementById("hs_" + s.k);
+      if (hs.mode === "own") lossZone(el, (x) => hospResult(h, opt, { ...hs, [s.k]: x }, hop)); else clearZone(el);
+    });
+    GROUPS.forEach((g, n) => {
+      const el = document.getElementById("g_" + n);
+      if (hs.mode !== "own" && ["Nemocnice", "Centrové léky"].includes(g))
+        lossZone(el, (x) => hospResult(h, { ...opt, groupAdjPct: { ...opt.groupAdjPct, [g]: x } }, hs, hop));
+      else clearZone(el);
+    });
+  }
 
   function renderHospOps(h, f) {
     const years = +Y0 - h.year;
@@ -1158,22 +1195,17 @@
     };
     document.getElementById("hospOpsYears").textContent = `${h.year} → ${Y0}`;
     document.getElementById("hospOpsHint").innerHTML =
-      `Čárkovaná čára = co pokryje ${state.hsrc.mode === "uv" ? "vyhláška" : state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : "smlouva s pojišťovnou"}: úhrady za péči (bez centrových léků) rostou o <b>${nf(1).format(rate)} % ročně</b>. Šrafovaně je pásmo, kde náklady rostou rychleji, než se platí. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.` +
+      `Šrafovaný úsek posuvníku = nemocnice by v roce ${Y0} skončila ve <b>ztrátě</b> (při ostatních posuvnících, jak jsou). Když je posuvník v něm, zčervená. ` +
+      `Výchozí poloha nákladů = růst jako úhrady za péči podle ${state.hsrc.mode === "uv" ? "vyhlášky" : state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : "smlouvy"}: <b>${nf(1).format(rate)} % ročně</b>. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.` +
       (h.key === "NOC" ? " NOC Brno je součet MOÚ, FN Brno a FNUSA." : "");
     HOP.forEach((s) => {
       const el = document.getElementById("hop_" + s.k), v = p[s.k];
       if (document.activeElement !== el) el.value = v;
       const lim = s.mark === "uhr" ? rate : s.k === "vol" ? p.cap : s.mark;
-      if (lim != null) { el.dataset.zero = lim; if (s.over) el.dataset.limit = lim; else delete el.dataset.limit; }
-      document.getElementById(`hop_${s.k}v`).textContent = state.hop[s.k] == null && s.mark === "uhr" ? `${fmtP(v, s)} · ${s.k === "orev" ? "jako úhrady" : "jako " + hsrcLabel()}` : fmtP(v, s);
+      if (lim != null) el.dataset.zero = lim;
+      document.getElementById(`hop_${s.k}v`).textContent = state.hop[s.k] == null && s.mark === "uhr" ? `${fmtP(v, s)} · ${s.k === "orev" ? "jako úhrady" : "jako " + hsrcLabel()}`
+        : fmtP(v, s);
       document.getElementById(`hop_${s.k}n`).innerHTML = notes[s.k];
-      const m = document.getElementById(`hop_${s.k}m`);
-      if (m) {
-        const pl = (Math.min(Math.max(lim, s.min), s.max) - s.min) / (s.max - s.min);
-        m.style.setProperty("--p", pl);
-        m.classList.toggle("edge-l", pl < 0.12); m.classList.toggle("edge-r", pl > 0.88);
-        m.querySelector("i").textContent = s.mark === "uhr" ? `${hsrcLabel()} ${nf(1).format(rate)} %` : s.k === "vol" && p.cap ? `plně hrazeno do +${nf(1).format(p.cap)} %` : s.markName || "";
-      }
       // dopad tohoto posuvníku na výsledek proti výchozí poloze
       const d = r.result - HM.pnl(b, f, Object.assign({}, p, { [s.k]: def[s.k] }), years).result;
       const imp = document.getElementById(`hop_${s.k}i`);
@@ -1214,6 +1246,7 @@
       ? `Podle vyhlášky dostane ${h.short} v roce ${Y0} od všech pojišťoven <b>${bn(f.t27, 2)}</b>. Vyberte připravený scénář nebo posuňte posuvník.`
       : `${h.short} dostane v roce ${Y0} <b class="${cls(dT)}">o ${nf(0).format(Math.abs(dT) / 1e3)} mil. Kč ${dT > 0 ? "víc" : "méně"}</b> než podle vyhlášky, celkem ${bn(f.t27, 2)}.`;
     const ops = renderHospOps(h, f);
+    hospZones(h);
     document.getElementById("scenLede").innerHTML += ` Při zvoleném provozu skončí rok ${Y0} <b class="${cls(ops.r.result)}">${ops.r.result >= 0 ? "ziskem" : "ztrátou"} ${nf(0).format(Math.abs(ops.r.result) / 1e3)} mil. Kč</b>.`;
     document.getElementById("resultTitle").textContent = `Výsledek scénáře · ${h.short}`;
     const d = (a, b) => `<span class="${Math.abs(a - b) < 500 ? "" : cls(a - b)}">${Math.abs(a - b) < 500 ? "jako vyhláška" : dMil(a - b) + " proti vyhlášce"}</span>`;
