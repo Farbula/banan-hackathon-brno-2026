@@ -108,11 +108,12 @@
       if (val) val.classList.toggle("over", !!over);
       if (side) {
         const pl = side === "all" ? 0 : (Math.min(Math.max(lim, min), max) - min) / (max - min);
-        const x = `calc(11px + (100% - 22px) * ${pl})`, fill = over ? "#d64541" : "#f5b800";
-        // vrstvy: šrafy jen přes ztrátový úsek (navrch, ať je hranice vidět i přes výplň), výplň, podklad dráhy
-        const hatch = "repeating-linear-gradient(135deg, rgba(120, 22, 20, 0.5) 0 2px, transparent 2px 5px)";
+        const x = `calc(11px + (100% - 22px) * ${pl})`;
+        // jen dvě pevná pásma: světlé (bez ztráty) a šrafované (ztráta); bez výplně, aby se při tažení
+        // hýbal jen jezdec (ten ve ztrátě zčervená)
+        const hatch = "repeating-linear-gradient(135deg, rgba(214, 69, 65, 0.6) 0 2px, transparent 2px 5px)";
         const place = side === "right" ? `right / calc(100% - ${x}) 100%` : side === "left" ? `left / ${x} 100%` : "0 0 / 100% 100%";
-        bg = `${hatch} ${place} no-repeat, linear-gradient(to right, transparent ${a}%, ${fill} ${a}%, ${fill} ${b}%, transparent ${b}%), #f3e4b5`;
+        bg = `${hatch} ${place} no-repeat, #f3e4b5`;
       }
       r.style.setProperty("--range-bg", bg);
     });
