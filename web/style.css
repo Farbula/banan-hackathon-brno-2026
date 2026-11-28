@@ -949,3 +949,7 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 /* stupnice pod posuvníkem růstu nákladů ve výhledu (vlastní třída, .range-scale používá pásmo neistoty v premium.css) */
 .out-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
 
+
+/* graf „Nejvíc přidá“: popisky na dva řádky potřebují víc místa */
+.chart.chart-tall { height: 440px; }
+@media print { .chart.chart-tall { height: 360px !important; } }

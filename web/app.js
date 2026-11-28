@@ -562,6 +562,21 @@
     : "Při přesnosti modelu nelze vyloučit deficit ani přebytek.";
   // "−0,67 mld. Kč" -> číslo velkým písmem, jednotka menším
   const bigNum = (v, d) => `<span id="heroNum">${nf(d).format(v / 1e6)}</span><span class="unit">mld. Kč</span>`;
+  // rozdělí text po slovech na řádky o nejvýš `width` znacích; víc než `lines` řádků zkrátí „…“
+  function wrapLabel(text, width, lines) {
+    const out = [];
+    let cur = "";
+    String(text).split(/\s+/).forEach((w) => {
+      if (cur && (cur + " " + w).length > width) {
+        // jednopísmenná předložka (v, k, s, z…) nezůstane na konci řádku
+        const m = cur.match(/^(.*\S)\s+([aikosuvzAIKOSUVZ])$/);
+        if (m) { out.push(m[1]); cur = m[2] + " " + w; } else { out.push(cur); cur = w; }
+      } else cur = cur ? cur + " " + w : w;
+    });
+    if (cur) out.push(cur);
+    if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].replace(/\s*\S*$/, "") + "…"; }
+    return out.length > 1 ? out : out[0];
+  }
   function renderOverview() {
     const s = M.series(state.ins, state.opt);
     const y26 = s[2], y27 = s[3];
@@ -645,7 +660,8 @@
       data: { labels: drivers.map((x) => segName(x.k)), datasets: [{ label: `Změna ${Y0} vs plán ${Ym1} (mil. Kč)`, data: drivers.map((x) => x.d / 1e3), backgroundColor: drivers.map((x) => (x.d >= 0 ? C.accent : C.green)), barPercentage: 0.7 }] },
       options: {
         indexAxis: "y", maintainAspectRatio: false,
-        scales: { y: { ticks: { callback(v) { const t = this.getLabelForValue(v); return t.length > 30 ? t.slice(0, 29) + "…" : t; } } } },
+        // dlouhý název segmentu se zalomí na dva řádky (po slovech), místo aby se usekl
+        scales: { y: { ticks: { autoSkip: false, callback(v) { return wrapLabel(this.getLabelForValue(v), 26, 2); } } } },
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + nf(0).format(c.raw) + " mil. Kč" } } },
       },
     });
