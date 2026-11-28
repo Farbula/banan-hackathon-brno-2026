@@ -21,7 +21,7 @@ body.hs-mode-own #hsrcOwn { display: block; }
 body.scen-hosp.hs-mode-own #groupSliders, body.scen-hosp.hs-mode-own #groupHead, body.scen-hosp.hs-mode-own #groupHead + .field-note,
 body.scen-hosp.hs-mode-own .presets-card { display: none; }
 
-/* hranice: šrafovaný úsek dráhy; nad ní je posuvník (výplň, jezdec, hodnota) červený */
-input[type=range].over::-webkit-slider-thumb { box-shadow: 0 0 0 2px #d64541, 0 2px 6px rgba(0, 0, 0, 0.2); }
-input[type=range].over::-moz-range-thumb { box-shadow: 0 0 0 2px #d64541, 0 2px 6px rgba(0, 0, 0, 0.2); }
+/* ztrátový úsek dráhy je šrafovaný; jezdec a hodnota ve ztrátě jsou červené */
+input[type=range].over::-webkit-slider-thumb { background: #d64541; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.25); }
+input[type=range].over::-moz-range-thumb { background: #d64541; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.25); }
 label.row .val.over { background: rgba(214, 69, 65, 0.14); color: #b0302c; }
