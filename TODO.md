@@ -107,6 +107,7 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [x] AI asistent je jeden chat (otázka vpravo, odpoveď vľavo, psacie pole dole, „Nový chat“) namiesto okien, ktoré pribúdali pri každom kliknutí (Peter)
 - [x] **scenáre pre nemocnice** (lolo6prsty): karta „Provoz nemocnice“ v Scenároch: mzdy, úväzky, objem péče, koľko péče navíc poisťovne preplatia, ceny liekov a materiálu, energie a prevádzka, ostatné výnosy. Čiarkovaná hranica = rast úhrad za péči podľa vyhlášky, za ňou šrafovane. Výsledok hospodárenia 2027 a „mzdy unesú rast najviac X % ročne“. Výpočet `web/hospital.js`, testy `tests/hospital.test.js`.
 - [x] **prevádzkové údaje z výročných správ** (lolo6prsty): hospitalizácie, lôžka, obložnosť, doba hospitalizácie, úväzky, platy, mzdový fond, operácie, case-mix MOÚ, so stranou v `data/<nemocnica>/<nemocnica>-prevadzka.csv`
+- [x] **podmienky úhrady nemocnici** (lolo6prsty): v Scenároch voľba „Vyhláška / Podle pojišťovny / Údaje od pojišťovny“. Pri poisťovni sa hranice riadia jej platbami za nemocničnú starostlivosť (plán 2026 × indexy vyhlášky), pri údajoch od poisťovne nemocnica zadá dohodnutý rast úhrady, rast centrových liekov a do koľko % starostlivosti navyše platí poisťovňa plne
 - [ ] **nemocnice: overiť čísla z výročných správ** proti PDF (vyťažené automaticky, pri FN Brno sú na s. 34 prehodené popisky riadkov) a rozhodnúť, koľko péče navíc poisťovne naozaj preplácajú (dnes predvolene 50 %)
 - [ ] **odstrániť horné banery** pod nadpisom stránky (lolo6prsty)
 ---

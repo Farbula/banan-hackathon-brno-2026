@@ -33,7 +33,7 @@
 
   // výchozí posuvníky: náklady i ostatní výnosy rostou stejně jako úhrady podle vyhlášky („neutrální“ rok)
   function defaults(uhrRate) {
-    return { wage: uhrRate, fte: 0, vol: 0, pay: 50, mat: uhrRate, opx: uhrRate, orev: uhrRate };
+    return { wage: uhrRate, fte: 0, vol: 0, pay: 50, cap: 0, mat: uhrRate, opx: uhrRate, orev: uhrRate };
   }
 
   // průměrný roční růst úhrad za péči podle vyhlášky (bez centrových léků) mezi rokem výroční zprávy
@@ -43,14 +43,17 @@
 
   // b = base(), u = výsledek hospForecast (v25, v27 po akutní péči a centrových lécích), p = posuvníky
   //   wage %/rok: mzdy a odvody na úvazek    fte %: počet úvazků proti roku zprávy
-  //   vol %: objem péče proti vyhlášce        pay %: kolik z péče navíc pojišťovny proplatí
+  //   vol %: objem péče proti vyhlášce        pay %: kolik z péče navíc (nad cap) pojišťovny proplatí
+  //   cap %: do kolika % péče navíc platí pojišťovna plně (podmínky pojišťovny, výchozí 0)
   //   mat %/rok: ceny léků a materiálu        opx %/rok: energie a ostatní provoz
   //   orev %/rok: ostatní výnosy (granty, lékárna, služby)
   function pnl(b, u, p, years) {
     const n = years || 2, g = (r) => Math.pow(1 + r / 100, n);
     const volF = 1 + p.vol / 100;
     // péči navíc pojišťovny proplatí jen zčásti (regulační omezení vyhlášky); méně péče = méně peněz
-    const acute = u.v27.acute * (p.vol >= 0 ? 1 + (p.vol / 100) * (p.pay / 100) : volF);
+    const cap = Math.max(0, p.cap || 0);
+    const paidVol = p.vol >= 0 ? Math.min(p.vol, cap) + Math.max(p.vol - cap, 0) * (p.pay / 100) : p.vol;
+    const acute = u.v27.acute * (1 + paidVol / 100);
     const cl = u.v27.cl;
     const otherRev = b.otherRev * g(p.orev);
     const revenue = acute + cl + otherRev;
