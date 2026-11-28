@@ -106,7 +106,8 @@
       r.classList.toggle("over", !!over);
       const row = r.closest("label.row"), val = row && row.querySelector(".val");
       if (val) val.classList.toggle("over", !!over);
-      if (side) {
+      if (side === "none") bg = "#f3e4b5";
+      else if (side) {
         const pl = side === "all" ? 0 : (Math.min(Math.max(lim, min), max) - min) / (max - min);
         const x = `calc(11px + (100% - 22px) * ${pl})`;
         // jen dvě pevná pásma: světlé (bez ztráty) a šrafované (ztráta); bez výplně, aby se při tažení
@@ -1155,7 +1156,9 @@
   // ztrátový úsek posuvníku (ostatní posuvníky, jak jsou): kde je výsledek < 0
   function lossZone(el, fn) {
     const min = +el.min, max = +el.max, r0 = fn(min), r1 = fn(max);
-    if (r0 >= 0 && r1 >= 0) { delete el.dataset.loss; delete el.dataset.limit; return null; }
+    // bez ztráty: prázdná dráha (data-loss="none"), ne žlutá výplň; jinak by při tažení jiného posuvníku
+    // výplň naskakovala a mizela podle toho, jestli se ztrátový úsek zrovna objeví
+    if (r0 >= 0 && r1 >= 0) { el.dataset.loss = "none"; delete el.dataset.limit; return null; }
     if (r0 < 0 && r1 < 0) { el.dataset.loss = "all"; el.dataset.limit = min; return { side: "all" }; }
     let lo = min, hi = max;
     for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if ((fn(mid) < 0) === (r0 < 0)) lo = mid; else hi = mid; }
