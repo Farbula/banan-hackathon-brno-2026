@@ -452,6 +452,13 @@
   function kpi(label, value, delta, deltaCls, variant) {
     return `<div class="kpi ${variant || ""}"><div class="l">${label}</div><div class="v">${value}</div><div class="d ${deltaCls || ""}">${delta || ""}</div></div>`;
   }
+  // pásmo neistoty salda (MODEL.forecast -> band): "−1,37 až +0,04 mld. Kč"
+  const sgn = (v, d = 2) => (v > 0 ? "+" : "") + nf(d).format(v / 1e6);
+  const rng = (b, d = 2) => `${sgn(b.lo, d)} až ${sgn(b.hi, d)} mld. Kč`;
+  // je výsledek jistý i při typické chybě modelu?
+  const bandVerdict = (b) => b.hi < 0 ? "I při typické chybě modelu skončí v deficitu."
+    : b.lo > 0 ? "I při typické chybě modelu skončí v přebytku."
+    : "Při přesnosti modelu nelze vyloučit deficit ani přebytek.";
   // "−0,67 mld. Kč" -> číslo velkým písmem, jednotka menším
   const bigNum = (v, d) => `<span id="heroNum">${nf(d).format(v / 1e6)}</span><span class="unit">mld. Kč</span>`;
   function renderOverview() {
@@ -473,6 +480,7 @@
       <div>
         <div class="eyebrow"><span class="status ${cls(y27.saldo)}">${y27.saldo < 0 ? "Deficit" : "Přebytek"}</span>Saldo ${Y0} · ${insName(state.ins)}</div>
         <div class="big ${cls(y27.saldo)}">${bigNum(y27.saldo, 2)}</div>
+        <p class="band-note" title="Typická chyba modelu na minulých letech: náklady ±${nf(1).format(f.band.costPct)} %, příjmy ±${nf(1).format(f.band.incPct)} %. Podrobně v Metodice.">Rozpětí podle minulých chyb modelu: <b>${rng(f.band)}</b>. ${bandVerdict(f.band)}</p>
         <p class="verdict">${verdict} Náklady na péči ${gH >= 0 ? "porostou" : "klesnou"} o ${nf(1).format(Math.abs(gH))} %, nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()} (${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč).</p>
         <div class="hero-actions">
           <button class="btn-light" data-go="scenare">Zkusit scénář →</button>
@@ -487,7 +495,7 @@
     document.getElementById("kpis").innerHTML = [
       kpi(`Saldo ${Ym1} (plán ZPP)`, `<span class="${cls(y26.saldo)}">${bn(y26.saldo, 2)}</span>`, "výchozí stav"),
       kpi(`Náklady na pojištěnce ${Y0}`, nf(0).format((y27.health * 1000) / y27.insured) + " Kč", `${nf(0).format(y27.insured)} pojištěnců`),
-      kpi(`Výhled saldo ${Yp2}`, `<span class="${cls(s[5].saldo)}">${bn(s[5].saldo, 1)}</span>`, "model, ne vyhláška", "warn"),
+      kpi(`Výhled saldo ${Yp2}`, `<span class="${cls(s[5].saldo)}">${bn(s[5].saldo, 1)}</span>`, `model, ne vyhláška · rozpětí ${rng(s[5].band, 1)}`, "warn"),
     ].join("");
 
     // roky výhledu (model, ne vyhláška) jsou světlejší
@@ -500,13 +508,25 @@
           { type: "bar", label: "Náklady na zdr. služby", data: s.map((p) => p.health / 1e6), backgroundColor: outl(C.accent), order: 2 },
           { type: "bar", label: "Ostatní čerpání (fondy)", data: s.map((p) => p.other / 1e6), backgroundColor: outl(C.gray), order: 2 },
           { type: "line", label: "Saldo", data: s.map((p) => p.saldo / 1e6), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
+          // pásmo neistoty salda od cílového roku: spodní hrana + horní hrana vyplněná k ní
+          { type: "line", label: "", bandEdge: true, data: s.map((p) => (p.band ? p.band.lo / 1e6 : null)), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: false, yAxisID: "y2", order: 0 },
+          { type: "line", label: "Rozpětí salda (chyba modelu)", bandEdge: true, data: s.map((p) => (p.band ? p.band.hi / 1e6 : null)), borderWidth: 0, pointRadius: 0, pointHitRadius: 0, fill: "-1", backgroundColor: alpha(C.ink, 0.12), yAxisID: "y2", order: 0 },
         ],
       },
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
         datasets: { bar: { categoryPercentage: 0.7, barPercentage: 0.85 } },
         scales: { y: { title: { display: true, text: "mld. Kč" } }, y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "saldo mld. Kč" } } },
-        plugins: { tooltip: { callbacks: { title: (it) => it[0].label.replace(",", " · "), label: (c) => ` ${c.dataset.label}: ${nf(2).format(c.raw)} mld. Kč` } } },
+        plugins: {
+          legend: { labels: { filter: (it) => it.text !== "" } },
+          tooltip: {
+            filter: (c) => !(c.dataset.bandEdge && (c.raw == null || c.dataset.label === "")),
+            callbacks: {
+              title: (it) => it[0].label.replace(",", " · "),
+              label: (c) => c.dataset.bandEdge ? ` Rozpětí salda: ${rng(s[c.dataIndex].band)}` : ` ${c.dataset.label}: ${nf(2).format(c.raw)} mld. Kč`,
+            },
+          },
+        },
       },
     });
 
@@ -616,7 +636,21 @@
 
     const s = M.series(state.ins, state.opt);
     const cols = s.slice(0, 4);
-    const head = `<tr><th>Segment</th>${cols.map((p) => `<th>${p.year}<br><span class="ref">${p.kind}</span></th>`).join("")}<th>Δ ${Y0}/${Ym1}<br>mil. Kč</th><th>Δ %</th><th>Index ÚV ${Y0}</th><th>Podíl ${Y0}</th></tr>`;
+    // růst podle důvodové zprávy MZ (celý systém): odhad T / očekávaná skutečnost T−1, u skupin a celku ze součtu segmentů
+    const mzSeg = D.mz[Y0].seg, dcT = (D.meta.decrees || {})[Y0] || {};
+    const mzGrowth = (keys) => {
+      const b = keys.reduce((a, k) => a + (mzSeg[k] ? mzSeg[k][0] : 0), 0), f = keys.reduce((a, k) => a + (mzSeg[k] ? mzSeg[k][1] : 0), 0);
+      return b ? growth(f, b) : null;
+    };
+    // buňky "Růst dle MZ" a "Rozdíl" (p. b. = náš Δ % − růst MZ)
+    const mzCells = (ours, keys, title) => {
+      const m = mzGrowth(keys);
+      if (m == null) return `<td>–</td><td>–</td>`;
+      const diff = ours - m;
+      return `<td${title ? ` title="${title}"` : ""}>${pct(m)}</td><td class="${Math.abs(diff) < 0.05 ? "" : Math.abs(diff) < 1 ? "warn" : "neg"}">${Math.abs(diff) < 0.05 ? "0,0" : (diff > 0 ? "+" : "") + nf(1).format(diff)}</td>`;
+    };
+    const mzSrc = `${dcT.name || "Důvodová zpráva k ÚV " + Y0}${dcT.tablePage ? ", str. " + dcT.tablePage : ""}`;
+    const head = `<tr><th>Segment</th>${cols.map((p) => `<th>${p.year}<br><span class="ref">${p.kind}</span></th>`).join("")}<th>Δ ${Y0}/${Ym1}<br>mil. Kč</th><th title="Náš výpočet: prognóza ${Y0} proti plánu ${Ym1} vybrané pojišťovny">Δ %<br><span class="ref">data</span></th><th title="${mzSrc}: odhad ${Y0} proti očekávané skutečnosti ${Ym1}, celý systém">Růst dle MZ<br><span class="ref">DZ ÚV ${Y0}</span></th><th title="Δ % z dat minus růst podle MZ, v procentních bodech">Rozdíl<br><span class="ref">p. b.</span></th><th>Podíl ${Y0}</th></tr>`;
     let body = "";
     const groups = state.group ? [state.group] : GROUPS;
     let tot = [0, 0, 0, 0];
@@ -624,13 +658,15 @@
       const segs = SEGS.filter((x) => x.group === g);
       const gv = cols.map((p) => segs.reduce((a, x) => a + p.seg[x.key], 0));
       gv.forEach((v, i) => (tot[i] += v));
-      body += `<tr class="group"><td>${g}</td>${gv.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td><td></td><td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
+      body += `<tr class="group"><td>${g}</td>${gv.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
       segs.forEach((x) => {
         const v = cols.map((p) => p.seg[x.key]);
-        body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${v.map((n) => `<td>${mil(n)}</td>`).join("")}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td><td>${nf(4).format(M.segIndexT(x.key, state.opt))}</td><td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
+        body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${v.map((n) => `<td>${mil(n)}</td>`).join("")}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
       });
     });
-    if (!state.group) body += `<tr class="total"><td>Náklady na zdravotní služby celkem</td>${tot.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td><td></td><td>100 %</td></tr>`;
+    if (!state.group) body += `<tr class="total"><td>Náklady na zdravotní služby celkem</td>${tot.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
+    document.getElementById("segMzNote").innerHTML = `<b>Δ % z dat</b> = naše prognóza ${Y0} proti plánu ${Ym1} pro ${insName(state.ins)}. <b>Růst dle MZ</b> = tabulka ${mzSrc} za celý systém (odhad ${Y0} / očekávaná skutečnost ${Ym1}), u skupin a celku ze součtu segmentů. ` +
+      `Rozdíl vzniká hlavně tím, že MZ měří růst od očekávané skutečnosti ${Ym1}, kdežto pojišťovny plánovaly jinak (korekce OS / ZPP), a u jednotlivé pojišťovny jinou skladbou péče. Úpravy ve Scénářích se promítnou jen do Δ % z dat.`;
     const t = document.getElementById("segTable");
     t.innerHTML = head + body;
     t.querySelectorAll("tr.seg").forEach((r) => (r.onclick = () => { state.seg = r.dataset.k; renderStruct(); }));
@@ -671,9 +707,13 @@
     document.getElementById("insLede").innerHTML = losers
       ? `V roce ${Y0} skončí v deficitu <b>${losers} ze ${rows.length} pojišťoven</b>. Nejhůř vychází ${insName(worst.i)} (${sh(worst)} příjmů), nejlépe ${insName(best.i)} (${sh(best)}).`
       : `Všech ${rows.length} pojišťoven skončí v roce ${Y0} v přebytku. Nejtěsněji ${insName(worst.i)} (${sh(worst)} příjmů).`;
+    // které výsledky platí i při typické chybě modelu
+    const sureNeg = rows.filter((r) => r.f.band.hi < 0).map((r) => insName(r.i)), surePos = rows.filter((r) => r.f.band.lo > 0).map((r) => insName(r.i));
+    document.getElementById("insLede").innerHTML += ` I při typické chybě modelu skončí v deficitu ${sureNeg.length ? "<b>" + sureNeg.join(", ") + "</b>" : "žádná pojišťovna"}` +
+      `${surePos.length ? `, v přebytku <b>${surePos.join(", ")}</b>` : ""}. U ostatních rozhodne odchylka v řádu procent.`;
     const t = document.getElementById("insTable");
-    t.innerHTML = `<tr><th>Pojišťovna</th><th>Standardizovaní<br>pojištěnci</th><th>Náklady ${Y0}<br>mld. Kč</th><th>Růst vs plán ${Ym1}</th><th>Příjmy ${Y0}<br>mld. Kč</th><th>Saldo ${Ym2}<br>skutečnost</th><th>Saldo ${Ym1}<br>plán</th><th>Saldo ${Y0}<br>prognóza</th><th>Saldo / příjmy</th><th>Náklady na std.<br>pojištěnce</th></tr>` +
-      rows.map((r) => `<tr class="${r.i === state.ins ? "sel" : ""}"><td>${r.i} ${insName(r.i)}</td><td title="Skutečný počet: ${nf(0).format(r.f.insured)} (index ${nf(3).format(r.f.insuredStd / r.f.insured)})">${nf(0).format(r.f.insuredStd)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
+    t.innerHTML = `<tr><th>Pojišťovna</th><th>Standardizovaní<br>pojištěnci</th><th>Náklady ${Y0}<br>mld. Kč</th><th>Růst vs plán ${Ym1}</th><th>Příjmy ${Y0}<br>mld. Kč</th><th>Saldo ${Ym2}<br>skutečnost</th><th>Saldo ${Ym1}<br>plán</th><th title="Pod číslem rozpětí podle typické chyby modelu na minulých letech, viz Metodika">Saldo ${Y0}<br>prognóza</th><th>Saldo / příjmy</th><th>Náklady na std.<br>pojištěnce</th></tr>` +
+      rows.map((r) => `<tr class="${r.i === state.ins ? "sel" : ""}"><td>${r.i} ${insName(r.i)}</td><td title="Skutečný počet: ${nf(0).format(r.f.insured)} (index ${nf(3).format(r.f.insuredStd / r.f.insured)})">${nf(0).format(r.f.insuredStd)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b><div class="band-cell">${sgn(r.f.band.lo)} až ${sgn(r.f.band.hi)}</div></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
     chart("chInsSaldo", {
       type: "bar",
       data: { labels: rows.map((r) => insName(r.i)), datasets: [
@@ -729,11 +769,11 @@
     document.getElementById("resultTitle").textContent = `Výsledek scénáře · ${insName(state.ins)}`;
     // saldo 2027 je hlavní číslo, proto první a přes celou šířku
     document.getElementById("scenKpis").innerHTML = [
-      kpi(`Saldo ${Y0}`, `<span class="${cls(f.saldo)}" id="scenSaldo">${bn(f.saldo, 2)}</span>`, d(f.saldo, base.saldo), "", "dark wide"),
+      kpi(`Saldo ${Y0}`, `<span class="${cls(f.saldo)}" id="scenSaldo">${bn(f.saldo, 2)}</span>`, `${d(f.saldo, base.saldo)}<br><span class="band-note">rozpětí podle chyb modelu ${rng(f.band)}</span>`, "", "dark wide"),
       kpi(`Náklady ${Y0}`, bn(f.health, 2), d(f.health, base.health, false)),
       kpi(`Příjmy ${Y0}`, bn(f.income, 2), d(f.income, base.income)),
-      kpi(`Saldo ${Yp1} (výhled)`, `<span class="${cls(f.outlook[0].saldo)}">${bn(f.outlook[0].saldo, 2)}</span>`, `růst mezd MF ${nf(1).format(D.mfWages[Yp1])} %`),
-      kpi(`Saldo ${Yp2} (výhled)`, `<span class="${cls(f.outlook[1].saldo)}">${bn(f.outlook[1].saldo, 2)}</span>`, `růst mezd MF ${nf(1).format(D.mfWages[Yp2])} %`),
+      kpi(`Saldo ${Yp1} (výhled)`, `<span class="${cls(f.outlook[0].saldo)}">${bn(f.outlook[0].saldo, 2)}</span>`, `rozpětí ${sgn(f.outlook[0].band.lo, 1)} až ${sgn(f.outlook[0].band.hi, 1)} · mzdy +${nf(1).format(D.mfWages[Yp1])} %`),
+      kpi(`Saldo ${Yp2} (výhled)`, `<span class="${cls(f.outlook[1].saldo)}">${bn(f.outlook[1].saldo, 2)}</span>`, `rozpětí ${sgn(f.outlook[1].band.lo, 1)} až ${sgn(f.outlook[1].band.hi, 1)} · mzdy +${nf(1).format(D.mfWages[Yp2])} %`),
     ].join("");
     const fmtBn = (v) => bn(v, 2);
     countTo(document.getElementById("scenSaldo"), "scen", f.saldo, fmtBn);
@@ -794,6 +834,7 @@
     const perName = (p) => ({ actual: "VZ", plan: "ZPP", expected: "OS" }[p.kind] ? `${{ actual: "VZ", plan: "ZPP", expected: "OS" }[p.kind]} ${p.year}` : `${p.label} ${p.year}`);
     const funds = mzT.other_funds ? `fond prevence a ostatní fondy z ${nf(1).format(mzT.other_funds[0] / 1e6)} na ${nf(1).format(mzT.other_funds[1] / 1e6)} mld. Kč` : "beze změny (MZ neuvádí růst fondů)";
     const wages = M.OUTLOOK.map((y) => `${nf(1).format(D.mfWages[y])} %`).join(" a ");
+    const MU = M.uncertainty("ALL"), MS = M.uncertainty(state.ins), MF = M.forecast(state.ins, state.opt);
     const decreeList = [Ym2, Ym1, Y0].filter((y) => dc[y]).map((y) => `${dName(y)} (${[page(y), y === Y0 && dc[y].sensitivityPages ? `citlivostní analýza str. ${dc[y].sensitivityPages}` : ""].filter(Boolean).join(", ")})`).join("; ");
     document.getElementById("method").innerHTML = `
       <h2>Jak počítáme</h2>
@@ -804,6 +845,13 @@
       <p><b>4. Ostatní čerpání</b> (fondy, provoz) roste jako u MZ: ${funds}.</p>
       <p><b>5. Saldo</b> = příjmy − náklady na zdravotní služby − ostatní čerpání + vybrané položky citlivostní analýzy MZ.</p>
       <p><b>Standardizovaní pojištěnci</b> (srovnání pojišťoven). Pojištěnci přepočtení podle nákladovosti: starší a chronicky nemocní se počítají víc, mladí a zdraví méně. Pojistné po přerozdělení se mezi pojišťovny dělí právě podle nich, proto je počítáme jako <code>všichni pojištěnci × podíl pojišťovny na pojistném po přerozdělení</code> (ř. 3 Základního fondu, ZPP ${Ym1}). Náklady na standardizovaného pojištěnce lze mezi pojišťovnami srovnávat bez vlivu věkové struktury. Saldo ani náklady v mld. Kč se tím nemění.</p>
+      <p><b>Rozpětí salda.</b> Ukazuje, jak moc se model mýlil na minulých letech, přenesené na saldo ${Y0}. Nejde o statistický interval spolehlivosti s danou pravděpodobností, ale o typickou chybu modelu.</p>
+      <ul>
+        <li><b>Náklady:</b> chyba testu na roce ${MU.btYear} (skutečnost ${Ym3} × indexy ÚV ${MU.btYear} proti skutečnosti ${MU.btYear}). Každá pojišťovna má vlastní chybu, ale aspoň chybu za celý systém (${nf(2).format(MU.systemCostPct)} %), protože jeden rok je jen jedno měření.</li>
+        <li><b>Příjmy:</b> chyba vlastního odhadu příjmů MZ pro rok ${Ym2} (${nf(2).format(MU.mzIncPct)} %) a posun podílu pojišťovny na příjmech mezi lety ${Ym3} a ${Ym2} (model počítá se stálým podílem).</li>
+        <li><b>Spojení:</b> <code>rozpětí = saldo ± √((chyba nákladů × náklady)² + (chyba příjmů × příjmy)²)</code>. Výhled ${Yp1} a ${Yp2} má pásmo širší (× √2 a × √3), protože chyby se s roky sčítají.</li>
+        <li>Pro ${insName(state.ins)}: náklady ±${nf(2).format(MS.costPct)} %, příjmy ±${nf(2).format(MS.incPct)} %, saldo ${Y0} ${rng(MF.band)}.</li>
+      </ul>
       <p><b>6. Výhled ${Yp1}–${Yp2}</b> není vyhláška. Náklady rostou indexy ÚV ${Y0} (nebo zvoleným tempem), příjmy rostou s objemem mezd a platů podle predikce MF (${wages}).</p>
       <h2>Ověření</h2>
       <p>Rok ${Ym2}: skutečnost ${Ym3} × růsty z ${dName(Ym2).replace("Odůvodnění k", "odůvodnění").replace("Důvodová zpráva k", "DZ")} porovnaná se skutečností ${Ym2}. Rok ${Ym1}: očekávaná skutečnost ${Ym2} × růsty z ${dName(Ym1).replace("Důvodová zpráva k", "DZ").replace("Odůvodnění k", "odůvodnění")} porovnaná s plány pojišťoven. Všechny sešity procházejí kontrolou, že součet segmentů dává řádek „celkem“.</p>
@@ -1078,26 +1126,31 @@
     const now = new Date().toLocaleString("cs-CZ", { dateStyle: "long", timeStyle: "short" });
     document.getElementById("printHead").innerHTML = `
       <h1>Simulátor dopadů úhradové vyhlášky ${Y0}${mode === "all" ? "" : " · " + tabTitle(active)}</h1>
-      <div class="meta">Pojišťovna: <b>${insName(state.ins)}</b> · Scénář: <b>${scenarioSummary()}</b> · Saldo ${Y0}: <b>${bn(f.saldo, 2)}</b><br>
+      <div class="meta">Pojišťovna: <b>${insName(state.ins)}</b> · Scénář: <b>${scenarioSummary()}</b> · Saldo ${Y0}: <b>${bn(f.saldo, 2)}</b> (rozpětí ${rng(f.band)})<br>
       Vytvořeno ${now} · odkaz na scénář: ${link.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</div>`;
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("data-print-title", tabTitle(t.id)));
     // bez animace, jinak by se do PDF dostaly napůl nakreslené grafy
     const anim = window.Chart ? Chart.defaults.animation : null;
     if (window.Chart) Chart.defaults.animation = false;
+    // grafy se vykreslí v šířce stránky A4 (Chart.js bere velikost z kontejneru), pak teprve tisk
+    document.body.classList.add("printing");
     if (mode === "all") document.body.classList.add("print-all");
     // každou záložku vykreslíme viditelnou, aby grafy měly správnou velikost
     tabs.forEach((id) => { document.getElementById(id).classList.add("active"); RENDERERS[id](); });
     Object.values(charts).forEach((c) => c && c.resize && c.resize());
     const done = () => {
       window.removeEventListener("afterprint", done);
-      document.body.classList.remove("print-all");
+      document.body.classList.remove("print-all", "printing");
+      clearSnapshots();
       if (window.Chart) Chart.defaults.animation = anim;
       document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === active));
       render();
     };
     window.addEventListener("afterprint", done);
     // počkat na vykreslení grafů (bez animace), pak otevřít tisk
-    setTimeout(() => window.print(), 50);
+    // Grafy do tisku jako obrázky: Chart.js při přepnutí do tisku mění velikost plátna a stihne ho
+    // vymazat dřív, než se překreslí, takže v PDF by grafy chyběly. Obrázek se už nemění.
+    requestAnimationFrame(() => requestAnimationFrame(() => { snapshotCharts(); keepTogether(); window.print(); }));
   }
   pdfBtn.onclick = (e) => {
     e.stopPropagation();
@@ -1108,7 +1161,48 @@
   document.addEventListener("click", (e) => { if (!pdfMenu.hidden && !e.target.closest(".export")) { pdfMenu.hidden = true; pdfBtn.setAttribute("aria-expanded", "false"); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pdfMenu.hidden) { pdfMenu.hidden = true; pdfBtn.focus(); } });
   // grafy přizpůsobit šířce stránky i při tisku přes Ctrl+P
-  window.addEventListener("beforeprint", () => Object.values(charts).forEach((c) => c && c.resize && c.resize()));
+  // tisk přes Ctrl+P (bez tlačítka): grafy přepočítat na šířku stránky a po tisku vrátit
+  function snapshotCharts() {
+    clearSnapshots();
+    document.querySelectorAll("main .chart canvas").forEach((cv) => {
+      if (!cv.width || !cv.height) return;
+      try {
+        const img = new Image();
+        img.className = "print-img";
+        img.alt = "";
+        img.src = cv.toDataURL("image/png");
+        cv.after(img);
+      } catch (e) { /* plátno nejde přečíst – v tisku zůstane samo plátno */ }
+    });
+    document.body.classList.add("has-snapshots");
+  }
+  // Karta s tabulkou, která se vejde na jednu stránku A4, se v tisku nerozdělí (class keep).
+  // Delší tabulky se zalomit musí. Výška stránky A4 bez okrajů je asi 1015 px, necháme rezervu.
+  function keepTogether() {
+    const PAGE = 1010; // i při mírném přestřelení Chrome kartu prostě zalomí (avoid je jen přání)
+    document.querySelectorAll("main .card").forEach((c) => {
+      if (!c.querySelector("table") || !c.offsetHeight) return;
+      if (c.offsetHeight < PAGE) { c.classList.add("keep"); return; }
+      // karta je delší než stránka: aspoň každou tabulku, která se na stránku vejde, nechat celou
+      c.querySelectorAll(".tablewrap").forEach((w) => w.offsetHeight < PAGE && w.classList.add("keep"));
+    });
+  }
+  function clearSnapshots() {
+    document.querySelectorAll("main .keep").forEach((c) => c.classList.remove("keep"));
+    document.querySelectorAll("img.print-img").forEach((i) => i.remove());
+    document.body.classList.remove("has-snapshots");
+  }
+  // tisk přes Ctrl+P (bez tlačítka): grafy se vytisknou jako obrázky v aktuální podobě
+  window.addEventListener("beforeprint", () => {
+    if (document.body.classList.contains("printing")) return; // řeší exportPdf
+    document.body.classList.add("printing-ctrlp");
+    snapshotCharts();
+  });
+  window.addEventListener("afterprint", () => {
+    if (!document.body.classList.contains("printing-ctrlp")) return;
+    document.body.classList.remove("printing-ctrlp");
+    clearSnapshots();
+  });
 
   window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře

@@ -567,5 +567,165 @@ window.HOSPITALS = {
    "Výroční zpráva neuvádí rozpad úhrad podle jednotlivých pojišťoven ani pohledávky vůči ZP zvlášť.",
    "Část úhrad za centrové léky je odhadnuta podle nákladů na centrové léky."
   ]
+ },
+ "NOC": {
+  "key": "NOC",
+  "name": "Národní onkologické centrum Brno (MOÚ + FN Brno + FNUSA)",
+  "short": "NOC Brno",
+  "ico": "00209805 · 65269705 · 00159816",
+  "year": 2025,
+  "source": "Součet výročních zpráv členů 2025; složení NOC Brno: Onconet (Národní onkologický program)",
+  "sourceUrl": "https://old.onconet.cz/?kocid=2&pg=detail-koc",
+  "zp": 23330011,
+  "zpShare": 85.9,
+  "revenueTotal": 27147201,
+  "costTotal": 26547080,
+  "centreDrugs": 1969396,
+  "revenue": [
+   {
+    "label": "Úhrady zdravotních pojišťoven – MOÚ",
+    "value": 3269071,
+    "pct": 12.0,
+    "zp": true
+   },
+   {
+    "label": "Úhrady zdravotních pojišťoven – FN Brno",
+    "value": 14214449,
+    "pct": 52.4,
+    "zp": true
+   },
+   {
+    "label": "Úhrady zdravotních pojišťoven – FNUSA",
+    "value": 5846491,
+    "pct": 21.5,
+    "zp": true
+   },
+   {
+    "label": "Ostatní výnosy (všichni členové)",
+    "value": 3817190,
+    "pct": 14.1,
+    "zp": false
+   }
+  ],
+  "costs": [
+   {
+    "label": "Náklady celkem – MOÚ",
+    "value": 3527145,
+    "pct": 13.3
+   },
+   {
+    "label": "Náklady celkem – FN Brno",
+    "value": 16018818,
+    "pct": 60.3
+   },
+   {
+    "label": "Náklady celkem – FNUSA",
+    "value": 7001117,
+    "pct": 26.4
+   }
+  ],
+  "history": [
+   {
+    "year": 2024,
+    "costs": 24982142,
+    "revenue": 25892704,
+    "result": 910562
+   },
+   {
+    "year": 2025,
+    "costs": 26547080,
+    "revenue": 27147201,
+    "result": 600121
+   }
+  ],
+  "centres": [
+   {
+    "clinic": "MOÚ",
+    "centre": "Celý ústav: Národní onkologické centrum v síti komplexních onkologických center; 22 diagnostických a léčebných center"
+   },
+   {
+    "clinic": "MOÚ",
+    "centre": "Klinika komplexní onkologické péče: Centrum paliativní péče; Centrum prevence; chemoterapie, imunoterapie, biologická léčba"
+   },
+   {
+    "clinic": "MOÚ",
+    "centre": "Centrum onkologické prevence: Preventivní programy, genetické poradenství (spuštění 2026)"
+   },
+   {
+    "clinic": "MOÚ",
+    "centre": "Ústavní lékárna: Sterilní cytostatika, cílená protinádorová léčiva, radiofarmaka (177Lu-PSMA-617, 18F-FES)"
+   },
+   {
+    "clinic": "FN Brno",
+    "centre": "Chirurgická klinika: Centrum VSCHP: karcinom rekta, jícnu a GEJ, hepatopankreatobiliární onemocnění"
+   },
+   {
+    "clinic": "FN Brno",
+    "centre": "Interní hematologická a onkologická klinika: Centrum vysoce specializované hematologické péče; akreditace JACIE"
+   },
+   {
+    "clinic": "FN Brno",
+    "centre": "Klinika dětské onkologie: ITCC Centre, člen ERN"
+   },
+   {
+    "clinic": "FN Brno",
+    "centre": "Interní kardiologická klinika: Komplexní kardiovaskulární centrum s transplantačním programem"
+   },
+   {
+    "clinic": "FNUSA",
+    "centre": "I. interní kardioangiologická klinika: Komplexní kardiovaskulární centrum s transplantačním programem"
+   },
+   {
+    "clinic": "FNUSA",
+    "centre": "I. neurologická klinika: Komplexní cerebrovaskulární centrum; Centrum pro epilepsie Brno; demyelinizační onemocnění, parkinsonismus, kognitivní poruchy, spasticita"
+   },
+   {
+    "clinic": "FNUSA",
+    "centre": "II. chirurgická klinika: Vaskulární transplantační centrum (jediné na Moravě); Centrum cévních onemocnění"
+   },
+   {
+    "clinic": "FNUSA",
+    "centre": "I. dermatovenerologická klinika: Biologická léčba psoriázy, atopického ekzému a dalších; Centrum kožních lymfomů; vzácné bulózní dermatózy (ERN)"
+   },
+   {
+    "clinic": "Regionální onkologická skupina (ROS)",
+    "centre": "Brno: Nemocnice Milosrdných bratří, SurGal Clinic, Úrazová nemocnice, Vojenská nemocnice Brno, Poliklinika Viniční; kraj: Blansko, Boskovice, Břeclav (Hustopeče), TGM Hodonín, Kyjov, Vyškov, Ivančice, Znojmo"
+   }
+  ],
+  "stats": [
+   {
+    "label": "Členské nemocnice",
+    "value": 3
+   },
+   {
+    "label": "Nemocnice a pracoviště v regionální onkologické skupině",
+    "value": 14
+   },
+   {
+    "label": "Noví pacienti se zhoubným novotvarem (jen MOÚ)",
+    "value": 4829
+   },
+   {
+    "label": "Výsledek hospodaření 2025 – MOÚ (mil. Kč)",
+    "value": 166
+   },
+   {
+    "label": "Výsledek hospodaření 2025 – FN Brno (mil. Kč)",
+    "value": 318
+   },
+   {
+    "label": "Výsledek hospodaření 2025 – FNUSA (mil. Kč)",
+    "value": 116
+   }
+  ],
+  "checks": {
+   "revenueSumMatches": true,
+   "costSumDiff": 0
+  },
+  "notes": [
+   "NOC Brno nemá vlastní účetnictví ani výroční zprávu: čísla jsou součtem tří členských nemocnic za celé nemocnice, ne jen za onkologii.",
+   "Centrové léky jsou součet MOÚ a FNUSA; FN Brno je ve zprávě samostatně neuvádí, její úhrady rostou indexem akutní péče.",
+   "Náklady FNUSA obsahují nevysvětlený rozdíl 42,3 mil. Kč mezi položkami a celkem (viz data/fnusa)."
+  ]
  }
 };
