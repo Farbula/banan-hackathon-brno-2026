@@ -991,7 +991,13 @@
   });
   state.hosp = Object.keys(H)[0] || null;
   hospSel.onchange = () => { state.hosp = hospSel.value; render(); };
-  document.getElementById("hospToScen").onclick = () => showTab("scenare");
+  // z Nemocnic rovnou do scénáře pro tutéž nemocnici (režim „Nemocnice“, vybraná nemocnice zůstane)
+  document.getElementById("hospToScen").onclick = () => {
+    state.scenMode = "hosp";
+    if (!activePresets().some((p) => p.id === state.preset)) state.preset = null;
+    showTab("scenare");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Odhad úhrad nemocnice na roky T−1 a T. Nemocnice roste stejně jako segment za celý systém:
   //   akutní péče = nem + jpl (jednodenní péče je samostatně až od 2026), centrové léky = nem_cl.
