@@ -87,7 +87,7 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 ### Treba ešte
 - [ ] **Legersky0:** pushnúť priečinok `data/` (sešity `.xlsx` a PDF vyhlášok). Bez neho nejde `build_data.py` ani čítačka PDF.
 ### spravit stranku co najviac podobnu https://demo.mercury.com/dashboard (idealny priklad modernej ekonomickej stranky) bez straty bananovej identity
-### dorobit side bar pre AI stylu claude AI 
+
 ---
 
 ## 3. Návrhy z kritickej revízie
@@ -120,6 +120,9 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 - **Pravidlo pre všetkých:** nemergovať, kým kontrola nesvieti zeleno. Ako spustiť lokálne: `SIMULATOR.md` → „Kontrola (testy)“.
 
 ### 3.4 Neskôr, keď bude hotové 3.1 a 3.2
+
+
+### ta sprosta bublinka vlavo hore pod logom nech sa zjavi az potom co to hlavne vyberove menu uz nie je na obrazovke --- premenovat prehlad na poistovne a zmenit poradie sidebaru
 **Kto:** _________
 - [ ] **Export scenára** do PDF alebo CSV pre vedenie poisťovne.
 - [ ] **Demo na 3 minúty:** pevná cesta Prehľad → mostík salda → scenár „Naplní se rizika“ → otázka AI. Nacvičiť a mať záložné screenshoty, keby nešiel internet.
