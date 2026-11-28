@@ -16,3 +16,13 @@
 .hop-row .field-note { display: block; margin: 4px 0 6px; font-weight: 400; }
 #hospOpsCard .hint b { color: var(--ink); }
 @media print { .vy-mark { display: none; } }
+
+/* posuvníky úhrad a provozu v jedné kartě: stejný tvar; značka „vyhláška“ u úhrad jen v režimu nemocnice */
+.hosp-mark { display: none; }
+body.scen-hosp .hosp-mark { display: block; }
+body:not(.scen-hosp) #groupSliders .rng-wrap { padding-top: 0; }
+body.scen-hosp #groupSliders label.row { margin: 26px 0 22px; }
+#hospOpsCard { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+#hospOpsCard h3 { margin-top: 0; }
+.gnote { display: none; }
+body.scen-hosp .gnote { display: block; margin: 4px 0 6px; font-weight: 400; }
