@@ -6,7 +6,6 @@
   <title>Simulátor dopadů úhradové vyhlášky</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
@@ -42,20 +41,33 @@
       <div class="hero" id="hero"></div>
       <div class="kpis" id="kpis"></div>
       <div class="card">
-        <h2>Příjmy, náklady a saldo v čase</h2>
-        <p class="hint">2024–2025 skutečnost (výroční zprávy) · 2026 zdravotně pojistný plán · 2027 prognóza podle ÚV 2027 · 2028–2029 výhled (model, ne vyhláška)</p>
+        <h2 id="timeTitle">Příjmy, náklady a saldo v čase</h2>
+        <p class="hint">Příjmy, náklady a saldo v čase · 2024–2025 skutečnost (výroční zprávy) · 2026 zdravotně pojistný plán · 2027 prognóza podle ÚV 2027 · 2028–2029 výhled (model, ne vyhláška)</p>
         <div class="chart"><canvas id="chTime"></canvas></div>
       </div>
       <div class="grid2">
         <div class="card">
-          <h2>Co nejvíc táhne růst nákladů 2027</h2>
+          <h2 id="driversTitle">Co nejvíc táhne růst nákladů 2027</h2>
+          <p class="hint">Změna nákladů 2027 proti plánu 2026, deset největších položek, mil. Kč</p>
           <div class="chart"><canvas id="chDrivers"></canvas></div>
         </div>
         <div class="card">
-          <h2>Struktura nákladů 2027</h2>
+          <h2 id="structTitle">Struktura nákladů 2027</h2>
+          <p class="hint">Na co půjdou peníze v roce 2027, podle skupin péče</p>
           <div class="chart"><canvas id="chStruct"></canvas></div>
         </div>
       </div>
+      <details class="card glossary">
+        <summary>Co znamenají pojmy a zkratky?</summary>
+        <dl>
+          <dt>Saldo</dt><dd>Příjmy minus všechny výdaje pojišťovny za rok. Záporné saldo je deficit: pojišťovna utratí víc, než vybere.</dd>
+          <dt>ÚV</dt><dd>Úhradová vyhláška. Ministerstvo zdravotnictví v ní každý rok stanoví, kolik pojišťovny zaplatí za péči.</dd>
+          <dt>ZPP</dt><dd>Zdravotně pojistný plán, tedy rozpočet, který si pojišťovna sestaví na další rok.</dd>
+          <dt>VZ</dt><dd>Výroční zpráva se skutečnými výsledky za uplynulý rok.</dd>
+          <dt>p. b.</dt><dd>Procentní bod. Když růst nákladů stoupne ze 4 % na 5 %, je to +1 p. b.</dd>
+          <dt>Výhled</dt><dd>Roky 2028–2029 dopočítává model. Vyhláška pro ně zatím neexistuje.</dd>
+        </dl>
+      </details>
     </section>
 
     <section id="struktury" class="tab">
@@ -75,6 +87,7 @@
     <section id="pojistovny" class="tab">
       <div class="card">
         <h2>Pojišťovny v roce 2027</h2>
+        <p class="lede" id="insLede"></p>
         <div class="tablewrap"><table id="insTable"></table></div>
       </div>
       <div class="grid2">
@@ -84,6 +97,16 @@
     </section>
 
     <section id="scenare" class="tab">
+      <div class="card">
+        <h2>Připravené scénáře</h2>
+        <p class="hint">Jedním klepnutím nastavíte typickou situaci. Pak ji můžete doladit posuvníky níže.</p>
+        <div class="presets" id="presets"></div>
+      </div>
+      <div class="card result-card">
+        <h2>Výsledek scénáře</h2>
+        <p class="lede" id="scenLede"></p>
+        <div class="kpis" id="scenKpis"></div>
+      </div>
       <div class="grid2">
         <div class="card">
           <h2>Předpoklady 2027</h2>
@@ -95,6 +118,7 @@
           </label>
           <label class="row">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
             <input type="range" id="incAdj" min="-3" max="3" step="0.1" value="0">
+            <span class="impact" id="incImp"></span>
           </label>
           <h3>Změna růstu nákladů po skupinách (p. b.)</h3>
           <div id="groupSliders"></div>
@@ -114,15 +138,12 @@
           </label>
         </div>
       </div>
-      <div class="card">
-        <h2>Výsledek scénáře</h2>
-        <div class="kpis" id="scenKpis"></div>
-      </div>
     </section>
 
     <section id="overeni" class="tab">
       <div class="card">
         <h2>Test na minulosti: rok 2025</h2>
+        <p class="lede" id="btLede"></p>
         <p class="hint">Vezmeme skutečné náklady 2024, použijeme růsty z odůvodnění ÚV 2025 a porovnáme se skutečností 2025 z výročních zpráv. Rok 2025 je jediný, kde máme vyhlášku i celoroční skutečnost.</p>
         <div class="kpis" id="bt25Kpis"></div>
         <div class="tablewrap"><table id="bt25Table"></table></div>
