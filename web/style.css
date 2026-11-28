@@ -939,10 +939,17 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 @media print { .pdf-wait { display: none !important; } }
 
 /* import vedle exportu */
+#pdfExport[hidden] { display: none; }
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .import-menu { min-width: 290px; }
+.export-menu button[hidden] { display: none; }
+.imp-year { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px 4px; font-size: 13px; font-weight: 600; }
+.imp-year .req { color: #c0392b; }
+.imp-year input { width: 110px; font: inherit; font-weight: 500; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.18); background: #fff; color: var(--ink); }
+.imp-year input.bad { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192, 57, 43, 0.18); }
+.imp-year-msg { color: #c0392b !important; }
 .import-menu code { font-size: 11px; }
-#impBtn.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
+.import > button.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
 #impStatus { margin: 10px 0 0; }
 
 /* demo režim AI asistenta */
@@ -950,6 +957,11 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 .demo-sugg { margin-top: 10px; }
 /* nezávislý odhad skutečnosti ve Strukturách péče */
 th.own-est, td.own-est { background: rgba(245, 190, 0, 0.12); }
+/* celý sloupec žlutě i v šedých řádcích skupin, při najetí myší a ve vybraném řádku (žlutá vrstva přes podklad řádku) */
+tr.group td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), var(--fill); }
+tr.seg:hover td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), #fffbeb; }
+html[data-look="plain"] tr.seg:hover td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), #fafaf7; }
+tr.sel td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245, 190, 0, 0.2)), var(--accent-soft) !important; }
 
 /* stupnice pod posuvníkem růstu nákladů ve výhledu (vlastní třída, .range-scale používá pásmo neistoty v premium.css) */
 .out-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
@@ -1035,3 +1047,16 @@ th.own-est, td.own-est { background: rgba(245, 190, 0, 0.12); }
 .cmp-bar button.on { background: var(--ink); color: #fff; }
 .cmp-bar .cmp-own { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: 6px; font-size: 13px; color: var(--muted); }
 .cmp-bar .cmp-own select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.15); background: #fff; color: var(--ink); }
+.cmp-bar .cmp-own { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: 6px; }
+.cmp-bar .cmp-own label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+/* výběry Od/do (Struktury péče) a Kontext (AI asistent): větší zaoblená pole jako zbytek stránky, při najetí světle žlutá */
+.cmp-bar .cmp-own select, .chat-ctx select {
+  font-size: 14px; font-weight: 500; padding: 10px 40px 10px 16px; min-height: 42px;
+  border-radius: 999px; border: 1px solid var(--line); background-color: #fff; color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+.cmp-bar .cmp-own select:hover, .chat-ctx select:hover {
+  background-color: #fff7d1; border-color: rgba(120, 90, 0, 0.22);
+  box-shadow: 0 0 0 1px rgba(120, 90, 0, 0.12), 0 6px 14px rgba(150, 110, 0, 0.1);
+}
