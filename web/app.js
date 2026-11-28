@@ -90,7 +90,9 @@
   function paintRanges() {
     document.querySelectorAll("input[type=range]").forEach((r) => {
       const min = +r.min, max = +r.max, v = +r.value;
-      const p0 = ((Math.min(Math.max(0, min), max) - min) / (max - min)) * 100;
+      // výplň od nuly, nebo od výchozí hodnoty posuvníku (data-zero, např. růst podle ÚV)
+      const zero = r.dataset.zero != null ? +r.dataset.zero : 0;
+      const p0 = ((Math.min(Math.max(zero, min), max) - min) / (max - min)) * 100;
       const pv = ((v - min) / (max - min)) * 100;
       const a = Math.min(p0, pv), b = Math.max(p0, pv);
       r.style.setProperty("--range-bg", `linear-gradient(to right, #f3e4b5 ${a}%, #f5b800 ${a}%, #f5b800 ${b}%, #f3e4b5 ${b}%)`);
@@ -388,7 +390,13 @@
   // odkazy mezi záložkami (tlačítka s data-go)
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-go]");
-    if (b) showTab(b.dataset.go);
+    if (!b) return;
+    // tlačítko z Nemocnic otevře scénář pro nemocnici (vybraná nemocnice zůstane)
+    if (b.dataset.scen === "hosp" || b.dataset.scen === "ins") {
+      state.scenMode = b.dataset.scen;
+      if (!activePresets().some((p) => p.id === state.preset)) state.preset = null;
+    }
+    showTab(b.dataset.go);
   });
   const sl = document.getElementById("sensList");
   D.mz[Y0].sensitivity.forEach((s) => {
@@ -398,10 +406,36 @@
   const bind = (id, fn) => { document.getElementById(id).oninput = document.getElementById(id).onchange = (e) => { fn(e.target); render(); }; };
   bind("baseMode", (e) => (state.opt.baseMode = e.value));
   bind("incAdj", (e) => { state.opt.incomeAdjPct = +e.value; document.getElementById("incVal").textContent = pct(+e.value); });
-  bind("outCost", (e) => { if (!document.getElementById("outCostUseMz").checked) state.opt.outlookCostPct = +e.value; updOut(); });
-  bind("outCostUseMz", (e) => { state.opt.outlookCostPct = e.checked ? null : +document.getElementById("outCost").value; updOut(); });
+  // Výhled: posuvník růstu nákladů. Výchozí poloha = průměrný růst podle ÚV (celý systém); rozsah ±3 p. b.
+  // kolem něj, aby byl posun vidět. Pohnutím posuvníku se volba „jako ÚV“ sama vypne.
+  const mzTot = D.mz[Y0].total, UV_PCT = Math.round((mzTot[1] / mzTot[0] - 1) * 1000) / 10;
+  const outCostEl = document.getElementById("outCost");
+  outCostEl.min = Math.max(0, Math.floor(UV_PCT) - 3); outCostEl.max = Math.ceil(UV_PCT) + 3; outCostEl.step = 0.1;
+  outCostEl.value = UV_PCT; outCostEl.dataset.zero = UV_PCT;
+  document.getElementById("outScale").innerHTML = `<span>${nf(0).format(+outCostEl.min)} %</span><span>ÚV ${Y0}: ${nf(1).format(UV_PCT)} %</span><span>${nf(0).format(+outCostEl.max)} %</span>`;
+  bind("outCost", (e) => {
+    state.opt.outlookCostPct = +e.value;
+    document.getElementById("outCostUseMz").checked = false;
+    updOut();
+  });
+  bind("outCostUseMz", (e) => {
+    state.opt.outlookCostPct = e.checked ? null : +outCostEl.value;
+    if (e.checked) outCostEl.value = UV_PCT;
+    updOut();
+  });
+  updOut();
   bind("outInc", (e) => { state.opt.outlookIncomeAdjPct = +e.value; document.getElementById("outIncVal").textContent = pct(+e.value).replace("%", "p. b."); });
-  function updOut() { document.getElementById("outVal").textContent = state.opt.outlookCostPct == null ? `jako ÚV ${Y0}` : pct(state.opt.outlookCostPct); }
+  function updOut() {
+    const v = state.opt.outlookCostPct;
+    document.getElementById("outVal").textContent = v == null ? `jako ÚV ${Y0} (≈ ${nf(1).format(UV_PCT)} % ročně)` : `${nf(1).format(v)} % ročně`;
+    // dopad na saldo posledního roku výhledu proti růstu podle ÚV
+    const el = document.getElementById("outImp");
+    if (v == null) { el.textContent = ""; return; }
+    const a = M.forecast(state.ins, Object.assign({}, state.opt, { outlookCostPct: null })).outlook[1].saldo;
+    const b = M.forecast(state.ins, state.opt).outlook[1].saldo;
+    el.textContent = `saldo ${Yp2}: ${bn(a, 2)} → ${bn(b, 2)}`;
+    el.className = "impact " + (b - a >= 0 ? "pos" : "neg");
+  }
   document.getElementById("reset").onclick = () => {
     state.opt = JSON.parse(JSON.stringify(M.DEFAULTS));
     syncControls();
@@ -423,7 +457,7 @@
     });
     document.querySelectorAll("#sensList input").forEach((c) => (c.checked = !!(o.sensitivity || {})[c.dataset.s]));
     document.getElementById("outCostUseMz").checked = o.outlookCostPct == null;
-    document.getElementById("outCost").value = o.outlookCostPct == null ? 0 : o.outlookCostPct;
+    document.getElementById("outCost").value = o.outlookCostPct == null ? UV_PCT : o.outlookCostPct;
     updOut();
     document.getElementById("outInc").value = o.outlookIncomeAdjPct || 0;
     document.getElementById("outIncVal").textContent = pct(o.outlookIncomeAdjPct || 0).replace("%", "p. b.");
@@ -551,7 +585,7 @@
         <p class="band-note" title="Typická chyba modelu na minulých letech: náklady ±${nf(1).format(f.band.costPct)} %, příjmy ±${nf(1).format(f.band.incPct)} %. Podrobně v Metodice.">Rozpětí podle minulých chyb modelu: <b>${rng(f.band)}</b>. ${bandVerdict(f.band)}</p>
         <p class="verdict">${verdict} Náklady na péči ${gH >= 0 ? "porostou" : "klesnou"} o ${nf(1).format(Math.abs(gH))} %, nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()} (${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč).</p>
         <div class="hero-actions">
-          <button class="btn-light" data-go="scenare">Zkusit scénář →</button>
+          <button class="btn-light" data-go="scenare" data-scen="ins">Zkusit scénář →</button>
           <button class="btn-ghost" data-go="pojistovny">Porovnat pojišťovny</button>
         </div>
       </div>
@@ -1032,7 +1066,13 @@
   });
   state.hosp = Object.keys(H)[0] || null;
   hospSel.onchange = () => { state.hosp = hospSel.value; render(); };
-  document.getElementById("hospToScen").onclick = () => showTab("scenare");
+  // z Nemocnic rovnou do scénáře pro tutéž nemocnici (režim „Nemocnice“, vybraná nemocnice zůstane)
+  document.getElementById("hospToScen").onclick = () => {
+    state.scenMode = "hosp";
+    if (!activePresets().some((p) => p.id === state.preset)) state.preset = null;
+    showTab("scenare");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Odhad úhrad nemocnice na roky T−1 a T. Nemocnice roste stejně jako segment za celý systém:
   //   akutní péče = nem + jpl (jednodenní péče je samostatně až od 2026), centrové léky = nem_cl.
@@ -1057,6 +1097,13 @@
     return { acute, cl, v25, v26, v27, t25: tot(v25), t26: tot(v26), t27: tot(v27), sysShare: (h.zp / (acute.sys25 + cl.sys25)) * 100 };
   }
 
+  // barvy koláče výnosů: úhrady pojišťoven v odstínech žluté (u NOC jedna za každého člena),
+  // ostatní výnosy v neutrálních odstínech; každá položka má jinou barvu
+  function hospRevColors(items) {
+    const zp = ["#f5b800", "#ffdc5c", "#a87900", "#ffeeb0"], other = [C.ink, C.grayDark, C.violet, C.gray, "#d9d9de", "#5c5d68"];
+    let iz = 0, io = 0;
+    return items.map((r) => (r.zp ? zp[iz++ % zp.length] : other[io++ % other.length]));
+  }
   function renderHospitals() {
     const h = H[state.hosp];
     const banner = document.getElementById("hospBanner");
@@ -1080,7 +1127,7 @@
         <div class="big"><span id="hospNum">${nf(2).format(f.t27 / 1e6)}</span><span class="unit">mld. Kč</span></div>
         <p class="verdict">${h.name} dostane v roce ${Y0} od všech pojišťoven odhadem <b>${bn(f.t27, 2)}</b>, o ${nf(1).format(Math.abs(g27))} % ${g27 >= 0 ? "víc" : "méně"} než v roce ${h.year}. Úhrady pojišťoven tvoří ${nf(1).format(h.zpShare)} % jejích výnosů.${scen}</p>
         <div class="hero-actions">
-          <button class="btn-light" data-go="scenare">Upravit růst ve Scénářích →</button>
+          <button class="btn-light" data-go="scenare" data-scen="hosp">Upravit růst ve Scénářích →</button>
           <a class="btn-ghost" href="${h.sourceUrl}" target="_blank" rel="noopener">Výroční zpráva ${h.year} ↗</a>
         </div>
       </div>
@@ -1114,7 +1161,7 @@
 
     chart("chHospRev", {
       type: "doughnut",
-      data: { labels: h.revenue.map((r) => r.label), datasets: [{ data: h.revenue.map((r) => r.value / 1e3), backgroundColor: h.revenue.map((r, n) => (r.zp ? C.accent : [C.ink, C.grayDark, C.violet, C.gray, "#ffe699"][n % 5])) }] },
+      data: { labels: h.revenue.map((r) => r.label), datasets: [{ data: h.revenue.map((r) => r.value / 1e3), backgroundColor: hospRevColors(h.revenue), borderColor: "#fff", borderWidth: 2 }] },
       options: { maintainAspectRatio: false, plugins: { legend: { position: "right" }, tooltip: { callbacks: { label: (c) => `${c.label}: ${nf(0).format(c.raw)} mil. Kč (${nf(1).format(h.revenue[c.dataIndex].pct)} %)` } } } },
     });
 
@@ -1127,18 +1174,29 @@
         .map(([l, k, p]) => `<tr><td>${l}</td><td>${mil(f.v25[k])}</td><td>${idx(p.i26)}</td><td>${mil(f.v26[k])}</td><td>${idx(p.i27)}</td><td>${mil(f.v27[k])}</td><td>${pct(growth(f.v27[k], f.v25[k]))}</td></tr>`).join("") +
       `<tr class="total"><td>Celkem úhrady pojišťoven</td><td>${mil(f.t25)}</td><td></td><td>${mil(f.t26)}</td><td></td><td>${mil(f.t27)}</td><td>${pct(growth(f.t27, f.t25))}</td></tr>`;
 
+    // levá osa: nejmenší rozpětí v celých mld. Kč, které pokryje výnosy i náklady této nemocnice
+    const hv = h.history.flatMap((r) => [r.revenue / 1e6, r.costs / 1e6]);
+    const yMin = Math.floor(Math.min(...hv)), yMax = Math.max(Math.ceil(Math.max(...hv)), yMin + 1);
+    // mezi dolní a horní hranicí aspoň 3 čáry (aspoň 4 dílky): největší „hezký“ krok, který to splní
+    const ySpan = yMax - yMin;
+    const yStep = [5, 2, 1, 0.5, 0.25, 0.2, 0.1].find((st) => ySpan / st >= 4 && Math.abs(ySpan / st - Math.round(ySpan / st)) < 1e-9) || 0.1;
+    const yDec = yStep >= 1 ? 0 : yStep >= 0.5 || yStep === 0.2 || yStep === 0.1 ? 1 : 2;
     chart("chHospHist", {
       data: {
         labels: h.history.map((r) => r.year),
         datasets: [
-          { type: "bar", label: "Výnosy", data: h.history.map((r) => r.revenue / 1e6), backgroundColor: C.accent },
-          { type: "bar", label: "Náklady", data: h.history.map((r) => r.costs / 1e6), backgroundColor: C.gray },
-          { type: "line", label: "Výsledek (mil. Kč)", data: h.history.map((r) => r.result / 1e3), borderColor: C.ink, backgroundColor: C.ink, yAxisID: "y2", tension: 0 },
+          // výsledek (černá čára) se kreslí před sloupci: nižší order = navrchu
+          { type: "line", label: "Výsledek (mil. Kč)", data: h.history.map((r) => r.result / 1e3), borderColor: C.ink, backgroundColor: C.ink, yAxisID: "y2", tension: 0, order: 0 },
+          { type: "bar", label: "Výnosy", data: h.history.map((r) => r.revenue / 1e6), backgroundColor: C.accent, order: 1 },
+          { type: "bar", label: "Náklady", data: h.history.map((r) => r.costs / 1e6), backgroundColor: C.gray, order: 1 },
         ],
       },
       options: {
         maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-        scales: { y: { title: { display: true, text: "mld. Kč" } }, y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "výsledek mil. Kč" } } },
+        scales: {
+          y: { min: yMin, max: yMax, ticks: { stepSize: yStep, callback: (v) => nf(yDec).format(v) }, title: { display: true, text: "mld. Kč" } },
+          y2: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "výsledek mil. Kč" } },
+        },
       },
     });
 
