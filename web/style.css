@@ -948,4 +948,4 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 
 /* stupnice pod posuvníkem růstu nákladů ve výhledu */
 .range-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }
-.range-scale span:nth-child(2) { color: var(--ink-2, #4a4b55); font-weight: 600; }
+

@@ -412,7 +412,7 @@
   const outCostEl = document.getElementById("outCost");
   outCostEl.min = Math.max(0, Math.floor(UV_PCT) - 3); outCostEl.max = Math.ceil(UV_PCT) + 3; outCostEl.step = 0.1;
   outCostEl.value = UV_PCT; outCostEl.dataset.zero = UV_PCT;
-  document.getElementById("outScale").innerHTML = `<span>${nf(0).format(+outCostEl.min)} %</span><span>ÚV ${Y0}: ${nf(1).format(UV_PCT)} %</span><span>${nf(0).format(+outCostEl.max)} %</span>`;
+  document.getElementById("outScale").innerHTML = `<span>${nf(0).format(+outCostEl.min)} %</span><span>${nf(0).format(+outCostEl.max)} %</span>`;
   bind("outCost", (e) => {
     state.opt.outlookCostPct = +e.value;
     document.getElementById("outCostUseMz").checked = false;
