@@ -750,7 +750,13 @@
       `Za ${insName(state.ins)}: MZ ${bn(oe.mzTotal, 1)}, nezávislý odhad <b>${bn(oe.total, 1)}</b> (${pct(growth(oe.total, oe.mzTotal))}). U jednotlivých segmentů je odhad méně spolehlivý než u součtů.`;
     const t = document.getElementById("segTable");
     t.innerHTML = head + body;
-    t.querySelectorAll("tr.seg").forEach((r) => (r.onclick = () => { state.seg = r.dataset.k; renderStruct(); }));
+    t.querySelectorAll("tr.seg").forEach((r) => (r.onclick = () => {
+      state.seg = r.dataset.k; renderStruct();
+      // graf je až pod dlouhou tabulkou: po kliknutí na řádek k němu sjet, jinak změna není vidět
+      const card = document.getElementById("segTitle").closest(".card");
+      card.classList.add("in");
+      card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    }));
 
     const k = state.seg;
     document.getElementById("segTitle").textContent = `Vývoj: ${segName(k)} (${insName(state.ins)})`;
