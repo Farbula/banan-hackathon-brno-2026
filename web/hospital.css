@@ -1,28 +1,10 @@
 /* ============================================================ provoz nemocnice ve Scénářích
-   Čárkovaná hranice na posuvníku = růst, který ještě pokryje úhradová vyhláška. */
-/* značka je krátká čárka nad dráhou: nikdy nezasahuje do dráhy ani do jezdce (jezdec 22 px, dráha 6 px) */
-.rng-wrap { position: relative; display: block; padding-top: 36px; }
-.rng-wrap input[type=range] { margin-top: 0; }
-.vy-mark {
-  position: absolute; top: 14px; height: 11px; width: 2px; margin-left: -1px; pointer-events: none;
-  left: calc(11px + (100% - 22px) * var(--p, 0));
-  background: repeating-linear-gradient(to bottom, rgba(13, 14, 20, 0.6) 0 2px, transparent 2px 4px);
-}
-.vy-mark i {
-  position: absolute; top: -2px; left: 1px; transform: translate(-50%, -100%); white-space: nowrap;
-  font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink-2);
-  background: var(--card, #fff); padding: 0 4px; border-radius: 4px;
-}
-.hop-row { margin: 26px 0 22px; }
+   Hranice na posuvníku = růst, který ještě pokryje úhradová vyhláška (šrafovaný úsek za ní). */
+.hop-row { margin: 22px 0 20px; }
 .hop-row .field-note { display: block; margin: 4px 0 6px; font-weight: 400; }
 #hospOpsCard .hint b { color: var(--ink); }
-@media print { .vy-mark { display: none; } }
 
-/* posuvníky úhrad a provozu v jedné kartě: stejný tvar; značka „vyhláška“ u úhrad jen v režimu nemocnice */
-.hosp-mark { display: none; }
-body.scen-hosp .hosp-mark { display: block; }
-body:not(.scen-hosp) #groupSliders .rng-wrap { padding-top: 0; }
-body.scen-hosp #groupSliders label.row { margin: 26px 0 22px; }
+/* posuvníky úhrad a provozu v jedné kartě */
 #hospOpsCard { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
 #hospOpsCard h3 { margin-top: 0; }
 .gnote { display: none; }
@@ -38,6 +20,8 @@ body.hs-mode-own #hsrcOwn { display: block; }
 /* s údaji od pojišťovny se nepoužijí posuvníky a předvolby podle vyhlášky */
 body.scen-hosp.hs-mode-own #groupSliders, body.scen-hosp.hs-mode-own #groupHead, body.scen-hosp.hs-mode-own #groupHead + .field-note,
 body.scen-hosp.hs-mode-own .presets-card { display: none; }
-/* popisek značky u kraje posuvníku nesmí přetéct ven */
-.vy-mark.edge-l i { transform: translate(-6px, -100%); }
-.vy-mark.edge-r i { transform: translate(calc(-100% + 6px), -100%); }
+
+/* hranice: šrafovaný úsek dráhy; nad ní je posuvník (výplň, jezdec, hodnota) červený */
+input[type=range].over::-webkit-slider-thumb { box-shadow: 0 0 0 2px #d64541, 0 2px 6px rgba(0, 0, 0, 0.2); }
+input[type=range].over::-moz-range-thumb { box-shadow: 0 0 0 2px #d64541, 0 2px 6px rgba(0, 0, 0, 0.2); }
+label.row .val.over { background: rgba(214, 69, 65, 0.14); color: #b0302c; }
