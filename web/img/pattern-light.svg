@@ -5,7 +5,7 @@
       <path d="M19.4 4.6L19.8 2.6L21.6 3L21.2 5"/>
     </g>
   </defs>
-  <g stroke="#DADAE2" fill="#DADAE2">
+  <g stroke="#EFD782" fill="#EFD782">
     <use href="#b" transform="translate(18 16) scale(1.5)"/>
     <use href="#b" transform="translate(136 92) scale(1.5)"/>
     <use href="#b" transform="translate(58 176) scale(1.5)"/>

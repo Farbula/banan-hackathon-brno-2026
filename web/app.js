@@ -83,7 +83,7 @@
       const p0 = ((Math.min(Math.max(0, min), max) - min) / (max - min)) * 100;
       const pv = ((v - min) / (max - min)) * 100;
       const a = Math.min(p0, pv), b = Math.max(p0, pv);
-      r.style.setProperty("--range-bg", `linear-gradient(to right, #e8e8ed ${a}%, #f5b800 ${a}%, #f5b800 ${b}%, #e8e8ed ${b}%)`);
+      r.style.setProperty("--range-bg", `linear-gradient(to right, #f3e4b5 ${a}%, #f5b800 ${a}%, #f5b800 ${b}%, #f3e4b5 ${b}%)`);
     });
   }
 
