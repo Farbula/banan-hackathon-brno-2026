@@ -27,12 +27,14 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 ```bash
 .venv/bin/python tools/build_data.py
 # data mimo repozitář:  UHRADOVKA_DATA=/cesta/k/data .venv/bin/python tools/build_data.py
+python3 tools/build_hospitals.py   # záložka Nemocnice Brno
 ```
 
 ## Soubory
 
 | Soubor | Obsah |
 | --- | --- |
+| `tools/build_hospitals.py` | CSV z `data/<nemocnice>/` (výroční zprávy nemocnic) → `web/hospitals.js` |
 | `tools/build_data.py` | Načtení sešitů, sjednocení segmentů, parametry MZ s odkazem na stránku zdroje → `web/data.js` |
 | `web/model.js` | Výpočet: prognóza 2027, výhled, backtest 2025 a 2026, kontrola proti MZ |
 | `web/app.js` | Stránka: přehled, struktury péče, srovnání pojišťoven, scénáře, ověření, metodika |
@@ -50,6 +52,10 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 ## Standardizovaní pojištěnci
 
 Srovnání pojišťoven počítá náklady na **standardizovaného pojištěnce**, aby nezáleželo na věkové struktuře klientů. Počty nejsou v datech přímo, odvozujeme je z přerozdělení: `std. pojištěnci = všichni pojištěnci × podíl pojišťovny na pojistném po přerozdělení` (ř. 3 Základního fondu, ZPP 2026). Index (std. / skutečný počet) vychází od 0,92 (ČPZP, OZP) po 1,035 (VZP).
+
+## Záložka Nemocnice
+
+Pohled nemocnice: úhrady od všech pojišťoven (výroční zpráva 2025) a odhad 2026–2027. Úhrady rostou stejně jako segmenty `nem` + `jpl` a `nem_cl` za celý systém (základ 2026 jako v prognóze, index ÚV 2027 vč. úprav ze Scénářů). Zatím jen FNUSA.
 
 ## Kontrola (testy)
 

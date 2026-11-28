@@ -1,0 +1,98 @@
+{
+ "_comment": "Parametry z důvodové zprávy k ÚV 2027, ručně ověřené. Částky v tis. Kč. seg: [základ, odhad roku vyhlášky, ZPP předchozího roku].",
+ "source": "Důvodová zpráva k ÚV 2027, tabulka na str. 8 PDF",
+ "base_label": "očekávaná skutečnost 2026",
+ "total": [556105734, 583660395],
+ "total_zpp": 558300757,
+ "seg": {
+  "stoma": [23579531, 24586377, 24820559],
+  "pl": [35668577, 37551878, 35668577],
+  "gyn": [8043386, 8472098, 7312169],
+  "fyzio": [5910492, 6112631, 5910492],
+  "lab": [16151630, 16994745, 16151630],
+  "rdg": [4906469, 5334804, 4906469],
+  "domaci": [6766359, 7248124, 6766359],
+  "as": [45375379, 47671373, 45603396],
+  "as_cl": [3963478, 4209419, 3963478],
+  "dial": [3479841, 3585628, 3479841],
+  "soc": [8563155, 9309006, 8563155],
+  "nem": [226225325, 234339097, 226906043],
+  "nem_cl": [42613315, 45599695, 43482974],
+  "jpl": [3743231, 4335410, 3119359],
+  "nasl": [36310807, 38696427, 36310807],
+  "lazne": [4753623, 4841565, 4753623],
+  "doprava": [2486317, 2615108, 2486317],
+  "zzs": [6936775, 7250317, 7151314],
+  "leky": [51787373, 54459601, 51787373],
+  "zp": [15068697, 16381181, 15068697],
+  "zahr": [1629983, 1796567, 1629983],
+  "vratky": [796894, 828770, 796894],
+  "ockovani": [1264598, 1360076, 1580748],
+  "ostatni": [80500, 80500, 80500]
+ },
+ "other_funds": [20038660, 21282000],
+ "income": 605000000,
+ "income_prev": 560600000,
+ "sensitivity": [
+  {
+   "id": "vyber",
+   "label": "Vyšší výběr pojistného než predikce MF",
+   "value": 3000000
+  },
+  {
+   "id": "naklady26",
+   "label": "Nižší náklady roku 2026 (potvrzení trendu)",
+   "value": 2500000
+  },
+  {
+   "id": "provoz",
+   "label": "Úspory provozních fondů pojišťoven",
+   "value": 3000000
+  },
+  {
+   "id": "ezadanka",
+   "label": "Rychlejší náběh elektronické žádanky (laboratoře)",
+   "value": 1500000
+  },
+  {
+   "id": "tep",
+   "label": "Individuální dohody u endoprotéz nad minimum",
+   "value": -1000000
+  },
+  {
+   "id": "sestry",
+   "label": "Vyšší dopad úhrady terénních sester",
+   "value": -500000
+  },
+  {
+   "id": "alzheimer",
+   "label": "Nové léky na Alzheimerovu chorobu",
+   "value": -3200000
+  },
+  {
+   "id": "ockpers",
+   "label": "Bonifikace za očkování personálu nemocnic",
+   "value": -1300000
+  },
+  {
+   "id": "objem",
+   "label": "Vyšší růst objemu péče (deregulace)",
+   "value": -2000000
+  },
+  {
+   "id": "fondy",
+   "label": "Vyšší růst výdajů provozních fondů",
+   "value": -1500000
+  },
+  {
+   "id": "slevy",
+   "label": "Omezená aplikace indexů cenové slevy (centrové léky)",
+   "value": -500000
+  },
+  {
+   "id": "transf",
+   "label": "Podpora transformace nemocnic",
+   "value": -2000000
+  }
+ ]
+}
