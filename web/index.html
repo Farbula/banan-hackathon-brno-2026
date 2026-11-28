@@ -108,7 +108,8 @@
         <div class="export import" data-kind="uv">
           <button type="button" class="secondary" id="impUvBtn" aria-haspopup="true" aria-expanded="false" title="Nahrát parametry jiné úhradové vyhlášky"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.8H4.3c-.5 0-.9.4-.9.9v10.6c0 .5.4.9.9.9h7.4c.5 0 .9-.4.9-.9V4.9z"/><path d="M9.5 1.8v3.1h3.1M8 7.2v4.6M5.7 9.5h4.6"/></svg><span>Přidat vyhlášku</span></button>
           <div class="export-menu import-menu" id="impUvMenu" role="menu" hidden>
-            <input type="number" class="imp-year-in" id="impUvYear" value="2026" min="2000" max="2100" step="1" inputmode="numeric" placeholder="Rok vyhlášky" aria-label="Rok vyhlášky (povinné)" required>
+            <label class="imp-year-l" for="impUvYear">Rok vyhlášky</label>
+            <input type="number" class="imp-year-in" id="impUvYear" value="2027" min="2000" max="2100" step="1" inputmode="numeric" placeholder="Rok vyhlášky" required>
             <p class="imp-year-msg" id="impUvYearMsg" hidden></p>
             <button type="button" role="menuitem" data-imp="uv-file">Nahrát vyhlášku</button>
           </div>
@@ -117,7 +118,8 @@
         <div class="export import" data-kind="data">
           <button type="button" class="secondary" id="impDataBtn" aria-haspopup="true" aria-expanded="false" title="Nahrát účty pojišťoven nebo scénář"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="7" cy="3.6" rx="4.6" ry="1.8"/><path d="M2.4 3.6v8.2c0 1 2 1.8 4.6 1.8M11.6 3.6v3.6M2.4 7.7c0 1 2 1.8 4.6 1.8M12 9.4v4.6M9.7 11.7h4.6"/></svg><span>Přidat data</span></button>
           <div class="export-menu import-menu" id="impDataMenu" role="menu" hidden>
-            <input type="number" class="imp-year-in" id="impDataYear" value="2026" min="2000" max="2100" step="1" inputmode="numeric" placeholder="Rok dat" aria-label="Rok, ke kterému data patří (povinné)" required>
+            <label class="imp-year-l" for="impDataYear">Rok dat</label>
+            <input type="number" class="imp-year-in" id="impDataYear" value="2027" min="2000" max="2100" step="1" inputmode="numeric" placeholder="Rok dat" required>
             <p class="imp-year-msg" id="impDataYearMsg" hidden></p>
             <button type="button" role="menuitem" data-imp="data-file">Nahrát soubor s daty</button>
           </div>
