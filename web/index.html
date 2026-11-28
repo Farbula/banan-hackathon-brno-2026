@@ -235,7 +235,7 @@
             <div class="field">
               <span>Z čeho vycházíme pro rok 2026</span>
               <div class="segmented" id="baseModeSeg" role="radiogroup" aria-label="Výchozí základ 2026">
-                <button type="button" role="radio" data-v="os">Podle MZ</button>
+                <button type="button" role="radio" data-v="os">Podle MZ <span class="rec-badge">doporučeno</span></button>
                 <button type="button" role="radio" data-v="zpp">Plán pojišťoven</button>
                 <button type="button" role="radio" data-v="own">Nezávislý odhad</button>
               </div>
@@ -244,7 +244,10 @@
                 <option value="zpp">Čistý plán pojišťoven ZPP 2026</option>
                 <option value="own">Nezávislý odhad skutečnosti 2026 (skutečnost 2025 × ÚV 2026)</option>
               </select>
-              <span class="field-note">MZ vezme rozpočet pojišťoven na rok 2026 a opraví ho na to, kolik se letos skutečně utratí. „Plán pojišťoven“ je jejich rozpočet bez opravy. „Nezávislý odhad“ vychází ze skutečnosti 2025 (výroční zprávy) a vyhlášky 2026, ne z plánů; za celý systém je o 1,3 % výš než MZ (viz Struktury péče). Doporučujeme „Podle MZ“, stejně počítá ministerstvo.</span>
+              <span class="seg-line" id="baseModeLine"></span>
+              <details class="more"><summary>Jak to počítáme</summary>
+                <p>MZ vezme rozpočet pojišťoven na rok 2026 a opraví ho na to, kolik se letos skutečně utratí. „Plán pojišťoven“ je jejich rozpočet bez opravy. „Nezávislý odhad“ vychází ze skutečnosti 2025 (výroční zprávy) a vyhlášky 2026, ne z plánů; za celý systém je o 1,3 % výš než MZ (viz Struktury péče).</p>
+              </details>
             </div>
             <label class="row ins-only">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
               <input type="range" id="incAdj" min="-3" max="3" step="0.1" value="0">
@@ -259,14 +262,14 @@
               </div>
               <label class="row hsrc-ins">Pojišťovna <select id="hsrcIns" aria-label="Pojišťovna, podle které počítat úhrady"></select></label>
               <div id="hsrcOwn"></div>
-              <span class="field-note" id="hsrcNote"></span>
+              <div class="chips-line" id="hsrcNote"></div>
             </div>
             <h3 id="groupHead">Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)</h3>
-            <p class="field-note hosp-only">Nemocnice dostane víc, když úhrady akutní péče nebo centrových léků porostou rychleji, než počítá vyhláška. Stejné nastavení se promítne i do scénáře pojišťoven.</p>
             <div id="groupSliders"></div>
             <div class="hosp-only" id="hospOpsCard">
               <h3>Provoz nemocnice <span id="hospOpsYears"></span></h3>
-              <p class="field-note" id="hospOpsHint"></p>
+              <div class="chips-line" id="hospOpsHint"></div>
+              <details class="more"><summary>Jak číst posuvníky</summary><p id="hospOpsMore"></p></details>
               <div id="hospOps"></div>
             </div>
             <button id="reset" class="secondary">Vrátit výchozí nastavení</button>

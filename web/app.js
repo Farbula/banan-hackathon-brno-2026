@@ -377,11 +377,17 @@
     baseSel.value = b.dataset.v;
     baseSel.dispatchEvent(new Event("change", { bubbles: true }));
   });
+  const BASE_LINE = {
+    os: "Rozpočet pojišťoven 2026 opravený na očekávanou skutečnost. Stejně počítá ministerstvo.",
+    zpp: "Rozpočet pojišťoven 2026 tak, jak ho schválily, bez opravy.",
+    own: "Skutečnost 2025 z výročních zpráv × vyhláška 2026, bez plánů pojišťoven.",
+  };
   function paintSegmented() {
     document.querySelectorAll("#baseModeSeg [data-v]").forEach((b) => {
       const on = b.dataset.v === baseSel.value;
       b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
     });
+    document.getElementById("baseModeLine").textContent = BASE_LINE[baseSel.value] || "";
   }
 
   // připravené scénáře
@@ -1114,11 +1120,12 @@
     });
     const f = hospU(h, state.opt);
     const ra = yearRate(f.v27.acute, f.v25.acute, n);
-    document.getElementById("hsrcNote").innerHTML = s.mode === "uv"
-      ? `Indexy úhradové vyhlášky za celý systém: úhrada za péči roste o <b>${nf(1).format(ra)} % ročně</b>.`
-      : s.mode === "ins"
-        ? `Platby ${insName(s.ins)} za nemocniční péči: plán pojišťovny ${Ym1} (opravený jako u MZ) × indexy vyhlášky ${Y0}. Úhrada za péči roste o <b>${nf(1).format(ra)} % ročně</b> (celý systém ${nf(1).format(uvA)} %). Hranice na posuvnících provozu se řídí touto pojišťovnou.`
-        : `Údaje ze smlouvy nebo dohody s pojišťovnou. Hranice na posuvnících provozu se řídí nimi.`;
+    const chip = (l, v, c = "") => `<span class="info-chip ${c}"><span>${l}</span><b>${v}</b></span>`;
+    document.getElementById("hsrcNote").innerHTML =
+      chip("Úhrada za péči", `${ra > 0 ? "+" : ""}${nf(1).format(ra)} % ročně`, "accent") +
+      (s.mode === "uv" ? chip("Zdroj", "indexy vyhlášky, celý systém")
+        : s.mode === "ins" ? chip("Zdroj", `plán ${insName(s.ins)} ${Ym1} × vyhláška ${Y0}`) + chip("Celý systém", `${nf(1).format(uvA)} % ročně`)
+        : chip("Zdroj", "smlouva s pojišťovnou"));
   }
   const HOP = [
     { k: "wage", name: "Mzdy a odvody na úvazek", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
@@ -1200,9 +1207,13 @@
     };
     document.getElementById("hospOpsYears").textContent = `${h.year} → ${Y0}`;
     document.getElementById("hospOpsHint").innerHTML =
-      `Šrafovaný úsek posuvníku = nemocnice by v roce ${Y0} skončila ve <b>ztrátě</b> (při ostatních posuvnících, jak jsou; platí i pro posuvníky úhrad). Bez šrafování = v celém rozsahu bez ztráty. Péče navíc a její proplacení se projeví jen při změně objemu péče. ` +
-      `Výchozí poloha nákladů = růst jako úhrady za péči podle ${state.hsrc.mode === "uv" ? "vyhlášky" : state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : "smlouvy"}: <b>${nf(1).format(rate)} % ročně</b>. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.` +
-      (h.key === "NOC" ? " NOC Brno je součet MOÚ, FN Brno a FNUSA." : "");
+      `<span class="info-chip"><i class="hatch-swatch"></i><span>ztráta v roce ${Y0}</span></span>` +
+      `<span class="info-chip"><span>Náklady výchozí</span><b>${rate > 0 ? "+" : ""}${nf(1).format(rate)} % ročně</b></span>` +
+      (h.key === "NOC" ? `<span class="info-chip"><span>NOC</span><b>MOÚ + FN Brno + FNUSA</b></span>` : "");
+    document.getElementById("hospOpsMore").innerHTML =
+      `Šrafovaný úsek = nemocnice by v roce ${Y0} skončila ve ztrátě, když ostatní posuvníky necháte, jak jsou. Bez šrafování = v celém rozsahu bez ztráty. ` +
+      `Náklady ve výchozí poloze rostou stejně jako úhrada za péči podle ${state.hsrc.mode === "uv" ? "vyhlášky" : state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : "smlouvy"}. ` +
+      `Péče navíc a její proplacení se projeví jen při změně objemu péče. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.`;
     HOP.forEach((s) => {
       const el = document.getElementById("hop_" + s.k), v = p[s.k];
       if (document.activeElement !== el) el.value = v;
