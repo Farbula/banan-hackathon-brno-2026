@@ -390,7 +390,13 @@
   // odkazy mezi záložkami (tlačítka s data-go)
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-go]");
-    if (b) showTab(b.dataset.go);
+    if (!b) return;
+    // tlačítko z Nemocnic otevře scénář pro nemocnici (vybraná nemocnice zůstane)
+    if (b.dataset.scen === "hosp" || b.dataset.scen === "ins") {
+      state.scenMode = b.dataset.scen;
+      if (!activePresets().some((p) => p.id === state.preset)) state.preset = null;
+    }
+    showTab(b.dataset.go);
   });
   const sl = document.getElementById("sensList");
   D.mz[Y0].sensitivity.forEach((s) => {
@@ -579,7 +585,7 @@
         <p class="band-note" title="Typická chyba modelu na minulých letech: náklady ±${nf(1).format(f.band.costPct)} %, příjmy ±${nf(1).format(f.band.incPct)} %. Podrobně v Metodice.">Rozpětí podle minulých chyb modelu: <b>${rng(f.band)}</b>. ${bandVerdict(f.band)}</p>
         <p class="verdict">${verdict} Náklady na péči ${gH >= 0 ? "porostou" : "klesnou"} o ${nf(1).format(Math.abs(gH))} %, nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()} (${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč).</p>
         <div class="hero-actions">
-          <button class="btn-light" data-go="scenare">Zkusit scénář →</button>
+          <button class="btn-light" data-go="scenare" data-scen="ins">Zkusit scénář →</button>
           <button class="btn-ghost" data-go="pojistovny">Porovnat pojišťovny</button>
         </div>
       </div>
@@ -1102,7 +1108,7 @@
         <div class="big"><span id="hospNum">${nf(2).format(f.t27 / 1e6)}</span><span class="unit">mld. Kč</span></div>
         <p class="verdict">${h.name} dostane v roce ${Y0} od všech pojišťoven odhadem <b>${bn(f.t27, 2)}</b>, o ${nf(1).format(Math.abs(g27))} % ${g27 >= 0 ? "víc" : "méně"} než v roce ${h.year}. Úhrady pojišťoven tvoří ${nf(1).format(h.zpShare)} % jejích výnosů.${scen}</p>
         <div class="hero-actions">
-          <button class="btn-light" data-go="scenare">Upravit růst ve Scénářích →</button>
+          <button class="btn-light" data-go="scenare" data-scen="hosp">Upravit růst ve Scénářích →</button>
           <a class="btn-ghost" href="${h.sourceUrl}" target="_blank" rel="noopener">Výroční zpráva ${h.year} ↗</a>
         </div>
       </div>
