@@ -140,3 +140,8 @@
   .chat-compose, .chat-tools, .chat-foot, .chat-sugg, .chat-starters { display: none !important; }
   .chat-log { height: auto; overflow: visible; }
 }
+
+/* změna kontextu uprostřed chatu */
+.chat-divider { display: flex; align-items: center; gap: 10px; margin: 6px 0 -4px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--faint); }
+.chat-divider::before, .chat-divider::after { content: ""; flex: 1; height: 1px; background: var(--hair, var(--line)); }
+.chat-anchor { display: none; }
