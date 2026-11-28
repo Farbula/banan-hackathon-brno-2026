@@ -1225,10 +1225,36 @@
     if (!parts.length) return preset ? preset.name : "podle vyhlášky (bez úprav)";
     return (preset ? preset.name + ": " : "") + parts.join(" · ");
   }
-  function exportPdf(mode) {
+  // počká, až podmínka platí (nebo vyprší čas); setTimeout místo requestAnimationFrame,
+  // protože ten se na kartě na pozadí nevolá
+  const until = (cond, ms) => new Promise((res) => {
+    const t0 = Date.now();
+    (function tick() { if (cond() || Date.now() - t0 > ms) res(cond()); else setTimeout(tick, 50); })();
+  });
+  // je plátno grafu opravdu nakreslené (má aspoň nějaké neprůhledné pixely)?
+  function drawn(cv) {
+    if (!cv.width || !cv.height) return false;
+    try {
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+      for (let k = 3; k < d.length; k += 64) if (d[k]) return true;
+    } catch (e) { return true; }
+    return false;
+  }
+  let exporting = false;
+  async function exportPdf(mode) {
     pdfMenu.hidden = true; pdfBtn.setAttribute("aria-expanded", "false");
+    if (exporting) return;
+    exporting = true;
+    // náhled tisku se otevře až po načtení a vykreslení grafů; do té doby ukazujeme, že se pracuje
+    const wait = document.createElement("div");
+    wait.className = "pdf-wait no-print";
+    wait.setAttribute("role", "status");
+    wait.textContent = "Připravuji PDF, načítám grafy…";
+    document.body.appendChild(wait);
     const active = document.querySelector(".tab.active").id;
     const tabs = mode === "all" ? Object.keys(RENDERERS) : [active];
+    await until(() => !!window.Chart, 8000); // knihovna grafů z CDN
+    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]);
     const f = M.forecast(state.ins, state.opt);
     const link = location.origin + location.pathname + scenarioToHash();
     const now = new Date().toLocaleString("cs-CZ", { dateStyle: "long", timeStyle: "short" });
@@ -1255,16 +1281,19 @@
       render();
     };
     window.addEventListener("afterprint", done);
-    // počkat na vykreslení grafů (bez animace), pak otevřít tisk
+    // počkat, až jsou všechny grafy na tištěných záložkách nakreslené (nejvýš 5 s)
+    const canvases = () => tabs.flatMap((id) => [...document.querySelectorAll(`#${id} .chart canvas`)]);
+    const allDrawn = await until(() => canvases().every(drawn), 5000);
+    if (!allDrawn) wait.textContent = "Některé grafy se nenačetly, otevírám tisk bez nich…";
     // Grafy do tisku jako obrázky: Chart.js při přepnutí do tisku mění velikost plátna a stihne ho
-    // vymazat dřív, než se překreslí, takže v PDF by grafy chyběly. Obrázek se už nemění.
-    // Obrázek z data: URL se dekóduje asynchronně – tisk otevřeme až po načtení všech obrázků,
-    // jinak by v PDF zůstala prázdná místa.
-    requestAnimationFrame(() => requestAnimationFrame(async () => {
-      await snapshotCharts();
-      keepTogether();
-      window.print();
-    }));
+    // vymazat dřív, než se překreslí. Obrázky se dekódují asynchronně – tisk až po jejich načtení.
+    await snapshotCharts();
+    // sbalené části (slovníček) otevřít už teď, aby keepTogether měřil skutečnou výšku; zavře je afterprint
+    document.querySelectorAll("details:not([open])").forEach((d) => { d.open = true; d.dataset.printOpened = "1"; });
+    keepTogether();
+    wait.remove();
+    exporting = false;
+    window.print();
   }
   pdfBtn.onclick = (e) => {
     e.stopPropagation();

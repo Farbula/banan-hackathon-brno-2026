@@ -842,6 +842,14 @@ body.printing td:first-child, body.printing th:first-child { min-width: 0; width
     margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid #ccc;
   }
   footer { padding: 8px 0 0 !important; font-size: 10px; break-before: avoid; break-inside: avoid; }
+  /* PDF bez rámečků: karty, dlaždice, hero a pruhy jen jako obsah na bílém pozadí */
+  .card, .kpi, .kpis > *, .hero, .result-card, .banner, .tablewrap, .print-head, .hero-stat, .mini, .minis > *,
+  details, .glossary, .sens, .chart, .print-img, .tab[data-print-title]::before {
+    border: 0 !important; box-shadow: none !important; outline: 0 !important; border-radius: 0 !important;
+  }
+  .card { padding: 6px 0 10px !important; margin-bottom: 10px !important; }
+  .kpi { padding: 4px 0 !important; }
+  .banner { padding: 4px 0 !important; background: none !important; }
 }
 
 
@@ -917,3 +925,11 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
   .glossary summary::after { display: none; }
   .glossary dl { margin-top: 10px; }
 }
+
+/* indikátor přípravy PDF (na obrazovce, do tisku nejde) */
+.pdf-wait {
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 200;
+  padding: 10px 16px; border-radius: 999px; background: var(--banan-ink, #0d0e14); color: #fff;
+  font-size: 14px; font-weight: 600; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+@media print { .pdf-wait { display: none !important; } }
