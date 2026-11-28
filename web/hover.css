@@ -1,0 +1,35 @@
+/* ============================================================ zvýraznění pod kurzorem
+   Názvy pojišťoven a nemocnic, které jde vybrat, se po najetí myší rozsvítí stejně jako
+   položka v menu: světle žluté pozadí a žlutý proužek vlevo. Vybraná položka zůstává tmavá. */
+
+.ins-chip { transition: background 0.15s var(--ease), box-shadow 0.15s var(--ease), color 0.15s var(--ease), transform 0.15s var(--ease); }
+
+/* jen zařízení s myší: na dotyku by rozsvícení po ťuknutí zůstalo viset */
+@media (hover: hover) {
+  /* čipy pod nadpisem (pojišťovny i nemocnice) */
+  .ins-chip:not(.on):hover {
+    background: var(--fill); color: var(--ink);
+    box-shadow: inset 3px 0 0 var(--banan-yellow-deep), 0 0 0 1px rgba(245, 184, 0, 0.45), 0 6px 14px rgba(150, 110, 0, 0.12);
+  }
+  .ins-chip:not(.on):hover .ins-code { color: var(--ink-2); }
+  .ins-chip.on:hover { box-shadow: 0 0 0 2px var(--banan-yellow), inset 3px 0 0 var(--banan-yellow), 0 8px 20px rgba(13, 14, 20, 0.28); }
+
+  /* rozbalovací seznamy (karta v sidebaru, lišta na mobilu) */
+  .side-menu button:not([aria-selected="true"]):hover,
+  .ins-menu button:not([aria-selected="true"]):hover {
+    background: var(--fill); color: var(--ink); box-shadow: inset 3px 0 0 var(--banan-yellow-deep);
+  }
+  .side-menu button[aria-selected="true"]:hover,
+  .ins-menu button[aria-selected="true"]:hover { box-shadow: inset 3px 0 0 var(--banan-yellow); }
+
+  /* karta s vybranou pojišťovnou a tlačítko v mobilní liště */
+  .side-ins:hover, .top-ins:hover { box-shadow: inset 3px 0 0 var(--banan-yellow-deep), 0 0 0 1px rgba(245, 184, 0, 0.45), 0 6px 14px rgba(150, 110, 0, 0.12); }
+
+  /* Srovnání pojišťoven: řádek pod kurzorem jako položka menu */
+  tr.pick:not(.sel):hover td { background: var(--fill); color: var(--ink); }
+  tr.pick:not(.sel):hover td:first-child {
+    background: var(--fill);
+    box-shadow: inset 3px 0 0 var(--banan-yellow-deep), -6px 0 0 var(--card);
+  }
+}
+@media print { tr.pick:hover td { background: none !important; box-shadow: none !important; } }
