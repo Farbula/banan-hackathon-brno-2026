@@ -84,7 +84,9 @@
   function paintRanges() {
     document.querySelectorAll("input[type=range]").forEach((r) => {
       const min = +r.min, max = +r.max, v = +r.value;
-      const p0 = ((Math.min(Math.max(0, min), max) - min) / (max - min)) * 100;
+      // výplň od nuly, nebo od výchozí hodnoty posuvníku (data-zero, např. růst podle ÚV)
+      const zero = r.dataset.zero != null ? +r.dataset.zero : 0;
+      const p0 = ((Math.min(Math.max(zero, min), max) - min) / (max - min)) * 100;
       const pv = ((v - min) / (max - min)) * 100;
       const a = Math.min(p0, pv), b = Math.max(p0, pv);
       r.style.setProperty("--range-bg", `linear-gradient(to right, #f3e4b5 ${a}%, #f5b800 ${a}%, #f5b800 ${b}%, #f3e4b5 ${b}%)`);
@@ -392,10 +394,36 @@
   const bind = (id, fn) => { document.getElementById(id).oninput = document.getElementById(id).onchange = (e) => { fn(e.target); render(); }; };
   bind("baseMode", (e) => (state.opt.baseMode = e.value));
   bind("incAdj", (e) => { state.opt.incomeAdjPct = +e.value; document.getElementById("incVal").textContent = pct(+e.value); });
-  bind("outCost", (e) => { if (!document.getElementById("outCostUseMz").checked) state.opt.outlookCostPct = +e.value; updOut(); });
-  bind("outCostUseMz", (e) => { state.opt.outlookCostPct = e.checked ? null : +document.getElementById("outCost").value; updOut(); });
+  // Výhled: posuvník růstu nákladů. Výchozí poloha = průměrný růst podle ÚV (celý systém); rozsah ±3 p. b.
+  // kolem něj, aby byl posun vidět. Pohnutím posuvníku se volba „jako ÚV“ sama vypne.
+  const mzTot = D.mz[Y0].total, UV_PCT = Math.round((mzTot[1] / mzTot[0] - 1) * 1000) / 10;
+  const outCostEl = document.getElementById("outCost");
+  outCostEl.min = Math.max(0, Math.floor(UV_PCT) - 3); outCostEl.max = Math.ceil(UV_PCT) + 3; outCostEl.step = 0.1;
+  outCostEl.value = UV_PCT; outCostEl.dataset.zero = UV_PCT;
+  document.getElementById("outScale").innerHTML = `<span>${nf(0).format(+outCostEl.min)} %</span><span>ÚV ${Y0}: ${nf(1).format(UV_PCT)} %</span><span>${nf(0).format(+outCostEl.max)} %</span>`;
+  bind("outCost", (e) => {
+    state.opt.outlookCostPct = +e.value;
+    document.getElementById("outCostUseMz").checked = false;
+    updOut();
+  });
+  bind("outCostUseMz", (e) => {
+    state.opt.outlookCostPct = e.checked ? null : +outCostEl.value;
+    if (e.checked) outCostEl.value = UV_PCT;
+    updOut();
+  });
+  updOut();
   bind("outInc", (e) => { state.opt.outlookIncomeAdjPct = +e.value; document.getElementById("outIncVal").textContent = pct(+e.value).replace("%", "p. b."); });
-  function updOut() { document.getElementById("outVal").textContent = state.opt.outlookCostPct == null ? `jako ÚV ${Y0}` : pct(state.opt.outlookCostPct); }
+  function updOut() {
+    const v = state.opt.outlookCostPct;
+    document.getElementById("outVal").textContent = v == null ? `jako ÚV ${Y0} (≈ ${nf(1).format(UV_PCT)} % ročně)` : `${nf(1).format(v)} % ročně`;
+    // dopad na saldo posledního roku výhledu proti růstu podle ÚV
+    const el = document.getElementById("outImp");
+    if (v == null) { el.textContent = ""; return; }
+    const a = M.forecast(state.ins, Object.assign({}, state.opt, { outlookCostPct: null })).outlook[1].saldo;
+    const b = M.forecast(state.ins, state.opt).outlook[1].saldo;
+    el.textContent = `saldo ${Yp2}: ${bn(a, 2)} → ${bn(b, 2)}`;
+    el.className = "impact " + (b - a >= 0 ? "pos" : "neg");
+  }
   document.getElementById("reset").onclick = () => {
     state.opt = JSON.parse(JSON.stringify(M.DEFAULTS));
     syncControls();
@@ -417,7 +445,7 @@
     });
     document.querySelectorAll("#sensList input").forEach((c) => (c.checked = !!(o.sensitivity || {})[c.dataset.s]));
     document.getElementById("outCostUseMz").checked = o.outlookCostPct == null;
-    document.getElementById("outCost").value = o.outlookCostPct == null ? 0 : o.outlookCostPct;
+    document.getElementById("outCost").value = o.outlookCostPct == null ? UV_PCT : o.outlookCostPct;
     updOut();
     document.getElementById("outInc").value = o.outlookIncomeAdjPct || 0;
     document.getElementById("outIncVal").textContent = pct(o.outlookIncomeAdjPct || 0).replace("%", "p. b.");
