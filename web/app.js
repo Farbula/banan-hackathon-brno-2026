@@ -1064,26 +1064,10 @@
   // ukazuje tuto hranici, za ní (šrafovaně) rostou náklady rychleji, než vyhláška platí.
   const HM = window.HOSPMODEL;
   state.hop = {};
-  // podmínky úhrady nemocnici: vyhláška (celý systém), konkrétní pojišťovna, nebo údaje od pojišťovny zadané ručně
+  // úhrady nemocnici vždy podle vyhlášky (výběr „Podle čeho počítat úhrady nemocnici“ je pryč);
+  // hospU umí i režimy „ins“ a „own“, kdyby se výběr vracel
   state.hsrc = { mode: "uv", ins: "111", acute: null, cl: null, cap: 0 };
-  const hsrcIns = document.getElementById("hsrcIns");
-  hsrcIns.innerHTML = D.insurers.map((i) => `<option value="${i}">${i} ${insName(i)}</option>`).join("");
-  hsrcIns.value = state.hsrc.ins;
-  hsrcIns.onchange = () => { state.hsrc.ins = hsrcIns.value; render(); };
-  document.getElementById("hsrcSeg").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-v]");
-    if (b && b.dataset.v !== state.hsrc.mode) { state.hsrc.mode = b.dataset.v; render(); }
-  });
-  const HSRC = [
-    { k: "acute", name: "Růst úhrady za péči podle smlouvy", unit: "% ročně", min: 0, max: 10, step: 0.1 },
-    { k: "cl", name: "Růst úhrady centrových léků", unit: "% ročně", min: -5, max: 15, step: 0.1 },
-  ];
-  // posuvníky úvazků, objemu péče, proplacení péče navíc, mezd na úvazek a stropu plně hrazené péče
-  // jsou pryč: model (web/hospital.js) s nimi počítá ve výchozí poloze (objem beze změny, mzdy jako úhrady)
-  document.getElementById("hsrcOwn").innerHTML = HSRC.map((s) => `<label class="row hop-row">${s.name} <span class="val" id="hs_${s.k}v"></span>
-      <span class="field-note" id="hs_${s.k}n"></span>
-      <input type="range" id="hs_${s.k}" min="${s.min}" max="${s.max}" step="${s.step}"></label>`).join("");
-  HSRC.forEach((s) => document.getElementById("hs_" + s.k).addEventListener("input", (e) => { state.hsrc[s.k] = +e.target.value; render(); }));
+  const HSRC = [];
   const yearRate = (a, b, n) => (Math.pow(a / b, 1 / n) - 1) * 100;
   // úhrady nemocnici podle zvolených podmínek (scénář nemocnice)
   function hospU(h, opt) {
@@ -1101,33 +1085,10 @@
   }
   // popisek hranice podle zdroje podmínek
   const hsrcLabel = () => (state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : state.hsrc.mode === "own" ? "smlouva" : "vyhláška");
-  function renderHsrc(h) {
-    const s = state.hsrc, n = +Y0 - h.year, uv = hospForecast(h, M.DEFAULTS);
-    document.querySelectorAll("#hsrcSeg [data-v]").forEach((b) => { const on = b.dataset.v === s.mode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
-    document.body.classList.toggle("hs-mode-ins", s.mode === "ins");
-    document.body.classList.toggle("hs-mode-own", s.mode === "own");
-    if (document.activeElement !== hsrcIns) hsrcIns.value = s.ins;
-    const uvA = yearRate(uv.v27.acute, uv.v25.acute, n), uvC = uv.v25.cl ? yearRate(uv.v27.cl, uv.v25.cl, n) : null;
-    const def = { acute: uvA, cl: uvC != null ? uvC : uvA, cap: 0 };
-    HSRC.forEach((x) => {
-      const el = document.getElementById("hs_" + x.k), v = s[x.k] != null ? s[x.k] : def[x.k];
-      if (document.activeElement !== el) el.value = v;
-      el.dataset.zero = def[x.k];
-      document.getElementById(`hs_${x.k}v`).textContent = `${x.k !== "cap" && v > 0 ? "+" : ""}${nf(1).format(v)} ${x.unit}${s[x.k] == null && x.k !== "cap" ? " · jako vyhláška" : ""}`;
-      document.getElementById(`hs_${x.k}n`).textContent = {
-        acute: "Dohodnutý růst úhrady akutní péče (DRG, paušály, individuální dohody) proti roku " + h.year + ".",
-        cl: h.centreDrugs == null ? "Výroční zpráva centrové léky zvlášť neuvádí." : "Centrové léky se proplácejí v ceně nákupu: jak roste úhrada, roste i náklad.",
-      }[x.k];
-    });
-    const f = hospU(h, state.opt);
-    const ra = yearRate(f.v27.acute, f.v25.acute, n);
-    const chip = (l, v, c = "") => `<span class="info-chip ${c}"><span>${l}</span><b>${v}</b></span>`;
-    document.getElementById("hsrcNote").innerHTML =
-      chip("Úhrada za péči", `${ra > 0 ? "+" : ""}${nf(1).format(ra)} % ročně`, "accent") +
-      (s.mode === "uv" ? chip("Zdroj", "indexy vyhlášky, celý systém")
-        : s.mode === "ins" ? chip("Zdroj", `plán ${insName(s.ins)} ${Ym1} × vyhláška ${Y0}`) + chip("Celý systém", `${nf(1).format(uvA)} % ročně`)
-        : chip("Zdroj", "smlouva s pojišťovnou"));
+  function renderHsrc() {
+    document.body.classList.remove("hs-mode-ins", "hs-mode-own");
   }
+
   const HOP = [
     { k: "mat", name: "Ceny léků a zdravotnického materiálu", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
     { k: "opx", name: "Energie a ostatní provoz", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
@@ -1181,6 +1142,7 @@
       else clearZone(el);
     });
   }
+
 
   function renderHospOps(h, f) {
     const years = +Y0 - h.year;
