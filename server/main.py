@@ -163,7 +163,7 @@ def build_data_upload(files: List[UploadFile] = File(...), year: Optional[int] =
         raise HTTPException(400, str(e))
 
 
-@app.post("/api/xlsx-table")
+@app.post("/api/xlsx-table", dependencies=[Depends(upload_limit)])
 def xlsx_table(file: UploadFile = File(...)):
     """První list sešitu .xlsx jako řádky (pro „Přidat vyhlášku“: indexy nebo základ a odhad po segmentech)."""
     import io
@@ -180,7 +180,7 @@ def xlsx_table(file: UploadFile = File(...)):
     return {"sheet": ws.title, "rows": [r for r in out if any(str(c).strip() for c in r)]}
 
 
-@app.post("/api/insurer-report")
+@app.post("/api/insurer-report", dependencies=[Depends(ai_limit)])
 async def insurer_report(file: UploadFile = File(...), year: Optional[int] = Form(None)):
     """Výroční zpráva pojišťovny (PDF) → náklady po segmentech za rok zprávy. Potřebuje API klíč."""
     from . import upload

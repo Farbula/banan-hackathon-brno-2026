@@ -109,7 +109,8 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [x] **prevádzkové údaje z výročných správ** (lolo6prsty): hospitalizácie, lôžka, obložnosť, doba hospitalizácie, úväzky, platy, mzdový fond, operácie, case-mix MOÚ, so stranou v `data/<nemocnica>/<nemocnica>-prevadzka.csv`
 - [x] **podmienky úhrady nemocnici** (lolo6prsty): v Scenároch voľba „Vyhláška / Podle pojišťovny / Údaje od pojišťovny“. Pri poisťovni sa hranice riadia jej platbami za nemocničnú starostlivosť (plán 2026 × indexy vyhlášky), pri údajoch od poisťovne nemocnica zadá dohodnutý rast úhrady, rast centrových liekov a do koľko % starostlivosti navyše platí poisťovňa plne
 - [ ] **nemocnice: overiť čísla z výročných správ** proti PDF (vyťažené automaticky, pri FN Brno sú na s. 34 prehodené popisky riadkov) a rozhodnúť, koľko péče navíc poisťovne naozaj preplácajú (dnes predvolene 50 %)
-- [ ] **odstrániť horné banery** pod nadpisom stránky (lolo6prsty)
+- [x] **odstrániť horné banery** pod nadpisom stránky (hotové v main, merge/tim-1640)
+- [x] AI panel vpravo (Legersky0) odstránený, AI asistent je len chat v záložke AI (rozhodnutie Peter)
 ---
 
 ## 4. Ďalšie nápady

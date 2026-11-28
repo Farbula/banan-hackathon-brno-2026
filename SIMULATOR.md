@@ -42,10 +42,13 @@ Hodnota `0` limit vypne. Při překročení server vrátí 429 se srozumitelnou 
 
 ## AI asistent
 
-- **Zeptej se simulátoru:** otázka v češtině → AI vrátí parametry scénáře (JSON) → čísla spočítá `web/model.js` → AI je slovy popíše. AI sama nic nepočítá.
-- **Vysvětli a zdůvodni:** otázka „proč / jak / odkud“ k vybrané části stránky (nebo k celému simulátoru) → AI dostane text této části (tabulky, závěry) a metodiku a odpoví jen z nich, se zdrojem. Každá záložka má tlačítko „Zeptat se AI“. Otázku na vysvětlení položenou do „Zeptej se simulátoru“ AI rozpozná a odpoví stejně.
-- **Čtečka vyhlášky:** AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a citlivostní analýzu. U let 2025–2027 se výsledek porovná s ručně ověřenými hodnotami (počet shodných čísel). U roku 2027 lze simulátor přepočítat s vytěženými parametry.
-- Model `claude-opus-5-5`, strukturovaný výstup (JSON schéma), při odmítnutí automatický záložní model.
+AI asistent je **chat v záložce „AI asistent“**. Jedno pole na otázku, konverzace pod sebou, Enter odešle, „Nový chat“ ji smaže:
+
+- **Vysvětlení** („Proč je saldo záporné?“): AI dostane text části stránky zvolené v **Kontext** a metodiku, odpoví jen z nich se zdroji (`/api/why`).
+- **Scénář** („Co když nemocnice dostanou o 1 % víc?“): AI otázku převede na scénář (`/api/scenario`), čísla spočítá `web/model.js`, AI je jen popíše (`/api/explain`). Odpověď má salda 2027–2029 a tlačítko „Otevřít ve Scénářích“.
+- Návrhy otázek se řídí Kontextem, pod každou odpovědí jsou 3 další (střídají se, už položené se nenabízí).
+- Režimy: **živá AI** (server s `ANTHROPIC_API_KEY`), jinak **demo** (`web/demo.js`, bez klíče i bez internetu). Když živá AI selže nebo narazí na limit, odpověď se vezme z dema.
+- Pod chatem je **Čtečka vyhlášky** (AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech).
 
 ## Demo režim (bez API klíče a bez internetu)
 

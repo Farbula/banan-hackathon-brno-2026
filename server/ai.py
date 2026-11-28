@@ -4,7 +4,8 @@ Pravidlo: AI nikdy nepočítá čísla. Jen
   1) převede otázku na parametry scénáře (JSON), který spočítá ověřený model v prohlížeči,
   2) slovy popíše čísla, která model spočítal,
   3) vytěží tabulky z PDF důvodové zprávy (každé číslo se stránkou a citací),
-  4) vysvětlí a zdůvodní, co ukazuje vybraná část stránky (z textu stránky a metodiky).
+  4) vysvětlí a zdůvodní, co ukazuje vybraná část stránky (z textu stránky a metodiky),
+  5) v AI panelu odpoví a vrátí akce na stránce (záložka, pojišťovna, segment, scénář), které stránka ověří.
 """
 import base64
 import json

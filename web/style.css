@@ -978,3 +978,21 @@ tr.sel td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245
 .cmp-bar button.on { background: var(--ink); color: #fff; }
 .cmp-bar .cmp-own { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: 6px; font-size: 13px; color: var(--muted); }
 .cmp-bar .cmp-own select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.15); background: #fff; color: var(--ink); }
+
+/* rozbalený seznam výběrů Od/do (Struktury péče) a Kontext (AI asistent): místo systémového seznamu
+   karta jako ostatní menu stránky, větší zaoblené položky, při najetí světle žlutá (web/app.js: select[data-pop]) */
+.sel-pop {
+  position: fixed; z-index: 200; max-height: min(360px, 60vh); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+.sel-pop button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink);
+  padding: 10px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.sel-pop button + button { margin-top: 2px; }
+.sel-pop button:hover, .sel-pop button:focus-visible { background: #fff7d1; outline: none; box-shadow: none; }
+.sel-pop button.on { font-weight: 600; background: var(--accent-soft); }
+.sel-pop button.on::after { content: "✓"; font-size: 13px; color: var(--ink); }
+.sel-pop button:disabled { color: var(--faint); cursor: default; background: none; }
