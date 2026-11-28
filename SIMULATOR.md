@@ -83,3 +83,13 @@ python tests/test_ai.py     # AI vrstva s falešným klientem (bez API klíče, 
 ```
 
 Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou hodnotu v `tests/model.test.js` a do PR napište proč.
+
+## Import vlastních dat (tlačítko Import vedle Export PDF)
+
+Úpravy platí jen v otevřeném prohlížeči, do dat se nic neukládá. Soubor jde nahrát přes menu nebo přetáhnout na tlačítko.
+
+- **Scénář (.json)**: `ins`, `baseMode`, `incomeAdjPct`, `groupAdjPct` (`{"Nemocnice": 1.5}`), `sensitivity` (pole id rizik), `outlookCostPct`, `outlookIncomeAdjPct`. Vzor: „Stáhnout aktuální scénář“.
+- **Parametry vyhlášky MZ (.json)** ve tvaru `data/mz/uv<rok>.json`: `seg` (`[základ, odhad, (ZPP)]`), volitelně `income`, `other_funds`. Použijí se pro cílový rok.
+- **Indexy segmentů (.csv)**, oddělovač `;` nebo `,`: sloupec `segment` (klíč nebo název) a `index` (1,035), nebo `rust_pct` (3,5), nebo `zaklad` + `odhad`. Vzor: „Stáhnout vzor indexů“.
+
+„Vrátit původní data“ obnoví parametry MZ z `web/data.js`.
