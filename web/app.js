@@ -634,8 +634,9 @@
 
     // nadpisy grafů říkají závěr, ne jen název ukazatele
     const s29 = s[5].saldo, d29 = s29 - y27.saldo;
-    document.getElementById("timeTitle").textContent = Math.abs(d29) < 5e4
-      ? `Do roku ${Yp2} zůstane saldo kolem ${bn(s29, 1)}`
+    // změna menší než 0,5 % příjmů (aspoň 50 mil. Kč) je v šumu modelu: neříkat „zhorší / zlepší“
+    document.getElementById("timeTitle").textContent = Math.abs(d29) < Math.max(5e4, 0.005 * Math.abs(y27.income))
+      ? `Do roku ${Yp2} zůstane saldo zhruba stejné, kolem ${bn(s29, 1)}`
       : `Do roku ${Yp2} se saldo ${d29 > 0 ? "zlepší" : "zhorší"} na ${bn(s29, 2)}`;
     renderBridge(y26, y27, f);
     document.getElementById("driversTitle").textContent = `Nejvíc ${top.d >= 0 ? "přidá" : "ušetří"} ${shortSeg(top.k).toLowerCase()}: ${top.d >= 0 ? "+" : ""}${mil(top.d)} mil. Kč`;
@@ -1123,7 +1124,7 @@
     const scen = changed ? ` Nastavený scénář to mění o <b>${f.t27 >= fd.t27 ? "+" : "−"}${nf(0).format(Math.abs(f.t27 - fd.t27) / 1e3)} mil. Kč</b> proti vyhlášce.` : "";
     document.getElementById("hospHero").innerHTML = `
       <div>
-        <div class="eyebrow"><span class="status ${cls(last.result)}">${last.result < 0 ? "Ztráta" : "Zisk"} ${last.year}</span>Úhrady pojišťoven ${Y0} · ${h.short}</div>
+        <div class="eyebrow"><span class="status ${cls(g27)}">${g27 >= 0 ? "+" : "−"}${nf(1).format(Math.abs(g27))} % proti ${h.year}</span>Úhrady pojišťoven ${Y0} · ${h.short}</div>
         <div class="big"><span id="hospNum">${nf(2).format(f.t27 / 1e6)}</span><span class="unit">mld. Kč</span></div>
         <p class="verdict">${h.name} dostane v roce ${Y0} od všech pojišťoven odhadem <b>${bn(f.t27, 2)}</b>, o ${nf(1).format(Math.abs(g27))} % ${g27 >= 0 ? "víc" : "méně"} než v roce ${h.year}. Úhrady pojišťoven tvoří ${nf(1).format(h.zpShare)} % jejích výnosů.${scen}</p>
         <div class="hero-actions">
