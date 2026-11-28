@@ -189,6 +189,10 @@
 
   // karta v sidebaru se ukáže, až když hlavní výběr pod nadpisem odjede z obrazovky
   const pickerSeen = new Map();
+  document.getElementById("pojistovny").addEventListener("click", (e) => {
+    const r = e.target.closest("tr.pick[data-ins]");
+    if (r) pickIns(r.dataset.ins);
+  });
   function syncSideIns() { document.body.classList.toggle("picker-in-view", [...pickerSeen.values()].some(Boolean)); }
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => {
@@ -724,7 +728,7 @@
       `${surePos.length ? `, v přebytku <b>${surePos.join(", ")}</b>` : ""}. U ostatních rozhodne odchylka v řádu procent.`;
     const t = document.getElementById("insTable");
     t.innerHTML = `<tr><th>Pojišťovna</th><th>Standardizovaní<br>pojištěnci</th><th>Náklady ${Y0}<br>mld. Kč</th><th>Růst vs plán ${Ym1}</th><th>Příjmy ${Y0}<br>mld. Kč</th><th>Saldo ${Ym2}<br>skutečnost</th><th>Saldo ${Ym1}<br>plán</th><th title="Pod číslem rozpětí podle typické chyby modelu na minulých letech, viz Metodika">Saldo ${Y0}<br>prognóza</th><th>Saldo / příjmy</th><th>Náklady na std.<br>pojištěnce</th></tr>` +
-      rows.map((r) => `<tr class="${r.i === state.ins ? "sel" : ""}"><td>${r.i} ${insName(r.i)}</td><td title="Skutečný počet: ${nf(0).format(r.f.insured)} (index ${nf(3).format(r.f.insuredStd / r.f.insured)})">${nf(0).format(r.f.insuredStd)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b><div class="band-cell">${sgn(r.f.band.lo)} až ${sgn(r.f.band.hi)}</div></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
+      rows.map((r) => `<tr class="pick${r.i === state.ins ? " sel" : ""}" data-ins="${r.i}" title="Kliknutím vyberete ${insName(r.i)} pro celou stránku"><td>${r.i} ${insName(r.i)}</td><td title="Skutečný počet: ${nf(0).format(r.f.insured)} (index ${nf(3).format(r.f.insuredStd / r.f.insured)})">${nf(0).format(r.f.insuredStd)}</td><td>${nf(2).format(r.f.health / 1e6)}</td><td>${pct(r.g)}</td><td>${nf(2).format(r.f.income / 1e6)}</td><td class="${cls(r.s25)}">${nf(2).format(r.s25 / 1e6)}</td><td class="${cls(r.s26)}">${nf(2).format(r.s26 / 1e6)}</td><td class="${cls(r.f.saldo)}"><b>${nf(2).format(r.f.saldo / 1e6)}</b><div class="band-cell">${sgn(r.f.band.lo)} až ${sgn(r.f.band.hi)}</div></td><td class="${cls(r.f.saldo)}">${pct((r.f.saldo / r.f.income) * 100)}</td><td>${nf(0).format(r.per)} Kč</td></tr>`).join("");
     chart("chInsSaldo", {
       type: "bar",
       data: { labels: rows.map((r) => insName(r.i)), datasets: [
@@ -1032,6 +1036,7 @@
     // záložka Nemocnice počítá za všechny pojišťovny dohromady, výběr pojišťovny tam nemá smysl
     const noIns = active === "nemocnice";
     document.body.classList.toggle("no-ins", noIns);
+    document.body.classList.toggle("no-picker", active === "pojistovny");
     sel.disabled = noIns;
     const fn = RENDERERS[active];
     if (fn) fn();

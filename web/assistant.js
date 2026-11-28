@@ -36,7 +36,7 @@
 
   // ------------------------------------------------------------ vysvětli a zdůvodni
   const SECTIONS = [
-    ["prehled", "Přehled"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
+    ["prehled", "Pojišťovny"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
     ["scenare", "Scénáře"], ["overeni", "Ověření výpočtu"], ["metodika", "Metodika a zdroje"], ["all", "Celý simulátor"],
   ];
   const WHY_EXAMPLES = {

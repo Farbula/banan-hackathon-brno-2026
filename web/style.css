@@ -857,3 +857,14 @@ body.printing td:first-child, body.printing th:first-child { min-width: 0; width
 .hero .band-note { color: rgba(255, 255, 255, 0.78); max-width: 560px; }
 .kpi .band-note { display: inline-block; margin: 4px 0 0; }
 .band-cell { white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* Srovnání pojišťoven: tabulka ukazuje všechny, výběr nahoře je zbytečný; vybírá se klikem na řádek */
+body.no-picker #insPicker, body.no-picker .side-ins { display: none; }
+tr.pick { cursor: pointer; }
+tr.pick td { transition: background 0.15s var(--ease); }
+tr.pick:hover td { background: var(--accent-soft); }
+tr.pick:hover td:first-child { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--card); box-shadow: inset 3px 0 0 var(--banan-yellow), -6px 0 0 var(--card); }
+tr.pick.sel td { background: var(--banan-ink) !important; color: #fff; }
+tr.pick.sel td:first-child { background: var(--banan-ink) !important; box-shadow: inset 3px 0 0 var(--banan-yellow), -6px 0 0 var(--card); }
+tr.pick.sel td.pos { color: #5ee69a; } tr.pick.sel td.neg { color: #ff9a9c; }
+tr.pick.sel .band-cell { color: rgba(255, 255, 255, 0.6); }
