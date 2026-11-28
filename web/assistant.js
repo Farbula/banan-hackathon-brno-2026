@@ -26,49 +26,88 @@
       const r = await fetch("/api/health");
       if (!r.ok) throw new Error();
       health = await r.json();
-      b.className = "banner " + (health.api_key ? "ok" : "warn");
-      b.innerHTML = health.api_key
-        ? `AI je připojená (model ${esc(health.model)}).`
-        : `<b>Demo režim.</b> Server běží bez API klíče, asistent odpovídá připravenými odpověďmi a čísla v nich počítá model živě. Pro živou AI spusťte server s proměnnou <code>ANTHROPIC_API_KEY</code> (návod v SIMULATOR.md).`;
+      b.className = "chat-status " + (health.api_key ? "ok" : "demo");
+      b.textContent = health.api_key ? `Připojeno · ${health.model}` : "Demo režim";
+      b.title = health.api_key ? "" : "Server běží bez API klíče: asistent odpovídá připravenými odpověďmi, čísla v nich počítá model živě. Pro živou AI spusťte server s proměnnou ANTHROPIC_API_KEY (SIMULATOR.md).";
       $("exDoc").innerHTML = Object.entries(health.pdfs).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
     } catch (e) {
       health = null;
-      b.className = "banner warn";
-      b.innerHTML = `<b>Demo režim.</b> AI server neběží (stránka je jen statické soubory), asistent odpovídá připravenými odpověďmi a čísla v nich počítá model živě. Pro živou AI spusťte <code>.venv/bin/uvicorn server.main:app --port 8765</code> s API klíčem.`;
+      b.className = "chat-status demo";
+      b.textContent = "Demo režim · bez serveru";
+      b.title = "AI server neběží (stránka je jen statické soubory): asistent odpovídá připravenými odpověďmi, čísla v nich počítá model živě.";
       const dc = (D.meta && D.meta.decrees) || {};
       $("exDoc").innerHTML = Object.keys(dc).sort().reverse().map((y) => `<option value="dz${y}">${esc(dc[y].name || "Důvodová zpráva " + y)}</option>`).join("");
     }
     healthChecked = true;
   }
 
-  // ------------------------------------------------------------ vysvětli a zdůvodni
+  // ------------------------------------------------------------ chat
+  // Jedno vlákno konverzace: otázka uživatele vpravo, odpověď asistenta vlevo, nejnovější dole.
+  // Každá otázka jde nejdřív do /api/scenario (AI rozliší „co když“ od „proč“); scénář spočítá model,
+  // otázku na vysvětlení zodpoví /api/why z obsahu zvolené části stránky. Čísla vždy počítá model.
   const SECTIONS = [
-    ["prehled", "Pojišťovny"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
-    ["scenare", "Scénáře"], ["overeni", "Ověření výpočtu"], ["metodika", "Metodika a zdroje"], ["all", "Celý simulátor"],
+    ["all", "Celý simulátor"], ["prehled", "Pojišťovny"], ["struktury", "Struktury péče"], ["pojistovny", "Srovnání pojišťoven"],
+    ["scenare", "Scénáře"], ["overeni", "Ověření výpočtu"], ["metodika", "Metodika a zdroje"],
   ];
-  const WHY_EXAMPLES = {
-    prehled: [`Proč vychází saldo ${Y0} záporné?`, "Proč je rozpětí salda tak široké?", "Co nejvíc táhne růst nákladů a proč?"],
-    struktury: ["Proč rostou nemocnice jinak než praktičtí lékaři?", `Co znamená index ÚV ${Y0} u segmentu?`],
-    pojistovny: ["Co jsou standardizovaní pojištěnci a proč je používáte?", "Proč se po standardizaci náklady na pojištěnce mezi pojišťovnami skoro neliší?"],
-    scenare: ["Proč scénář mění saldo právě o tolik?", "Jak se do salda promítají rizika z citlivostní analýzy?"],
-    overeni: [`Proč se odhad roku ${Ym2} liší od skutečnosti?`, "Jak víte, že výpočet sedí s ministerstvem?"],
-    metodika: [`Proč příjmy dělíte podle podílu v plánu ${Ym1}?`, `Proč není výhled ${Yp1}–${Yp2} vyhláška?`],
-    all: [`Jak simulátor celkově počítá prognózu ${Y0}?`],
-  };
   const secName = (id) => SECTIONS.find((s) => s[0] === id)[1];
+  const STARTERS = [
+    { t: "Proč", q: `Proč vychází saldo ${Y0} záporné?` },
+    { t: "Proč", q: "Proč je rozpětí salda tak široké?" },
+    { t: "Co když", q: "Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?" },
+    { t: "Co když", q: "Co když se potvrdí všechna rizika ze citlivostní analýzy MZ? Celý systém." },
+    { t: "Jak", q: "Co jsou standardizovaní pojištěnci a proč je používáte?" },
+    { t: "Co když", q: `Kdyby příjmy v letech ${Yp1}–${Yp2} rostly o 1 p. b. pomaleji než mzdy, jak na tom bude ZPMV?` },
+  ];
+  const log = $("chatLog"), input = $("chatQ"), sendBtn = $("chatSend"), empty = $("chatEmpty");
   $("whySection").innerHTML = SECTIONS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("");
-  function paintWhyExamples() {
-    const ex = WHY_EXAMPLES[$("whySection").value] || [];
-    $("whyExamples").innerHTML = ex.map((q, i) => `<button data-i="${i}">${esc(q)}</button>`).join("");
-    $("whyExamples").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("whyQ").value = ex[+b.dataset.i]; askWhy(); }));
-  }
-  $("whySection").onchange = paintWhyExamples;
-  paintWhyExamples();
-  $("whyAsk").onclick = () => askWhy();
-  $("whyQ").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) askWhy(); });
+  $("chatStarters").innerHTML = STARTERS.map((s, i) => `<button type="button" data-i="${i}"><span>${esc(s.t)}</span>${esc(s.q)}</button>`).join("");
+  $("chatStarters").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) send(STARTERS[+b.dataset.i].q); });
 
-  // tlačítko „Zeptat se AI na …“ na konci každé části stránky bylo odstraněno;
-  // na otázku k části stránky se dá zeptat v záložce AI asistent (výběr části nahoře)
+  let busy = false;
+  const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  const scrollDown = (force) => { if (force || nearBottom()) log.scrollTo({ top: log.scrollHeight, behavior: "smooth" }); };
+  function addMsg(role, html) {
+    empty.hidden = true;
+    const el = document.createElement("div");
+    el.className = "cmsg " + role;
+    el.innerHTML = role === "bot"
+      ? `<img class="cavatar" src="img/logo-icon.svg" alt="" aria-hidden="true"><div class="bubble">${html}</div>`
+      : `<div class="bubble">${html}</div>`;
+    log.appendChild(el);
+    scrollDown(true);
+    return el.querySelector(".bubble");
+  }
+  const typing = (text) => `<div class="typing" aria-label="${esc(text)}"><i></i><i></i><i></i><span>${esc(text)}</span></div>`;
+  // návrhy dalších otázek pod odpovědí: klik je pošle jako novou zprávu
+  function followUps(bubble, list) {
+    if (!list || !list.length) return;
+    const box = document.createElement("div");
+    box.className = "chat-sugg";
+    box.innerHTML = list.slice(0, 3).map((x) => `<button type="button">${esc(x)}</button>`).join("");
+    box.querySelectorAll("button").forEach((b, i) => (b.onclick = () => send(list[i])));
+    bubble.after(box);
+  }
+
+  function setBusy(on) {
+    busy = on;
+    sendBtn.disabled = on || !input.value.trim();
+    input.setAttribute("aria-busy", String(on));
+  }
+  function autosize() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 180) + "px";
+    sendBtn.disabled = busy || !input.value.trim();
+  }
+  input.addEventListener("input", autosize);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+  });
+  $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); send(); });
+  $("chatNew").onclick = () => {
+    log.querySelectorAll(".cmsg, .chat-sugg").forEach((el) => el.remove());
+    empty.hidden = false;
+    input.value = ""; autosize(); input.focus();
+  };
 
   function whyContext(section) {
     const ids = section === "all" ? SECTIONS.map((s) => s[0]).filter((id) => id !== "all" && id !== "metodika") : [section];
@@ -78,56 +117,83 @@
     return { ctx, method: A.sectionText("metodika") };
   }
 
-  async function askWhy(question, section, box) {
-    const q = (question ?? $("whyQ").value).trim();
-    section = section || $("whySection").value;
-    if (!q) return;
+  async function send(text) {
+    const q = String(text ?? input.value).trim();
+    if (!q || busy) return;
+    input.value = ""; autosize();
     if (!healthChecked) await checkHealth();
-    if (!box) {
-      box = document.createElement("div");
-      box.className = "msg";
-      box.innerHTML = `<div class="q">${esc(q)}</div><div class="a"></div>`;
-      $("whyLog").prepend(box);
-    }
-    const a = box.querySelector(".a");
-    a.innerHTML = `<span class="spin"></span> Čtu část „${esc(secName(section))}“ a metodiku…`;
-    $("whyAsk").disabled = true;
+    addMsg("user", esc(q));
+    const bubble = addMsg("bot", typing("Přemýšlím…"));
+    setBusy(true);
     try {
-      let r, note = "";
-      if (demo()) r = DEMO.why(q, section);
+      let sc, note = "";
+      if (demo()) sc = DEMO.scenario(q);
       else {
         try {
-          // vykreslení ostatních částí nesmí rozbít tu, která je právě vidět
-          const { ctx, method } = whyContext(section);
-          A.render();
-          r = await api("/api/why", { question: q, section, section_name: secName(section), context: ctx, methodology: method });
-        } catch (e) { r = DEMO.why(q, section); note = "AI nedostupná: " + e.message; }
+          sc = await api("/api/scenario", {
+            question: q, groups: A.GROUPS, sensitivity: D.mz[Y0].sensitivity, insurers: ["ALL", "SZP", ...D.insurers], current_ins: A.state.ins,
+          });
+        } catch (e) { sc = DEMO.scenario(q); note = "AI nedostupná: " + e.message; }
       }
-      a.innerHTML = `${r.demo ? demoBadge(note) : ""}<div class="params">Část: <b>${esc(secName(section))}</b> · pojišťovna ${esc(D.insNames[A.state.ins])}${r.matched && r.matched !== q ? ` · odpovídám na: „${esc(r.matched)}“` : ""}</div>
-        <div class="expl"><p>${esc(r.answer)}</p>
-        ${r.reasons.length ? `<h4>Proč</h4><ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-        ${r.sources.length ? `<p class="ref">Zdroje: ${r.sources.map(esc).join(" · ")}</p>` : ""}
-        ${r.not_in_data ? `<p class="warn">V podkladech není: ${esc(r.not_in_data)}</p>` : ""}</div>
-        ${r.suggestions && r.suggestions.length ? `<div class="examples demo-sugg">${r.suggestions.map((x) => `<button data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}`;
-      a.querySelectorAll(".demo-sugg button").forEach((bt) => (bt.onclick = () => askWhy(bt.dataset.q, section)));
+      if (sc.kind === "explain") await answerWhy(q, $("whySection").value, bubble);
+      else await answerScenario(q, sc, note, bubble);
     } catch (e) {
-      a.innerHTML = `<span class="neg">Chyba: ${esc(e.message)}</span>`;
+      bubble.innerHTML = `<p class="neg">Odpověď se nepodařilo získat: ${esc(e.message)}</p>`;
     } finally {
-      $("whyAsk").disabled = false;
+      setBusy(false);
+      scrollDown();
+      input.focus();
     }
   }
 
-  // ------------------------------------------------------------ asistent
-  const EXAMPLES = [
-    "Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?",
-    "Jak dopadne VZP, když bude výběr pojistného o 3 mld. vyšší a e-žádanka naběhne rychleji?",
-    "Co když se potvrdí všechna rizika ze citlivostní analýzy MZ? Celý systém.",
-    `Kdyby příjmy v letech ${Yp1}–${Yp2} rostly o 1 p. b. pomaleji než mzdy, jak na tom bude ZPMV?`,
-  ];
-  $("aiExamples").innerHTML = EXAMPLES.map((q, i) => `<button data-i="${i}">${esc(q)}</button>`).join("");
-  $("aiExamples").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("aiQ").value = EXAMPLES[+b.dataset.i]; ask(); }));
-  $("aiAsk").onclick = ask;
-  $("aiQ").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(); });
+  // otázka „proč / jak“: odpověď z obsahu zvolené části stránky a metodiky
+  async function answerWhy(q, section, bubble) {
+    bubble.innerHTML = typing(`Čtu část „${secName(section)}“ a metodiku…`);
+    let r, note = "";
+    if (demo()) r = DEMO.why(q, section);
+    else {
+      try {
+        // vykreslení ostatních částí nesmí rozbít tu, která je právě vidět
+        const { ctx, method } = whyContext(section);
+        A.render();
+        r = await api("/api/why", { question: q, section, section_name: secName(section), context: ctx, methodology: method });
+      } catch (e) { r = DEMO.why(q, section); note = "AI nedostupná: " + e.message; }
+    }
+    bubble.innerHTML = `${r.demo ? demoBadge(note) : ""}
+      <p>${esc(r.answer)}</p>
+      ${r.reasons.length ? `<ul class="reasons">${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${r.not_in_data ? `<p class="warn">V podkladech není: ${esc(r.not_in_data)}</p>` : ""}
+      <div class="cmeta">${esc(secName(section))} · ${esc(D.insNames[A.state.ins])}${r.sources.length ? ` · Zdroje: ${r.sources.map(esc).join(" · ")}` : ""}${r.matched && r.matched !== q ? ` · odpovídám na: „${esc(r.matched)}“` : ""}</div>`;
+    followUps(bubble, r.suggestions);
+  }
+
+  // otázka „co když“: AI ji převede na scénář, model ho spočítá, AI výsledek popíše
+  async function answerScenario(q, sc, note, bubble) {
+    const sum = summarize(sc.ins, sc);
+    const params = [
+      ...(sc.groupAdj || []).map((g) => `${esc(g.group)} ${pct(g.pp).replace("%", "p. b.")}`),
+      ...(sc.sensitivity || []).map((id) => esc(D.mz[Y0].sensitivity.find((s) => s.id === id).label)),
+      sc.incomeAdjPct ? `příjmy ${Y0} ${pct(sc.incomeAdjPct)}` : "",
+      sc.outlookIncomeAdjPct ? `příjmy ${Yp1}+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
+      sc.baseMode === "zpp" ? "základ: čistý plán ZPP" : "",
+      sc.baseMode === "own" ? `základ: nezávislý odhad ${Ym1}` : "",
+    ].filter(Boolean);
+    bubble.innerHTML = `${sc.demo ? demoBadge(note) : ""}
+      ${sc.interpretation ? `<p class="interp">${esc(sc.interpretation)}</p>` : ""}
+      <div class="cparams"><b>${esc(D.insNames[sc.ins])}</b>${params.length ? " · " + params.join(" · ") : " · beze změn proti vyhlášce"}</div>
+      ${resultTiles(sum)}
+      <div class="expl">${typing("Píšu vysvětlení…")}</div>
+      <div class="cactions"><button type="button" class="secondary showScen">Otevřít ve Scénářích →</button></div>`;
+    bubble.querySelector(".showScen").onclick = () => { A.applyScenario(sc); A.showTab("scenare"); };
+    scrollDown();
+    const { f, base, opt, ...results } = sum;
+    results.nepodporovano = sc.unsupported || "";
+    let ex;
+    if (sc.demo) ex = DEMO.explain(q, sc, results);
+    else { try { ex = await api("/api/explain", { question: q, scenario: sc, results }); } catch (e) { ex = DEMO.explain(q, sc, results); } }
+    bubble.querySelector(".expl").innerHTML = `<p>${esc(ex.answer)}</p>${ex.highlights.length ? `<ul class="reasons">${ex.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}` +
+      (sc.unsupported ? `<p class="warn">Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
+  }
 
   function summarize(ins, sc) {
     const base = M.forecast(ins, M.DEFAULTS);
@@ -149,60 +215,6 @@
       zmeny_po_skupinach: groups,
       opt, f, base,
     };
-  }
-
-  async function ask() {
-    const q = $("aiQ").value.trim();
-    if (!q) return;
-    if (!healthChecked) await checkHealth();
-    const box = document.createElement("div");
-    box.className = "msg";
-    box.innerHTML = `<div class="q">${esc(q)}</div><div class="a"><span class="spin"></span> Převádím otázku na scénář…</div>`;
-    $("aiLog").prepend(box);
-    const a = box.querySelector(".a");
-    $("aiAsk").disabled = true;
-    try {
-      let sc, note = "";
-      if (demo()) sc = DEMO.scenario(q);
-      else {
-        try {
-          sc = await api("/api/scenario", {
-            question: q, groups: A.GROUPS, sensitivity: D.mz[Y0].sensitivity, insurers: ["ALL", "SZP", ...D.insurers], current_ins: A.state.ins,
-          });
-        } catch (e) { sc = DEMO.scenario(q); note = "AI nedostupná: " + e.message; }
-      }
-      if (sc.kind === "explain") {
-        // otázka na vysvětlení, ne scénář: odpoví režim „Vysvětli a zdůvodni“ nad celým simulátorem
-        await askWhy(q, "all", box);
-        return;
-      }
-      const sum = summarize(sc.ins, sc);
-      const params = [
-        ...(sc.groupAdj || []).map((g) => `${esc(g.group)} ${pct(g.pp).replace("%", "p. b.")}`),
-        ...(sc.sensitivity || []).map((id) => esc(D.mz[Y0].sensitivity.find((s) => s.id === id).label)),
-        sc.incomeAdjPct ? `příjmy ${Y0} ${pct(sc.incomeAdjPct)}` : "",
-        sc.outlookIncomeAdjPct ? `příjmy ${Yp1}+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
-        sc.baseMode === "zpp" ? "základ: čistý plán ZPP" : "",
-        sc.baseMode === "own" ? `základ: nezávislý odhad ${Ym1}` : "",
-      ].filter(Boolean);
-      a.innerHTML = `${sc.demo ? demoBadge(note) : ""}<div class="interp">${esc(sc.interpretation)}</div>
-        <div class="params"><b>${esc(D.insNames[sc.ins])}</b> · ${params.length ? params.join(" · ") : "beze změn proti vyhlášce"}</div>
-        ${resultTiles(sum)}
-        <div class="expl"><span class="spin"></span> Píšu vysvětlení…</div>
-        <button class="secondary showScen">Zobrazit ve scénářích</button>`;
-      a.querySelector(".showScen").onclick = () => { A.applyScenario(sc); A.showTab("scenare"); };
-      const { f, base, opt, ...results } = sum;
-      results.nepodporovano = sc.unsupported || "";
-      let ex;
-      if (sc.demo) ex = DEMO.explain(q, sc, results);
-      else { try { ex = await api("/api/explain", { question: q, scenario: sc, results }); } catch (e) { ex = DEMO.explain(q, sc, results); } }
-      a.querySelector(".expl").innerHTML = `<p>${esc(ex.answer)}</p><ul>${ex.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` +
-        (sc.unsupported ? `<p class="warn">Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
-    } catch (e) {
-      a.innerHTML = `<span class="neg">Chyba: ${esc(e.message)}</span>`;
-    } finally {
-      $("aiAsk").disabled = false;
-    }
   }
 
   function resultTiles(s) {
