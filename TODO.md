@@ -5,7 +5,8 @@
 **Ako pracujeme:** každý na svojej vetve (`feature/<meno>`) → pull request do `dev`. Do `main` ide len to, čo odovzdávame.
 **Pravidlo:** nemergovať, kým kontrola (GitHub Actions) nesvieti zeleno. Nemeníme ID prvkov v `index.html`, `app.js` na ne nadväzuje.
 
-**Stav k 28. 11. 2026:** `main` = verzia 1.4. V `dev` je navyše prémiový vzhľad (PR #30).
+**Stav k 28. 11. 2026:** `main` = `dev` = verzia **1.8**.
+- v1.5 prémiový vzhľad · v1.6 výhľad nákladov v Scenároch, nemocnice → scenár · v1.7 nahrávanie zošitov poisťovne (.xlsx) · v1.8 nezávislý odhad základu 2026
 Podrobnosti k otvoreným úlohám sú v [issues na GitHube](https://github.com/Farbula/banan-hackathon-brno-2026/issues), číslo je pri úlohe.
 
 ---
@@ -67,7 +68,9 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [x] **`app.js` berie roky a čísla z dát** (Metodika aj nadpisy)
 - [x] Výsledky so súčasnými dátami sa nezmenili: 583,66 mld. Kč, test 2025 = −1,1 %, kontrola plánu 2026 = −0,3 % (strážia to testy)
 - [ ] **Parametre MZ z PDF:** indexy segmentov a citlivostná analýza sú zatiaľ prepísané ručne v `data/mz/uv<rok>.json`. Vyťažiť ich Čtečkou vyhlášky (`/api/extract`) a ručné hodnoty nechať ako kontrolu.
-- [ ] **Skúška „ÚV 2028“ v CI:** `tests/make_workbooks.py --shift 1` existuje, ale nebeží automaticky. Pridať do `.github/workflows/kontrola.yml`, aby sa overilo, že stránka sa postaví aj pre posunutý rok.
+- [x] **Skúška „ÚV 2028“ v CI:** `tests/test_import.py` pri každom PR vyrobí zošity posunuté o rok a overí, že sa dáta postavia pre ÚV 2028
+- [x] **Nahrávanie vlastných zošitov na stránke** (Peter, v1.7): Import → „Nahrát účty pojišťoven (.xlsx)“. Server ich spracuje rovnakým kódom ako `build_data.py`, s vlastným `config.json` aj pre iný rok. Dáta platia len v otvorenej záložke, AI dostane poznámku. Popis v `SIMULATOR.md`.
+- [x] **Nezávislý odhad základu 2026** (Legersky0, v1.8): v Scenároch tretia voľba popri „Podle MZ“ a „Plán pojišťoven“. Skutočnosť 2025 × index ÚV 2026 + 1,15 % (chyba metódy z testu 2025). VoZP: saldo 2027 −1,26 mld. Kč proti −0,67 podľa MZ.
 - [ ] **Legersky0: pushnúť sešity `.xlsx` a PDF vyhlášok** do `data/` (#24). Bez nich nejde `build_data.py` ani živá Čtečka vyhlášky.
 
 ---
@@ -98,12 +101,11 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - Ako spustiť lokálne: `SIMULATOR.md` → „Kontrola (testy)“.
 
 ### 3.4 Pripomienky lolo6prsty
-- [x] scenáre pre nemocnice (režim pre nemocnicu v 
 - [ ] zvýraznenie položky pod kurzorom: v menu hotové, inde (karty, riadky tabuliek) ešte nie
 - [ ] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
 - [x] posuvník výhľadu nákladov ukazuje hodnotu a dopad (matkurbel-cmd)
 - [ ] **AI: každé kliknutie na vzorovú otázku pridá ďalšie okno odpovede.** Nechať len poslednú odpoveď, staršie zbaliť, alebo pridať „Vymazat“.
-## scenare pre nemocnice dorobit
+- [ ] **scenáre pre nemocnice dorobiť** (lolo6prsty): režim pre nemocnicu v Scenároch už je (aj tlačidlo z Nemocníc), Lolo doplní, čo konkrétne chýba
 ---
 
 ## 4. Ďalšie nápady
@@ -119,7 +121,9 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 **Kto:** _________
 - [ ] **Test demo režimu:** čísla v pripravených odpovediach (`web/demo.js`) sedia s modelom. Dnes ich nikto automaticky nekontroluje.
 - [ ] **Export PDF po prémiovom vzhľade:** skontrolovať, že škála pásma, mini grafy a pruh dôvery vyzerajú v tlači dobre.
-- [ ] **Import JSON/CSV:** popísať formát v `SIMULATOR.md`, pridať vzorový súbor a test.
+- [x] **Import:** formát JSON/CSV aj zošitov .xlsx je popísaný v `SIMULATOR.md`, vzory sa dajú stiahnuť z menu Import, nahrávanie zošitov stráži `tests/test_import.py` (5 kontrol)
+- [ ] **Test importu JSON/CSV v prehliadači** (scenár, parametre MZ, indexy): dnes overené len ručne
+- [ ] **Nezávislý odhad pri prezentácii:** prirážka 1,15 % stojí na jedinom teste roku 2025, rovnako ako pásmo neistoty (#21)
 
 ### 4.3 Obsah
 **Kto:** _________
