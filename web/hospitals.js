@@ -583,25 +583,25 @@ window.HOSPITALS = {
   "centreDrugs": 1969396,
   "revenue": [
    {
-    "label": "Úhrady zdravotních pojišťoven – MOÚ",
+    "label": "Úhrady pojišťoven – MOÚ",
     "value": 3269071,
     "pct": 12.0,
     "zp": true
    },
    {
-    "label": "Úhrady zdravotních pojišťoven – FN Brno",
+    "label": "Úhrady pojišťoven – FN Brno",
     "value": 14214449,
     "pct": 52.4,
     "zp": true
    },
    {
-    "label": "Úhrady zdravotních pojišťoven – FNUSA",
+    "label": "Úhrady pojišťoven – FNUSA",
     "value": 5846491,
     "pct": 21.5,
     "zp": true
    },
    {
-    "label": "Ostatní výnosy (všichni členové)",
+    "label": "Ostatní výnosy členů",
     "value": 3817190,
     "pct": 14.1,
     "zp": false
