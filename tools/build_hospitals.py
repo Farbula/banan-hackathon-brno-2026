@@ -298,8 +298,8 @@ def build_noc(members):
         # centrové léky uvádí jen MOÚ a FNUSA; část FN Brno roste v odhadu s akutní péčí
         "centreDrugs": sum(m["centreDrugs"] or 0 for m in members),
         "revenue": [
-            {"label": f"Úhrady zdravotních pojišťoven – {m['short']}", "value": m["zp"], "pct": round(m["zp"] / rev * 100, 1), "zp": True} for m in members
-        ] + [{"label": "Ostatní výnosy (všichni členové)", "value": rev - zp, "pct": round((rev - zp) / rev * 100, 1), "zp": False}],
+            {"label": f"Úhrady pojišťoven – {m['short']}", "value": m["zp"], "pct": round(m["zp"] / rev * 100, 1), "zp": True} for m in members
+        ] + [{"label": "Ostatní výnosy členů", "value": rev - zp, "pct": round((rev - zp) / rev * 100, 1), "zp": False}],
         "costs": [{"label": f"Náklady celkem – {m['short']}", "value": m["costTotal"], "pct": round(m["costTotal"] / sum(x["costTotal"] for x in members) * 100, 1)} for m in members],
         "history": hist,
         "centres": [
