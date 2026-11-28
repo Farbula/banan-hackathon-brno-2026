@@ -271,6 +271,14 @@
   function closeNav(focusBack) { if (document.body.classList.contains("nav-open")) setNav(false, focusBack); }
   if (menuBtn) menuBtn.addEventListener("click", () => setNav(!document.body.classList.contains("nav-open")));
   document.getElementById("scrim").addEventListener("click", () => closeNav(true));
+  // logo = na úvod: záložka Pojišťovny, nahoru, na mobilu zavřít menu (Ctrl/⌘ + klik otevře novou kartu)
+  document.querySelectorAll(".home-link").forEach((a) => a.addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+    e.preventDefault();
+    closeNav(false);
+    showTab("prehled");
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeNav(true); });
   if (narrow.addEventListener) narrow.addEventListener("change", () => { if (!narrow.matches) closeNav(); syncInert(); });
   syncInert();
