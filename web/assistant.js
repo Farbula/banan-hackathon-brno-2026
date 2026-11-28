@@ -63,7 +63,7 @@
   SECTIONS.filter(([id]) => id !== "all").forEach(([id, n]) => {
     const b = document.createElement("button");
     b.className = "secondary askThis";
-    b.textContent = `✨ Zeptat se AI na „${n}“`;
+    b.textContent = `Zeptat se AI na „${n}“`;
     b.onclick = () => {
       $("whySection").value = id;
       paintWhyExamples();
@@ -103,7 +103,7 @@
         <div class="expl"><p>${esc(r.answer)}</p>
         ${r.reasons.length ? `<h4>Proč</h4><ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         ${r.sources.length ? `<p class="ref">Zdroje: ${r.sources.map(esc).join(" · ")}</p>` : ""}
-        ${r.not_in_data ? `<p class="warn">⚠️ V podkladech není: ${esc(r.not_in_data)}</p>` : ""}</div>`;
+        ${r.not_in_data ? `<p class="warn">V podkladech není: ${esc(r.not_in_data)}</p>` : ""}</div>`;
     } catch (e) {
       a.innerHTML = `<span class="neg">Chyba: ${esc(e.message)}</span>`;
     } finally {
@@ -182,7 +182,7 @@
       results.nepodporovano = sc.unsupported || "";
       const ex = await api("/api/explain", { question: q, scenario: sc, results });
       a.querySelector(".expl").innerHTML = `<p>${esc(ex.answer)}</p><ul>${ex.highlights.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` +
-        (sc.unsupported ? `<p class="warn">⚠️ Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
+        (sc.unsupported ? `<p class="warn">Simulátor neumí: ${esc(sc.unsupported)}</p>` : "");
     } catch (e) {
       a.innerHTML = `<span class="neg">Chyba: ${esc(e.message)}</span>`;
     } finally {
@@ -224,7 +224,7 @@
         const bad = c.rows.filter((r) => !r.match);
         html += `<h3>Kontrola proti ručně ověřeným hodnotám</h3>` + (bad.length
           ? `<table><tr><th>Segment</th><th>Sloupec</th><th>Ověřeno</th><th>AI</th></tr>${bad.map((r) => `<tr><td>${esc(segName(r.key))}</td><td>${r.col === "base" ? "výchozí rok" : "rok vyhlášky"}</td><td>${nf(0).format(r.truth)}</td><td class="neg">${r.ai == null ? "chybí" : nf(0).format(r.ai)}</td></tr>`).join("")}</table>`
-          : `<p class="pos">✅ Všechna čísla sedí na tis. Kč.</p>`);
+          : `<p class="pos">✓ Všechna čísla sedí na tis. Kč.</p>`);
       } else {
         html += `<p class="hint">Pro tento rok nemáme ručně ověřené hodnoty, výsledek zkontrolujte proti dokumentu.</p>`;
       }
@@ -238,7 +238,7 @@
       if (btn) btn.onclick = () => {
         // nahradí indexy ÚV 2027 hodnotami z PDF (u segmentů, které AI našla)
         Object.entries(c.segments).forEach(([k, v]) => { if (D.mz["2027"].seg[k]) { D.mz["2027"].seg[k][0] = v[0]; D.mz["2027"].seg[k][1] = v[1]; } });
-        btn.textContent = "✅ Simulátor teď počítá s parametry z PDF";
+        btn.textContent = "✓ Simulátor teď počítá s parametry z PDF";
         btn.disabled = true;
         A.render();
       };
