@@ -287,6 +287,9 @@
       if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
     });
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === id));
+    // na záložce AI asistent se PDF neexportuje (chat není zpráva)
+    const pdfEx = document.getElementById("pdfExport");
+    if (pdfEx) pdfEx.hidden = id === "ai";
     const pt = document.getElementById("pageTitle");
     if (pt) pt.textContent = b.querySelector(".lbl") ? b.querySelector(".lbl").textContent : b.textContent;
     document.title = (id === "prehled" ? "" : pt.textContent + " · ") + "Simulátor dopadů úhradové vyhlášky · tým Banán";

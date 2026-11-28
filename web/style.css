@@ -936,6 +936,7 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 @media print { .pdf-wait { display: none !important; } }
 
 /* import vedle exportu */
+#pdfExport[hidden] { display: none; }
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .import-menu { min-width: 290px; }
 .export-menu button[hidden] { display: none; }
