@@ -90,9 +90,12 @@ python tests/test_ai.py     # AI vrstva s falešným klientem (bez API klíče, 
 
 Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou hodnotu v `tests/model.test.js` a do PR napište proč.
 
-## Import vlastních dat (tlačítko Import vedle Export PDF)
+## Import vlastních dat (tlačítka „Přidat vyhlášku“ a „Přidat data“ vedle Export PDF)
 
-Úpravy platí jen v otevřeném prohlížeči, do dat se nic neukládá. Soubor jde nahrát přes menu nebo přetáhnout na tlačítko.
+Úpravy platí jen v otevřeném prohlížeči, do dat se nic neukládá. Soubor jde nahrát přes menu nebo přetáhnout na příslušné tlačítko.
+
+**Přidat vyhlášku**: parametry MZ (.json) a indexy segmentů (.csv), vzor indexů, „Vrátit původní vyhlášku“.
+**Přidat data**: účty pojišťoven (.xlsx), scénář (.json), stažení aktuálního scénáře, „Vrátit původní data“.
 
 - **Scénář (.json)**: `ins`, `baseMode`, `incomeAdjPct`, `groupAdjPct` (`{"Nemocnice": 1.5}`), `sensitivity` (pole id rizik), `outlookCostPct`, `outlookIncomeAdjPct`. Vzor: „Stáhnout aktuální scénář“.
 - **Parametry vyhlášky MZ (.json)** ve tvaru `data/mz/uv<rok>.json`: `seg` (`[základ, odhad, (ZPP)]`), volitelně `income`, `other_funds`. Použijí se pro cílový rok.
@@ -100,6 +103,6 @@ Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou h
 
 - **Účty pojišťoven (.xlsx)**, menu „Nahrát účty pojišťoven“ nebo přetažení sešitů na tlačítko: sešity nákladů na zdravotní služby a základního fondu pojmenované jako v `data/config.json` (velikost písmen a diakritika nevadí). Pro jiný cílový rok (např. ÚV 2028) nahrajte i vlastní `config.json` a parametry MZ `uv<rok>.json`; co nenahrajete, vezme se z `data/`. Zpracuje je **server** (`POST /api/build-data`) stejným kódem jako `tools/build_data.py`, chyby vrátí srozumitelně (chybějící sešit, list, sloupec). Výsledná data platí jen v otevřené záložce prohlížeče (sessionStorage), nikam se neukládají. Pruh důvěryhodnosti se skryje a AI dostane poznámku, že čísla jsou z nahraných sešitů. Na statickém hostingu bez serveru nefunguje.
 
-„Vrátit původní data“ obnoví parametry MZ z `web/data.js`, po nahrání sešitů vrátí data simulátoru.
+„Vrátit původní vyhlášku“ obnoví parametry MZ z `web/data.js`, „Vrátit původní data“ po nahrání sešitů vrátí data simulátoru.
 
 Kontrola: `python tests/test_import.py` (sešity vyrobí `tests/make_workbooks.py`, i posunuté na ÚV 2028).

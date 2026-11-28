@@ -103,18 +103,26 @@
       <div class="title-row">
         <h1 id="pageTitle">Pojišťovny</h1>
         <div class="page-actions">
-        <div class="export import">
-          <button type="button" class="secondary" id="impBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2.5M4.8 5.7 8 2.5l3.2 3.2"/><path d="M2.5 11v1.6c0 .5.4.9.9.9h9.2c.5 0 .9-.4.9-.9V11"/></svg><span>Import</span></button>
-          <div class="export-menu import-menu" id="impMenu" role="menu" hidden>
-            <button type="button" role="menuitem" data-imp="file">Nahrát soubor…</button>
-            <p class="hint">Scénář (.json), parametry vyhlášky MZ (.json jako <code>data/mz/uv2027.json</code>) nebo indexy segmentů (.csv).</p>
+        <div class="export import" data-kind="uv">
+          <button type="button" class="secondary" id="impUvBtn" aria-haspopup="true" aria-expanded="false" title="Nahrát parametry jiné úhradové vyhlášky"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.8H4.3c-.5 0-.9.4-.9.9v10.6c0 .5.4.9.9.9h7.4c.5 0 .9-.4.9-.9V4.9z"/><path d="M9.5 1.8v3.1h3.1M8 7.2v4.6M5.7 9.5h4.6"/></svg><span>Přidat vyhlášku</span></button>
+          <div class="export-menu import-menu" id="impUvMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-imp="uv-file">Nahrát parametry vyhlášky…</button>
+            <p class="hint">Parametry MZ (.json jako <code>data/mz/uv2027.json</code>) nebo indexy segmentů (.csv). Použijí se pro ÚV cílového roku.</p>
+            <button type="button" role="menuitem" data-imp="tpl-csv">Stáhnout vzor indexů (.csv)</button>
+            <button type="button" role="menuitem" data-imp="uv-reset" id="impUvReset" hidden>Vrátit původní vyhlášku</button>
+          </div>
+          <input type="file" id="impUvFile" accept=".json,.csv,application/json,text/csv" hidden>
+        </div>
+        <div class="export import" data-kind="data">
+          <button type="button" class="secondary" id="impDataBtn" aria-haspopup="true" aria-expanded="false" title="Nahrát účty pojišťoven nebo scénář"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="7" cy="3.6" rx="4.6" ry="1.8"/><path d="M2.4 3.6v8.2c0 1 2 1.8 4.6 1.8M11.6 3.6v3.6M2.4 7.7c0 1 2 1.8 4.6 1.8M12 9.4v4.6M9.7 11.7h4.6"/></svg><span>Přidat data</span></button>
+          <div class="export-menu import-menu" id="impDataMenu" role="menu" hidden>
             <button type="button" role="menuitem" data-imp="xlsx">Nahrát účty pojišťoven (.xlsx)…</button>
             <p class="hint">Sešity nákladů na zdravotní služby a základního fondu pojmenované jako v <code>data/config.json</code>, pro jiný rok i vlastní <code>config.json</code>. Zpracuje server, nic se neukládá.</p>
-            <button type="button" role="menuitem" data-imp="tpl-csv">Stáhnout vzor indexů (.csv)</button>
+            <button type="button" role="menuitem" data-imp="scen-file">Nahrát scénář (.json)…</button>
             <button type="button" role="menuitem" data-imp="tpl-json">Stáhnout aktuální scénář (.json)</button>
-            <button type="button" role="menuitem" data-imp="reset" id="impReset" hidden>Vrátit původní data</button>
+            <button type="button" role="menuitem" data-imp="data-reset" id="impDataReset" hidden>Vrátit původní data</button>
           </div>
-          <input type="file" id="impFile" accept=".json,.csv,application/json,text/csv" hidden>
+          <input type="file" id="impScenFile" accept=".json,application/json" hidden>
           <input type="file" id="impXlsx" accept=".xlsx,.json" multiple hidden>
         </div>
         <div class="export">
@@ -409,7 +417,7 @@
 
   <script src="data.js"></script>
   <script>
-    // nahrané sešity pojišťoven (Import → Účty pojišťoven): platí jen v této záložce prohlížeče
+    // nahrané sešity pojišťoven (Přidat data → Účty pojišťoven): platí jen v této záložce prohlížeče
     try {
       var up = sessionStorage.getItem("uvData");
       if (up) {

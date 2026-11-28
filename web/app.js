@@ -1504,8 +1504,9 @@
   //  - scénář (.json): pojišťovna a posuvníky (stejný tvar, jaký dává „Stáhnout aktuální scénář“)
   //  - parametry vyhlášky MZ (.json ve tvaru data/mz/uv<rok>.json): indexy segmentů, příjmy, fondy
   //  - indexy segmentů (.csv): segment + index / růst v % / základ a odhad
-  const impBtn = document.getElementById("impBtn"), impMenu = document.getElementById("impMenu");
-  const impFile = document.getElementById("impFile"), impStatus = document.getElementById("impStatus");
+  // dvě tlačítka: „Přidat vyhlášku“ (parametry MZ, indexy) a „Přidat data“ (sešity pojišťoven, scénář)
+  const IMP = ["Uv", "Data"].map((k) => ({ btn: document.getElementById(`imp${k}Btn`), menu: document.getElementById(`imp${k}Menu`) }));
+  const impUvFile = document.getElementById("impUvFile"), impScenFile = document.getElementById("impScenFile"), impStatus = document.getElementById("impStatus");
   const MZ_ORIG = JSON.parse(JSON.stringify(D.mz[Y0]));
   let imported = null; // popis importu pro hlavičku PDF
   const segKey = (v) => {
@@ -1514,7 +1515,8 @@
     return s && s.key;
   };
   const numCz = (v) => { const n = parseFloat(String(v ?? "").replace(/\s| /g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
-  function setMenuOpen(open) { impMenu.hidden = !open; impBtn.setAttribute("aria-expanded", String(open)); }
+  function setMenuOpen(m, open) { m.menu.hidden = !open; m.btn.setAttribute("aria-expanded", String(open)); }
+  const closeMenus = (except) => IMP.forEach((m) => m !== except && setMenuOpen(m, false));
   function impMsg(html, ok = true) {
     impStatus.className = "banner " + (ok ? "ok" : "warn");
     impStatus.innerHTML = html;
@@ -1559,10 +1561,13 @@
     const n = applyIndexes(idx, name);
     return { what: `indexy ${n} segmentů pro ÚV ${Y0}`, warn: bad };
   }
-  function importJson(text, name) {
+  function importJson(text, name, kind) {
     let o;
     try { o = JSON.parse(text); } catch (e) { throw new Error("Soubor není platný JSON: " + e.message); }
-    if (o && o.seg && typeof o.seg === "object") { // parametry MZ
+    const isUv = !!(o && o.seg && typeof o.seg === "object");
+    if (kind === "uv" && !isUv) throw new Error("Nejsou to parametry vyhlášky (chybí položka „seg“). Scénář nahrajte přes „Přidat data“.");
+    if (kind === "scen" && isUv) throw new Error("Jsou to parametry vyhlášky MZ. Nahrajte je přes „Přidat vyhlášku“.");
+    if (isUv) { // parametry MZ
       const mzT = D.mz[Y0], bad = [];
       let n = 0;
       Object.entries(o.seg).forEach(([k0, v]) => {
@@ -1602,13 +1607,15 @@
     if (oc != null && Number.isFinite(+oc)) { state.opt.outlookCostPct = +oc; syncControls(); }
     return { what: "scénář", warn };
   }
-  async function importFile(file) {
+  async function importFile(file, kind) {
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("Soubor je větší než 2 MB.");
       const text = await file.text();
-      const r = /\.csv$/i.test(file.name) || (!/\.json$/i.test(file.name) && !text.trim().startsWith("{")) ? importCsv(text, file.name) : importJson(text, file.name);
+      const csv = /\.csv$/i.test(file.name) || (!/\.json$/i.test(file.name) && !text.trim().startsWith("{"));
+      if (csv && kind === "scen") throw new Error("Scénář musí být .json. Indexy segmentů (.csv) nahrajte přes „Přidat vyhlášku“.");
+      const r = csv ? importCsv(text, file.name) : importJson(text, file.name, kind);
       imported = `${r.what} ze souboru ${file.name}`;
-      document.getElementById("impReset").hidden = !/segment|MZ/.test(r.what);
+      if (/segment|MZ/.test(r.what)) document.getElementById("impUvReset").hidden = false;
       impMsg(`Načteno: <b>${esc2(imported)}</b>. Výpočty na všech záložkách se přepočítaly.` +
         (r.warn.length ? `<br><span class="warn">Upozornění: ${esc2(r.warn.slice(0, 5).join("; "))}${r.warn.length > 5 ? " …" : ""}</span>` : ""), !r.warn.length);
       render();
@@ -1616,13 +1623,14 @@
       impMsg(`Soubor ${esc2(file.name)} se nepodařilo načíst: ${esc2(e.message)}`, false);
     }
   }
-  impBtn.onclick = (e) => { e.stopPropagation(); setMenuOpen(impMenu.hidden); };
-  impMenu.addEventListener("click", (e) => {
+  IMP.forEach((m) => { m.btn.onclick = (e) => { e.stopPropagation(); closeMenus(m); setMenuOpen(m, m.menu.hidden); }; });
+  IMP.forEach((m) => m.menu.addEventListener("click", (e) => {
     const b = e.target.closest("[data-imp]");
     if (!b) return;
-    setMenuOpen(false);
+    setMenuOpen(m, false);
     const what = b.dataset.imp;
-    if (what === "file") { impFile.value = ""; impFile.click(); }
+    if (what === "uv-file") { impUvFile.value = ""; impUvFile.click(); }
+    if (what === "scen-file") { impScenFile.value = ""; impScenFile.click(); }
     if (what === "xlsx") { impXlsx.value = ""; impXlsx.click(); }
     if (what === "tpl-csv") {
       const rows = SEGS.map((x) => [x.key, `"${x.name}"`, nf(6).format(M.mzIndex(Y0, x.key)).replace(/\s/g, ""), nf(2).format((M.mzIndex(Y0, x.key) - 1) * 100).replace(/\s/g, "")].join(";"));
@@ -1633,21 +1641,22 @@
       download(`scenar-uv${Y0}.json`, JSON.stringify({ _comment: `Scénář simulátoru ÚV ${Y0}`, ins: state.ins, baseMode: o.baseMode, incomeAdjPct: o.incomeAdjPct, groupAdjPct: o.groupAdjPct,
         sensitivity: Object.keys(o.sensitivity).filter((k) => o.sensitivity[k]), outlookCostPct: o.outlookCostPct, outlookIncomeAdjPct: o.outlookIncomeAdjPct }, null, 1), "application/json");
     }
-    if (what === "reset" && window.DATA_UPLOADED) {
+    if (what === "data-reset") {
       // zpět na data simulátoru: zahodit nahraná data a načíst stránku znovu
       try { sessionStorage.removeItem("uvData"); sessionStorage.removeItem("uvDataInfo"); } catch (err) { /* nic */ }
       location.reload();
       return;
     }
-    if (what === "reset") {
+    if (what === "uv-reset") {
       D.mz[Y0] = Object.assign(D.mz[Y0], JSON.parse(JSON.stringify(MZ_ORIG)));
       imported = null;
       b.hidden = true;
       impMsg("Vráceny původní parametry vyhlášky z dat.");
       render();
     }
-  });
-  impFile.onchange = () => { if (impFile.files[0]) importFile(impFile.files[0]); };
+  }));
+  impUvFile.onchange = () => { if (impUvFile.files[0]) importFile(impUvFile.files[0], "uv"); };
+  impScenFile.onchange = () => { if (impScenFile.files[0]) importFile(impScenFile.files[0], "scen"); };
 
   // ------------------------------------------------------------ vlastní sešity pojišťoven (.xlsx)
   // Sešity zpracuje server stejným kódem jako tools/build_data.py, data se uloží jen do této záložky
@@ -1680,17 +1689,29 @@
   if (window.DATA_UPLOADED) {
     const u = window.DATA_UPLOADED, fl = u.files || [], wn = u.warnings || [];
     imported = `nahrané sešity pojišťoven (${fl.length})`;
-    document.getElementById("impReset").hidden = false;
+    document.getElementById("impDataReset").hidden = false;
     impMsg(`Počítáno z <b><span title="${esc2(fl.join(" · "))}">${fl.length} nahraných sešitů</span></b> (cílový rok ${esc2(u.target || T)}), ne z dat simulátoru. ` +
-      `Ověření proti MZ a testy platí jen pro data simulátoru. Zpět: Import → Vrátit původní data.` +
+      `Ověření proti MZ a testy platí jen pro data simulátoru. Zpět: Přidat data → Vrátit původní data.` +
       (wn.length ? `<br><span class="warn">Upozornění: ${esc2(wn.slice(0, 5).join("; "))}${wn.length > 5 ? " …" : ""}</span>` : ""), !wn.length);
   }
-  // soubor jde i přetáhnout na tlačítko Import
-  impBtn.addEventListener("dragover", (e) => { e.preventDefault(); impBtn.classList.add("drop"); });
-  impBtn.addEventListener("dragleave", () => impBtn.classList.remove("drop"));
-  impBtn.addEventListener("drop", (e) => { e.preventDefault(); impBtn.classList.remove("drop"); const fl = e.dataTransfer.files; if (!fl.length) return; if ([...fl].some((f) => /\.xlsx$/i.test(f.name))) uploadWorkbooks(fl); else importFile(fl[0]); });
-  document.addEventListener("click", (e) => { if (!impMenu.hidden && !e.target.closest(".import")) setMenuOpen(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !impMenu.hidden) { setMenuOpen(false); impBtn.focus(); } });
+  // soubor jde i přetáhnout na tlačítko: na „Přidat vyhlášku“ parametry MZ / indexy, na „Přidat data“ sešity nebo scénář
+  IMP.forEach((m, i) => {
+    m.btn.addEventListener("dragover", (e) => { e.preventDefault(); m.btn.classList.add("drop"); });
+    m.btn.addEventListener("dragleave", () => m.btn.classList.remove("drop"));
+    m.btn.addEventListener("drop", (e) => {
+      e.preventDefault(); m.btn.classList.remove("drop");
+      const fl = e.dataTransfer.files; if (!fl.length) return;
+      if (i === 0) importFile(fl[0], "uv");
+      else if ([...fl].some((f) => /\.xlsx$/i.test(f.name))) uploadWorkbooks(fl);
+      else importFile(fl[0], "scen");
+    });
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".import")) closeMenus(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const open = IMP.find((m) => !m.menu.hidden);
+    if (open) { setMenuOpen(open, false); open.btn.focus(); }
+  });
 
   window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře

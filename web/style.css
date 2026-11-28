@@ -938,8 +938,9 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 /* import vedle exportu */
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .import-menu { min-width: 290px; }
+.export-menu button[hidden] { display: none; }
 .import-menu code { font-size: 11px; }
-#impBtn.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
+.import > button.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
 #impStatus { margin: 10px 0 0; }
 
 /* demo režim AI asistenta */
