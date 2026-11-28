@@ -776,7 +776,7 @@
       const segs = SEGS.filter((x) => x.group === g);
       const gv = cols.map((p) => segs.reduce((a, x) => a + p.seg[x.key], 0));
       gv.forEach((v, i) => (tot[i] += v));
-      body += `<tr class="group"><td>${g}</td>${gv.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
+      body += `<tr class="group seg ${state.seg === "g:" + g ? "sel" : ""}" data-k="g:${g}" title="Zobrazit vývoj celé skupiny"><td>${g}</td>${gv.map((v) => `<td>${mil(v)}</td>`).join("")}<td>${mil(gv[3] - gv[2])}</td><td class="${cls(gv[3] - gv[2])}">${pct(growth(gv[3], gv[2]))}</td>${mzCells(growth(gv[3], gv[2]), segs.map((x) => x.key), "součet segmentů skupiny")}<td>${nf(1).format((gv[3] / s[3].health) * 100)} %</td></tr>`;
       segs.forEach((x) => {
         const v = cols.map((p) => p.seg[x.key]);
         body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${v.map((n) => `<td>${mil(n)}</td>`).join("")}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
@@ -789,15 +789,19 @@
     t.innerHTML = head + body;
     t.querySelectorAll("tr.seg").forEach((r) => (r.onclick = () => { state.seg = r.dataset.k; renderStruct(); }));
 
+    // vybraný řádek: segment (klíč) nebo celá skupina ("g:Primární péče") = součet jejích segmentů
     const k = state.seg;
-    document.getElementById("segTitle").textContent = `Vývoj: ${segName(k)} (${insName(state.ins)})`;
+    const grpName = k.startsWith("g:") ? k.slice(2) : null;
+    const keys = grpName ? SEGS.filter((x) => x.group === grpName).map((x) => x.key) : [k];
+    const val = (p) => keys.reduce((a, kk) => a + (p.seg[kk] || 0), 0);
+    document.getElementById("segTitle").textContent = `Vývoj: ${grpName ? grpName + " (celá skupina)" : segName(k)} (${insName(state.ins)})`;
     chart("chSeg", {
       type: "bar",
       data: {
         labels: s.map((p) => [p.year, p.kind]),
         datasets: [
-          { type: "bar", label: "Náklady (mld. Kč)", data: s.map((p) => p.seg[k] / 1e6), backgroundColor: s.map((p) => (+p.year >= T ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, yAxisID: "y", order: 2 },
-          { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && s[i - 1].seg[k] ? growth(p.seg[k], s[i - 1].seg[k]) : null)), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
+          { type: "bar", label: "Náklady (mld. Kč)", data: s.map((p) => val(p) / 1e6), backgroundColor: s.map((p) => (+p.year >= T ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, yAxisID: "y", order: 2 },
+          { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && val(s[i - 1]) ? growth(val(p), val(s[i - 1])) : null)), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
         ],
       },
       options: {
@@ -814,8 +818,9 @@
       },
     });
     // poznámky k segmentu z dat (config → segments.note / notes podle roku), jen pro roky zobrazené v řadě
-    const sd = SEGS.find((x) => x.key === k), shown = new Set(s.map((p) => p.year));
-    const note = [sd.note, ...Object.entries(sd.notes || {}).filter(([y]) => shown.has(y)).map(([, t]) => t)].filter(Boolean).join(" ");
+    const shown = new Set(s.map((p) => p.year));
+    const note = keys.map((kk) => SEGS.find((x) => x.key === kk))
+      .flatMap((sd) => [sd.note, ...Object.entries(sd.notes || {}).filter(([y]) => shown.has(y)).map(([, t]) => t)]).filter(Boolean).join(" ");
     document.getElementById("segNote").textContent = note;
   }
 
