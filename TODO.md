@@ -90,7 +90,38 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 ### dorobit side bar pre AI stylu claude AI 
 ---
 
-## 3. Ďalšia úloha
+## 3. Návrhy z kritickej revízie
 
+Čo by ešte dávalo zmysel, zoradené podľa dôležitosti pre porotu. Kto si niečo berie, doplní meno do `Kto:`.
+
+### 3.1 Pásmo neistoty pri salde (najväčší prínos pre dôveryhodnosť)
 **Kto:** _________
-_(doplní Peter)_
+- [ ] **Problém:** na teste roku 2025 sa model mýli priemerne o **2,2 %** na jednu poisťovňu. Pri nákladoch VoZP 36,8 mld. Kč je to **±0,8 mld. Kč**, kým saldo 2027 vychádza **−0,67 mld. Kč**. Poctivý výsledok je teda zhruba **−1,5 až +0,1 mld. Kč**, takže nie je isté ani znamienko. Odborník z VoZP sa na to opýta.
+- [ ] **Riešenie:**
+  - pri saldách ukázať pásmo neistoty, napr. „−0,67 mld. Kč (pravdepodobne −1,5 až +0,1)“
+  - v grafe ho vyfarbiť
+  - zo slabiny sa stane silná stránka: ukážeme, že poznáme presnosť vlastného modelu
+
+### 3.2 Blokery pre demo
+**Kto:** _________
+- [ ] **AI raz spustiť naostro s API kľúčom.** Doteraz bola testovaná len bez kľúča, falošným klientom. Chyba v schéme by vyskočila až pred porotou. Zaberie to asi 10 minút a pár centov.
+- [ ] **Nasadiť na verejnú adresu** (napr. Render alebo Railway), aby porota mohla stránku otvoriť. API kľúč dať len do nastavení servera, nikdy do repa. Do prezentácie pridať QR kód.
+- [ ] **Obmedziť AI na verejnej adrese.** Dnes server nemá žiadny limit a ktokoľvek s odkazom by míňal naše kredity. Pridať limit otázok za minútu na IP a denný strop.
+- [ ] **Čtečka vyhlášky padá s chybou 500,** lebo chýba priečinok `data/` s PDF. Buď ho Legersky0 nahrá (pozri „Treba ešte“ vyššie), alebo kartu skryť a server nech namiesto pádu vráti zrozumiteľnú správu.
+
+### 3.3 Automatická kontrola čísel ✅ hotovo
+**Kto:** Peter
+- [x] Pri každom pull requeste a po pushi do `dev` a `main` beží GitHub Actions (`.github/workflows/kontrola.yml`):
+  - prognóza 2027 = 583,66 mld. Kč (sedí s MZ)
+  - backtesty 2025 a 2026, súčty segmentov aj poisťovní
+  - štandardizovaní poistenci
+  - AI vrstva s falošným klientom
+- [x] Úmyselná zmena indexov o 1 % test zachytí.
+- **Pravidlo pre všetkých:** nemergovať, kým kontrola nesvieti zeleno. Ako spustiť lokálne: `SIMULATOR.md` → „Kontrola (testy)“.
+
+### 3.4 Neskôr, keď bude hotové 3.1 a 3.2
+**Kto:** _________
+- [ ] **Export scenára** do PDF alebo CSV pre vedenie poisťovne.
+- [ ] **Demo na 3 minúty:** pevná cesta Prehľad → mostík salda → scenár „Naplní se rizika“ → otázka AI. Nacvičiť a mať záložné screenshoty, keby nešiel internet.
+- [ ] **Zovšeobecnenie na ľubovoľné dáta:** pozri úlohu 2. Je to veľká práca, dáva zmysel až po hackathone, ak to porota výslovne nehodnotí.
+- [ ] **Koordinácia dizajnu:** pri prerábke podľa Mercury sa dohodnúť, kto kedy mení `style.css`, aby pri merge neboli konflikty.

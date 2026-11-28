@@ -1,0 +1,44 @@
+# Kontrola čísel a kódu na každém pull requestu a po každém pushi do dev a main.
+# Když spadne, změna rozbila výpočet, data nebo AI vrstvu – nemergovat, dokud nesvítí zeleně.
+name: Kontrola
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    name: Čísla simulátoru (model + data)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntaxe JavaScriptu
+        run: |
+          for f in web/*.js; do node --check "$f"; done
+      - name: Testy modelu (583,66 mld. Kč, backtesty, součty)
+        run: node --test tests/
+
+  server:
+    name: Server a AI vrstva (bez API klíče)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalace závislostí
+        run: pip install -r requirements.txt
+      - name: Syntaxe Pythonu
+        run: python -m py_compile server/*.py tools/*.py
+      - name: Testy AI vrstvy s falešným klientem
+        run: python tests/test_ai.py
