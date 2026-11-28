@@ -12,6 +12,20 @@ from pathlib import Path
 
 import anthropic
 
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _target():
+    """Cílový rok vyhlášky z data/config.json (prompty a popisy se skládají z něj)."""
+    try:
+        return int(json.loads((ROOT / "data" / "config.json").read_text(encoding="utf-8"))["target"])
+    except (OSError, ValueError, KeyError):
+        return 2027
+
+
+T = _target()
+Y = {d: T + d for d in (-3, -2, -1, 0, 1, 2)}
+
 MODEL = "claude-opus-5-5"
 # při bezpečnostním odmítnutí API samo zopakuje dotaz na záložním modelu
 FALLBACK = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
@@ -72,21 +86,21 @@ def scenario(question, groups, sensitivity, insurers, current_ins):
         "properties": {
             "ins": {"type": "string", "enum": insurers, "description": "kód pojišťovny"},
             "baseMode": {"type": "string", "enum": ["os", "zpp"]},
-            "incomeAdjPct": {"type": "number", "description": "úprava příjmů 2027 v %"},
+            "incomeAdjPct": {"type": "number", "description": f"úprava příjmů {T} v %"},
             "groupAdj": {
                 "type": "array",
                 "items": {
                     "type": "object",
                     "properties": {
                         "group": {"type": "string", "enum": groups},
-                        "pp": {"type": "number", "description": "změna růstu nákladů 2027 v procentních bodech"},
+                        "pp": {"type": "number", "description": f"změna růstu nákladů {T} v procentních bodech"},
                     },
                     "required": ["group", "pp"],
                     "additionalProperties": False,
                 },
             },
             "sensitivity": {"type": "array", "items": {"type": "string", "enum": [s["id"] for s in sensitivity]}},
-            "outlookIncomeAdjPct": {"type": "number", "description": "odchylka růstu příjmů 2028+ od růstu mezd v p. b."},
+            "outlookIncomeAdjPct": {"type": "number", "description": f"odchylka růstu příjmů {T + 1}+ od růstu mezd v p. b."},
             "kind": {"type": "string", "enum": ["scenario", "explain"],
                      "description": "scenario = otázka typu 'co když'; explain = žádost o vysvětlení nebo zdůvodnění (proč, jak, odkud, co znamená)"},
             "interpretation": {"type": "string", "description": "jednou větou česky, jak jsi otázku pochopil"},
@@ -96,7 +110,7 @@ def scenario(question, groups, sensitivity, insurers, current_ins):
         "additionalProperties": False,
     }
     sens_list = "\n".join(f"- {s['id']}: {s['label']} ({s['value']/1e6:+.1f} mld. Kč na saldo systému)" for s in sensitivity)
-    system = f"""Jsi analytik zdravotní pojišťovny. Převádíš otázky na parametry simulátoru dopadů úhradové vyhlášky 2027.
+    system = f"""Jsi analytik zdravotní pojišťovny. Převádíš otázky na parametry simulátoru dopadů úhradové vyhlášky {T}.
 Nic nepočítej, jen nastav parametry.
 Pokud uživatel nechce nový scénář, ale vysvětlení nebo zdůvodnění (proč vychází nějaké číslo, jak se počítá,
 odkud jsou data, co znamená pojem), nastav kind "explain" a ostatní parametry nech výchozí. Výchozí hodnoty jsou nulové / prázdné a baseMode "os".
@@ -111,7 +125,7 @@ Příklad: "nemocnice dostanou o 1 % víc" -> groupAdj [{{"group": "Nemocnice", 
 Rizika z citlivostní analýzy MZ, která lze zapnout (sensitivity):
 {sens_list}
 
-incomeAdjPct: "příjmy budou o 2 % nižší" -> -2. outlookIncomeAdjPct se týká jen let 2028–2029.
+incomeAdjPct: "příjmy budou o 2 % nižší" -> -2. outlookIncomeAdjPct se týká jen let {T + 1}–{T + 2}.
 baseMode "zpp" jen pokud uživatel chce vycházet čistě z plánů pojišťoven bez korekce MZ.
 Co simulátor neumí (např. jednotlivé nemocnice, změna hodnoty bodu konkrétní odbornosti), napiš do unsupported."""
     return _call(system, question, schema, effort="low")
@@ -128,10 +142,10 @@ def explain(question, scenario_obj, results):
         "required": ["answer", "highlights"],
         "additionalProperties": False,
     }
-    system = """Jsi analytik zdravotní pojišťovny a vysvětluješ výsledek simulace vedení.
+    system = f"""Jsi analytik zdravotní pojišťovny a vysvětluješ výsledek simulace vedení.
 Používej VÝHRADNĚ čísla z dodaných výsledků, nic nedopočítávej a nevymýšlej. Částky uváděj v mld. Kč s jedním až dvěma desetinnými místy.
 Řekni, jak se změnilo saldo proti výchozí prognóze a co je hlavní příčinou. Pokud scénář obsahuje 'unsupported', zmiň to.
-Roky 2028–2029 označ jako výhled (model), ne vyhlášku."""
+Roky {T + 1}–{T + 2} označ jako výhled (model), ne vyhlášku."""
     content = json.dumps({"otazka": question, "scenar": scenario_obj, "vysledky": results}, ensure_ascii=False)
     return _call(system, content, schema, effort="low")
 
@@ -143,13 +157,13 @@ def why(question, section_name, context, methodology):
         "properties": {
             "answer": {"type": "string", "description": "odpověď česky, 3–8 vět, jen s čísly ze vstupu"},
             "reasons": {"type": "array", "items": {"type": "string"}, "description": "2–5 bodů: proč to tak vychází (příčina, krok výpočtu)"},
-            "sources": {"type": "array", "items": {"type": "string"}, "description": "zdroje a kroky metodiky, o které se odpověď opírá (např. 'DZ ÚV 2027, str. 8')"},
+            "sources": {"type": "array", "items": {"type": "string"}, "description": f"zdroje a kroky metodiky, o které se odpověď opírá (např. 'DZ ÚV {T}, str. 8')"},
             "not_in_data": {"type": "string", "description": "co z otázky nelze z podkladů zodpovědět, jinak prázdný řetězec"},
         },
         "required": ["answer", "reasons", "sources", "not_in_data"],
         "additionalProperties": False,
     }
-    system = """Jsi analytik zdravotní pojišťovny a vysvětluješ uživateli simulátor dopadů úhradové vyhlášky.
+    system = f"""Jsi analytik zdravotní pojišťovny a vysvětluješ uživateli simulátor dopadů úhradové vyhlášky.
 Dostaneš text části stránky, na kterou se ptá (tabulky po řádcích, sloupce oddělené „|“), a metodiku výpočtu.
 Pravidla:
 - Odpovídej česky, věcně, pro člověka bez znalosti modelu.
@@ -157,7 +171,7 @@ Pravidla:
   Smíš čísla porovnat slovy (vyšší, nižší, největší), ale nové číslo nevytvářej.
 - Zdůvodni PROČ: který krok metodiky nebo který vstup (index segmentu, výchozí plán, příjmy, přerozdělení,
   citlivostní analýza…) to číslo způsobuje, a uveď zdroj podle metodiky.
-- Rozlišuj vyhlášku (rok 2027) od modelového výhledu (2028–2029) a skutečnost (2024–2025) od plánu (2026).
+- Rozlišuj vyhlášku (rok {T}) od modelového výhledu ({T + 1}–{T + 2}) a skutečnost ({T - 3}–{T - 2}) od plánu ({T - 1}).
 - Když odpověď v podkladech není, řekni to do not_in_data a nehádej."""
     content = json.dumps({"otazka": question, "cast_stranky": section_name, "obsah_casti": context, "metodika": methodology},
                          ensure_ascii=False)
@@ -203,7 +217,7 @@ def extract(pdf_bytes, filename):
         "type": "object",
         "properties": {
             "year": {"type": "integer", "description": "rok, na který vyhláška platí"},
-            "base_label": {"type": "string", "description": "popis výchozího sloupce, např. 'očekávaná skutečnost 2026'"},
+            "base_label": {"type": "string", "description": f"popis výchozího sloupce, např. 'očekávaná skutečnost {T - 1}'"},
             "table_page": {"type": "integer"},
             "income_total_mld": {"type": "number", "description": "očekávané příjmy systému v mld. Kč"},
             "rows": {

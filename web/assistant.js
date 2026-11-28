@@ -1,6 +1,7 @@
 // AI asistent a čtečka vyhlášky. Volá server /api/* (server/main.py).
 (function () {
   const D = window.DATA, M = window.MODEL, A = window.APP;
+  const T = M.T, Y0 = M.ty(0), Ym1 = M.ty(-1), Ym2 = M.ty(-2), Yp1 = M.ty(1), Yp2 = M.ty(2);
   const { bn, pct, nf, cls } = A.fmt;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -39,13 +40,13 @@
     ["scenare", "Scénáře"], ["overeni", "Ověření výpočtu"], ["metodika", "Metodika a zdroje"], ["all", "Celý simulátor"],
   ];
   const WHY_EXAMPLES = {
-    prehled: ["Proč vychází saldo 2027 záporné?", "Co nejvíc táhne růst nákladů a proč?"],
-    struktury: ["Proč rostou nemocnice víc než praktičtí lékaři?", "Co znamená index ÚV 2027 u segmentu?"],
+    prehled: [`Proč vychází saldo ${Y0} záporné?`, "Proč je rozpětí salda tak široké?", "Co nejvíc táhne růst nákladů a proč?"],
+    struktury: ["Proč rostou nemocnice víc než praktičtí lékaři?", `Co znamená index ÚV ${Y0} u segmentu?`],
     pojistovny: ["Co jsou standardizovaní pojištěnci a proč je používáte?", "Proč se po standardizaci náklady na pojištěnce mezi pojišťovnami skoro neliší?"],
     scenare: ["Proč scénář mění saldo právě o tolik?", "Jak se do salda promítají rizika z citlivostní analýzy?"],
-    overeni: ["Proč se odhad roku 2025 liší od skutečnosti?", "Jak víte, že výpočet sedí s ministerstvem?"],
-    metodika: ["Proč příjmy dělíte podle podílu v plánu 2026?", "Proč není výhled 2028–2029 vyhláška?"],
-    all: ["Jak simulátor celkově počítá prognózu 2027?"],
+    overeni: [`Proč se odhad roku ${Ym2} liší od skutečnosti?`, "Jak víte, že výpočet sedí s ministerstvem?"],
+    metodika: [`Proč příjmy dělíte podle podílu v plánu ${Ym1}?`, `Proč není výhled ${Yp1}–${Yp2} vyhláška?`],
+    all: [`Jak simulátor celkově počítá prognózu ${Y0}?`],
   };
   const secName = (id) => SECTIONS.find((s) => s[0] === id)[1];
   $("whySection").innerHTML = SECTIONS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("");
@@ -116,7 +117,7 @@
     "Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?",
     "Jak dopadne VZP, když bude výběr pojistného o 3 mld. vyšší a e-žádanka naběhne rychleji?",
     "Co když se potvrdí všechna rizika ze citlivostní analýzy MZ? Celý systém.",
-    "Kdyby příjmy v letech 2028–2029 rostly o 1 p. b. pomaleji než mzdy, jak na tom bude ZPMV?",
+    `Kdyby příjmy v letech ${Yp1}–${Yp2} rostly o 1 p. b. pomaleji než mzdy, jak na tom bude ZPMV?`,
   ];
   $("aiExamples").innerHTML = EXAMPLES.map((q, i) => `<button data-i="${i}">${esc(q)}</button>`).join("");
   $("aiExamples").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("aiQ").value = EXAMPLES[+b.dataset.i]; ask(); }));
@@ -134,12 +135,12 @@
     const groups = A.GROUPS.map((g) => {
       const keys = D.segments.filter((s) => s.group === g).map((s) => s.key);
       const b = keys.reduce((a, k) => a + base.seg[k], 0), s = keys.reduce((a, k) => a + f.seg[k], 0);
-      return { skupina: g, naklady_2027_mld: mld(s), zmena_proti_vychozi_mld: mld(s - b) };
+      return { skupina: g, [`naklady_${Y0}_mld`]: mld(s), zmena_proti_vychozi_mld: mld(s - b) };
     }).filter((x) => x.zmena_proti_vychozi_mld !== 0);
     return {
       pojistovna: D.insNames[ins],
-      vychozi_prognoza: { naklady_2027_mld: mld(base.health), prijmy_2027_mld: mld(base.income), saldo_2027_mld: mld(base.saldo), saldo_2028_mld: mld(base.outlook[0].saldo), saldo_2029_mld: mld(base.outlook[1].saldo) },
-      scenar: { naklady_2027_mld: mld(f.health), prijmy_2027_mld: mld(f.income), ostatni_cerpani_2027_mld: mld(f.other), dopad_rizik_MZ_mld: mld(f.sens), saldo_2027_mld: mld(f.saldo), saldo_2028_mld: mld(f.outlook[0].saldo), saldo_2029_mld: mld(f.outlook[1].saldo) },
+      vychozi_prognoza: { [`naklady_${Y0}_mld`]: mld(base.health), [`prijmy_${Y0}_mld`]: mld(base.income), [`saldo_${Y0}_mld`]: mld(base.saldo), [`saldo_${Yp1}_mld`]: mld(base.outlook[0].saldo), [`saldo_${Yp2}_mld`]: mld(base.outlook[1].saldo) },
+      scenar: { [`naklady_${Y0}_mld`]: mld(f.health), [`prijmy_${Y0}_mld`]: mld(f.income), [`ostatni_cerpani_${Y0}_mld`]: mld(f.other), dopad_rizik_MZ_mld: mld(f.sens), [`saldo_${Y0}_mld`]: mld(f.saldo), [`saldo_${Yp1}_mld`]: mld(f.outlook[0].saldo), [`saldo_${Yp2}_mld`]: mld(f.outlook[1].saldo) },
       zmeny_po_skupinach: groups,
       opt, f, base,
     };
@@ -157,7 +158,7 @@
     $("aiAsk").disabled = true;
     try {
       const sc = await api("/api/scenario", {
-        question: q, groups: A.GROUPS, sensitivity: D.mz["2027"].sensitivity, insurers: ["ALL", "SZP", ...D.insurers], current_ins: A.state.ins,
+        question: q, groups: A.GROUPS, sensitivity: D.mz[Y0].sensitivity, insurers: ["ALL", "SZP", ...D.insurers], current_ins: A.state.ins,
       });
       if (sc.kind === "explain") {
         // otázka na vysvětlení, ne scénář: odpoví režim „Vysvětli a zdůvodni“ nad celým simulátorem
@@ -167,9 +168,9 @@
       const sum = summarize(sc.ins, sc);
       const params = [
         ...(sc.groupAdj || []).map((g) => `${esc(g.group)} ${pct(g.pp).replace("%", "p. b.")}`),
-        ...(sc.sensitivity || []).map((id) => esc(D.mz["2027"].sensitivity.find((s) => s.id === id).label)),
-        sc.incomeAdjPct ? `příjmy 2027 ${pct(sc.incomeAdjPct)}` : "",
-        sc.outlookIncomeAdjPct ? `příjmy 2028+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
+        ...(sc.sensitivity || []).map((id) => esc(D.mz[Y0].sensitivity.find((s) => s.id === id).label)),
+        sc.incomeAdjPct ? `příjmy ${Y0} ${pct(sc.incomeAdjPct)}` : "",
+        sc.outlookIncomeAdjPct ? `příjmy ${Yp1}+ ${pct(sc.outlookIncomeAdjPct).replace("%", "p. b.")}` : "",
         sc.baseMode === "zpp" ? "základ: čistý plán ZPP" : "",
       ].filter(Boolean);
       a.innerHTML = `<div class="interp">🧭 ${esc(sc.interpretation)}</div>
@@ -192,7 +193,7 @@
 
   function resultTiles(s) {
     const t = (l, b, v) => `<div class="mini"><div class="l">${l}</div><div class="v ${cls(v)}">${nf(2).format(v)} mld.</div><div class="d">výchozí ${nf(2).format(b)} · ${v - b >= 0 ? "+" : ""}${nf(2).format(v - b)}</div></div>`;
-    return `<div class="minis">${t("Saldo 2027", s.vychozi_prognoza.saldo_2027_mld, s.scenar.saldo_2027_mld)}${t("Saldo 2028", s.vychozi_prognoza.saldo_2028_mld, s.scenar.saldo_2028_mld)}${t("Saldo 2029", s.vychozi_prognoza.saldo_2029_mld, s.scenar.saldo_2029_mld)}</div>`;
+    return `<div class="minis">${t(`Saldo ${Y0}`, s.vychozi_prognoza[`saldo_${Y0}_mld`], s.scenar[`saldo_${Y0}_mld`])}${t(`Saldo ${Yp1}`, s.vychozi_prognoza[`saldo_${Yp1}_mld`], s.scenar[`saldo_${Yp1}_mld`])}${t(`Saldo ${Yp2}`, s.vychozi_prognoza[`saldo_${Yp2}_mld`], s.scenar[`saldo_${Yp2}_mld`])}</div>`;
   }
 
   // ------------------------------------------------------------ čtečka vyhlášky
@@ -230,14 +231,34 @@
       }
       html += `<h3>Vytěžená tabulka (tis. Kč)</h3><div class="tablewrap"><table><tr><th>Řádek v dokumentu</th><th>Výchozí</th><th>Odhad</th><th>Růst</th></tr>${x.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${nf(0).format(r.base)}</td><td>${nf(0).format(r.forecast)}</td><td>${r.base ? pct((r.forecast / r.base - 1) * 100) : "–"}</td></tr>`).join("")}</table></div>`;
       if (x.sensitivity?.length) html += `<h3>Citlivostní analýza</h3><ul>${x.sensitivity.map((s) => `<li>${esc(s.label)}: <b class="${cls(s.value_mld)}">${s.value_mld > 0 ? "+" : ""}${nf(1).format(s.value_mld)} mld.</b> <span class="ref">(str. ${s.page})</span></li>`).join("")}</ul>`;
-      if (c && x.year === 2027 && Object.keys(c.segments).length >= 20) {
+      if (c && x.year === T && Object.keys(c.segments).length >= 20) {
         html += `<button class="primary" id="exApply">Přepočítat simulátor s vytěženými parametry</button>`;
       }
+      if (r.segments && Object.keys(r.segments).length) {
+        html += `<button class="secondary" id="exSave">Stáhnout parametry jako data/mz/uv${esc(x.year)}.json</button>
+          <p class="hint">Soubor uložte do <code>data/mz/</code>, doplňte ho do <code>data/config.json</code> → <code>decrees</code> a spusťte <code>tools/build_data.py</code>. U cílového roku ještě doplňte třetí sloupec (ZPP předchozího roku), <code>other_funds</code> a <code>id</code> rizik – to tabulka segmentů neobsahuje.</p>`;
+      }
       out.innerHTML = html;
+      const save = $("exSave");
+      if (save) save.onclick = () => {
+        const params = {
+          _comment: `Vytěženo AI čtečkou z ${name || "PDF"} – před použitím zkontrolujte proti dokumentu.`,
+          source: `${name || "Důvodová zpráva"}, tabulka na str. ${x.table_page}`,
+          base_label: x.base_label, total: r.total || [0, 0],
+          seg: Object.fromEntries(D.segments.map((s) => [s.key, r.segments[s.key] || [0, 0]])),
+          income: Math.round(x.income_total_mld * 1e6),
+          sensitivity: (x.sensitivity || []).map((s, i) => ({ id: `r${i + 1}`, label: s.label, value: Math.round(s.value_mld * 1e6) })),
+        };
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(params, null, 1)], { type: "application/json" }));
+        a.download = `uv${x.year}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
       const btn = $("exApply");
       if (btn) btn.onclick = () => {
         // nahradí indexy ÚV 2027 hodnotami z PDF (u segmentů, které AI našla)
-        Object.entries(c.segments).forEach(([k, v]) => { if (D.mz["2027"].seg[k]) { D.mz["2027"].seg[k][0] = v[0]; D.mz["2027"].seg[k][1] = v[1]; } });
+        Object.entries(c.segments).forEach(([k, v]) => { if (D.mz[Y0].seg[k]) { D.mz[Y0].seg[k][0] = v[0]; D.mz[Y0].seg[k][1] = v[1]; } });
         btn.textContent = "✓ Simulátor teď počítá s parametry z PDF";
         btn.disabled = true;
         A.render();
