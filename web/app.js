@@ -187,6 +187,17 @@
   const reduceMotionPick = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.getElementById("sideIns").addEventListener("click", goPicker);
 
+  // karta v sidebaru se ukáže, až když hlavní výběr pod nadpisem odjede z obrazovky
+  const pickerSeen = new Map();
+  function syncSideIns() { document.body.classList.toggle("picker-in-view", [...pickerSeen.values()].some(Boolean)); }
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => pickerSeen.set(en.target.id, en.isIntersecting));
+      syncSideIns();
+    });
+    ["insPicker", "hospPicker"].forEach((id) => io.observe(document.getElementById(id)));
+  }
+
   // mobilní lišta: tlačítko vpravo nahoře otevře seznam pojišťoven
   const topIns = document.getElementById("topIns");
   const insMenu = document.getElementById("insMenu");

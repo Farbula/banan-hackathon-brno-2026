@@ -166,7 +166,16 @@ h1 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.15; }
   align-items: center; gap: 1px 8px; width: 100%; margin: 0 0 14px; padding: 10px 12px;
   border: 0; border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: var(--ink);
   box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(120, 90, 0, 0.06);
-  transition: box-shadow 0.2s var(--ease), transform 0.15s var(--ease);
+  max-height: 80px; overflow: hidden;
+  transition: box-shadow 0.2s var(--ease), transform 0.25s var(--ease), opacity 0.25s var(--ease),
+    max-height 0.3s var(--ease), margin 0.3s var(--ease), padding 0.3s var(--ease);
+}
+/* dokud je výběr pod nadpisem vidět, karta je schovaná (sbalí se, menu se posune nahoru) */
+body.picker-in-view .side-ins {
+  max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0;
+  opacity: 0; transform: translateY(-6px); pointer-events: none; visibility: hidden;
+  transition: box-shadow 0.2s var(--ease), transform 0.25s var(--ease), opacity 0.2s var(--ease),
+    max-height 0.3s var(--ease), margin 0.3s var(--ease), padding 0.3s var(--ease), visibility 0s linear 0.3s;
 }
 .side-ins:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(120, 90, 0, 0.2), 0 6px 14px rgba(150, 110, 0, 0.12); }
 .side-ins-l { grid-area: l; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
