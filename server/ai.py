@@ -314,3 +314,45 @@ def load_truth():
     p = Path(__file__).resolve().parent.parent / "web" / "data.js"
     txt = p.read_text(encoding="utf-8")
     return json.loads(txt[txt.index("{"): txt.rindex("}") + 1])["mz"]
+
+
+# ------------------------------------------------------------------ výroční zpráva pojišťovny (PDF) -> náklady
+def extract_insurer(pdf_bytes, filename):
+    """Tabulka „Náklady na zdravotní služby“ z výroční zprávy jedné zdravotní pojišťovny (skutečnost roku zprávy).
+    Kódy řádků se pak převedou na segmenty v server/upload.py (stejně jako u sešitů) a zkontrolují proti součtu."""
+    schema = {
+        "type": "object",
+        "properties": {
+            "insurer": {"type": "string", "description": "kód pojišťovny, např. 111, 201, 205, 207, 209, 211, 213"},
+            "insurer_name": {"type": "string"},
+            "year": {"type": "integer", "description": "rok, za který je zpráva (skutečnost)"},
+            "table_page": {"type": "integer"},
+            "rows": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "code": {"type": "string", "description": "číslo řádku přesně jako v tabulce, např. 1.1, 1.7.1, 2.1.4, 3, I."},
+                        "label": {"type": "string"},
+                        "value": {"type": "number", "description": "skutečnost roku zprávy, tis. Kč"},
+                    },
+                    "required": ["code", "label", "value"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "required": ["insurer", "insurer_name", "year", "table_page", "rows"],
+        "additionalProperties": False,
+    }
+    system = """Vytěž z výroční zprávy zdravotní pojišťovny tabulku nákladů na zdravotní služby (hrazené ze základního fondu)
+po druzích péče – tabulka s očíslovanými řádky 1, 1.1, 1.2 … 2.1.4 … a řádkem celkových nákladů na zdravotní služby.
+Pravidla:
+- Opiš všechny číslované řádky včetně podřádků, čísla řádků přesně jako v tabulce.
+- Řádek celkových nákladů na zdravotní služby označ kódem „I.“.
+- value = skutečnost roku, za který je zpráva, v tis. Kč, bez zaokrouhlení. Je-li tabulka v mil. Kč nebo Kč, převeď na tis. Kč.
+- Nic nedopočítávej, řádek, který v tabulce není, vynech."""
+    content = [
+        {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": base64.b64encode(pdf_bytes).decode()}},
+        {"type": "text", "text": f"Soubor: {filename}. Vytěž tabulku podle pokynů."},
+    ]
+    return _call(system, content, schema, effort="high")
