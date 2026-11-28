@@ -106,6 +106,8 @@
         <div class="export import" data-kind="uv">
           <button type="button" class="secondary" id="impUvBtn" aria-haspopup="true" aria-expanded="false" title="Nahrát parametry jiné úhradové vyhlášky"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.8H4.3c-.5 0-.9.4-.9.9v10.6c0 .5.4.9.9.9h7.4c.5 0 .9-.4.9-.9V4.9z"/><path d="M9.5 1.8v3.1h3.1M8 7.2v4.6M5.7 9.5h4.6"/></svg><span>Přidat vyhlášku</span></button>
           <div class="export-menu import-menu" id="impUvMenu" role="menu" hidden>
+            <label class="imp-year"><span>Rok vyhlášky <span class="req">*</span></span><input type="number" id="impUvYear" min="2000" max="2100" step="1" inputmode="numeric" placeholder="např. 2027" required></label>
+            <p class="hint imp-year-msg" id="impUvYearMsg" hidden></p>
             <button type="button" role="menuitem" data-imp="uv-file">Nahrát vyhlášku (.pdf, .xlsx, .json, .csv)…</button>
             <p class="hint"><b>PDF</b>: důvodová zpráva MZ, tabulku nákladů po segmentech vytěží AI (server s API klíčem). <b>XLSX / CSV</b>: sloupec <code>segment</code> a <code>index</code>, <code>rust_pct</code>, nebo <code>zaklad</code> + <code>odhad</code>. <b>JSON</b>: parametry MZ jako <code>data/mz/uv2027.json</code>. Použijí se pro ÚV cílového roku.</p>
             <button type="button" role="menuitem" data-imp="tpl-csv">Stáhnout vzor indexů (.csv)</button>
@@ -116,6 +118,9 @@
         <div class="export import" data-kind="data">
           <button type="button" class="secondary" id="impDataBtn" aria-haspopup="true" aria-expanded="false" title="Nahrát účty pojišťoven nebo scénář"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="7" cy="3.6" rx="4.6" ry="1.8"/><path d="M2.4 3.6v8.2c0 1 2 1.8 4.6 1.8M11.6 3.6v3.6M2.4 7.7c0 1 2 1.8 4.6 1.8M12 9.4v4.6M9.7 11.7h4.6"/></svg><span>Přidat data</span></button>
           <div class="export-menu import-menu" id="impDataMenu" role="menu" hidden>
+            <label class="imp-year"><span>Rok dat <span class="req">*</span></span><input type="number" id="impDataYear" min="2000" max="2100" step="1" inputmode="numeric" placeholder="např. 2027" required></label>
+            <p class="hint">U sešitů a scénáře rok úhradové vyhlášky, pro kterou jsou, u výroční zprávy rok, za který je.</p>
+            <p class="hint imp-year-msg" id="impDataYearMsg" hidden></p>
             <button type="button" role="menuitem" data-imp="xlsx">Nahrát účty pojišťoven (.xlsx, .csv)…</button>
             <p class="hint">Sešity nákladů na zdravotní služby a základního fondu pojmenované jako v <code>data/config.json</code>, pro jiný rok i vlastní <code>config.json</code>. CSV = jeden list: <code>&lt;sešit&gt;.csv</code>, u více listů <code>&lt;sešit&gt;__&lt;list&gt;.csv</code>. Zpracuje server, nic se neukládá.</p>
             <button type="button" role="menuitem" data-imp="report">Nahrát výroční zprávu pojišťovny (.pdf)…</button>

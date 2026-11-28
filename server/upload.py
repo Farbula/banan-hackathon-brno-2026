@@ -81,8 +81,9 @@ def _csv_workbooks(csvs, need):
     return out
 
 
-def build(files):
-    """files: seznam (název, bajty). Vrátí {data, warnings, files, target}."""
+def build(files, year=None):
+    """files: seznam (název, bajty), year: rok vyhlášky zadaný uživatelem (kontrola proti configu).
+    Vrátí {data, warnings, files, target}."""
     if not files:
         raise UploadError("Nenahráli jste žádný soubor.")
     if len(files) > MAX_FILES:
@@ -110,6 +111,11 @@ def build(files):
         cfg = json.loads(jsons.pop(cfg_name) if cfg_name else (ROOT / "data" / "config.json").read_text(encoding="utf-8"))
     except ValueError as e:
         raise UploadError(f"config.json není platný JSON: {e}")
+
+    if year is not None and int(cfg.get("target", 0)) != int(year):
+        raise UploadError(
+            f"Zadali jste rok {year}, ale {'nahraný config.json' if cfg_name else 'data/config.json'} počítá úhradovou vyhlášku {cfg.get('target')}. "
+            + ("Opravte rok, nebo upravte „target“ v config.json." if cfg_name else f"Pro ÚV {year} nahrajte i vlastní config.json s „target“: {year} (vzor v SIMULATOR.md)."))
 
     # které sešity konfigurace potřebuje a které z nahraných jim odpovídají
     need = sorted({p[part]["file"] for p in cfg.get("periods", []) for part in ("costs", "fund")})
@@ -172,7 +178,7 @@ def build(files):
     }
 
 
-def insurer_report(pdf_bytes, filename, extract):
+def insurer_report(pdf_bytes, filename, extract, year=None):
     """Výroční zpráva jedné pojišťovny (PDF) → náklady po segmentech pro období skutečnosti daného roku.
 
     extract(pdf, name) vrátí {insurer, year, rows: [{code, label, value}]} (AI z server/ai.py).
@@ -180,7 +186,10 @@ def insurer_report(pdf_bytes, filename, extract):
     takže sedí-li součet segmentů s řádkem „náklady celkem“, je vytěžení kontrolované."""
     cfg = json.loads((ROOT / "data" / "config.json").read_text(encoding="utf-8"))
     got = extract(pdf_bytes, filename)
-    ins, year = str(got.get("insurer") or "").strip()[:3], got.get("year")
+    ins, got_year = str(got.get("insurer") or "").strip()[:3], got.get("year")
+    if year is not None and got_year != int(year):
+        raise UploadError(f"Zadali jste rok {year}, ale výroční zpráva je za rok {got_year}. Opravte rok, nebo nahrajte zprávu za {year}.")
+    year = got_year
     if not (len(ins) == 3 and ins.isdigit()):
         raise UploadError(f"Ve zprávě jsem nenašel kód pojišťovny (111, 201 …), AI vrátila „{got.get('insurer')}“.")
     periods = [p for p in cfg["periods"] if p["year"] == year and p["kind"] == "actual"]

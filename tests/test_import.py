@@ -144,6 +144,25 @@ def test_insurer_report_rows_to_segments():
             assert "nedávají dohromady" in str(e)
 
 
+def test_year_must_match():
+    """Rok zadaný na stránce musí sedět s cílovým rokem configu a s rokem výroční zprávy."""
+    from server import upload
+    with tempfile.TemporaryDirectory() as tmp:
+        _, xl = workbooks(tmp)
+        files = [(p.name, p.read_bytes()) for p in xl]
+        assert upload.build(files, DATA["meta"]["target"])["target"] == DATA["meta"]["target"]
+        try:
+            upload.build(files, DATA["meta"]["target"] + 1)
+            raise AssertionError("měla být chyba")
+        except upload.UploadError as e:
+            assert "config.json" in str(e)
+    try:
+        upload.insurer_report(b"", "vz.pdf", lambda b, n: {"insurer": "201", "year": 2025, "rows": []}, 2024)
+        raise AssertionError("měla být chyba")
+    except upload.UploadError as e:
+        assert "2024" in str(e) and "2025" in str(e)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

@@ -94,6 +94,10 @@ Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou h
 
 Úpravy platí jen v otevřeném prohlížeči, do dat se nic neukládá. Soubor jde nahrát přes menu nebo přetáhnout na příslušné tlačítko.
 
+V obou menu je **povinný rok**, bez něj se soubor nenahraje (ani přetažením):
+- **Přidat vyhlášku**: rok ÚV, jen roky, pro které simulátor parametry má (`data/mz/`). Import změní parametry právě toho roku. Soubor s jiným rokem (JSON `year` / `source`, rok vytěžený z PDF) se odmítne.
+- **Přidat data**: u sešitů a scénáře rok ÚV, pro kterou jsou. Sešity se odmítnou, když nesedí s `target` v configu (pro jiný rok nahrajte vlastní `config.json`). Scénář jen pro ÚV, kterou simulátor právě počítá. U výroční zprávy rok, za který je, a musí sedět s rokem ve zprávě. Server dostane rok v poli `year` a kontroluje ho také.
+
 **Přidat vyhlášku** (.pdf, .xlsx, .json, .csv), „Vrátit původní vyhlášku“:
 - **PDF důvodové zprávy MZ**: tabulku nákladů po segmentech vytěží AI (`POST /api/extract-upload`, potřebuje `ANTHROPIC_API_KEY`), chybějící segmenty zůstanou původní a stránka ukáže, kolik hodnot sedí s ručně ověřenými.
 - **XLSX**: první list ve stejném tvaru jako CSV indexů níže (`POST /api/xlsx-table` ho jen přečte).

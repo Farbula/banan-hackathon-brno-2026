@@ -8,7 +8,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from typing import Optional
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -134,15 +136,16 @@ async def extract_upload(file: UploadFile = File(...)):
 
 
 @app.post("/api/build-data")
-def build_data_upload(files: List[UploadFile] = File(...)):
-    """Vlastní sešity pojišťoven (.xlsx) → data simulátoru. Nic se neukládá."""
+def build_data_upload(files: List[UploadFile] = File(...), year: Optional[int] = Form(None)):
+    """Vlastní sešity pojišťoven (.xlsx / .csv) → data simulátoru. Nic se neukládá.
+    year = rok úhradové vyhlášky, pro kterou data jsou (stránka ho vyžaduje); musí sedět s cílovým rokem configu."""
     from . import upload
     items = []
     for f in files:
         content = f.file.read(upload.MAX_FILE_MB * 1024 * 1024 + 1)
         items.append((f.filename or "", content))
     try:
-        return upload.build(items)
+        return upload.build(items, year)
     except upload.UploadError as e:
         raise HTTPException(400, str(e))
 
@@ -165,7 +168,7 @@ def xlsx_table(file: UploadFile = File(...)):
 
 
 @app.post("/api/insurer-report")
-async def insurer_report(file: UploadFile = File(...)):
+async def insurer_report(file: UploadFile = File(...), year: Optional[int] = Form(None)):
     """Výroční zpráva pojišťovny (PDF) → náklady po segmentech za rok zprávy. Potřebuje API klíč."""
     from . import upload
     if not (file.filename or "").lower().endswith(".pdf"):
@@ -174,7 +177,7 @@ async def insurer_report(file: UploadFile = File(...)):
     if len(data) > 30 * 1024 * 1024:
         raise HTTPException(400, "PDF je větší než 30 MB.")
     try:
-        return upload.insurer_report(data, file.filename, lambda b, n: run(ai.extract_insurer, b, n))
+        return upload.insurer_report(data, file.filename, lambda b, n: run(ai.extract_insurer, b, n), year)
     except upload.UploadError as e:
         raise HTTPException(400, str(e))
 

@@ -1572,7 +1572,7 @@
   // dvě tlačítka: „Přidat vyhlášku“ (parametry MZ, indexy) a „Přidat data“ (sešity pojišťoven, scénář)
   const IMP = ["Uv", "Data"].map((k) => ({ btn: document.getElementById(`imp${k}Btn`), menu: document.getElementById(`imp${k}Menu`) }));
   const impUvFile = document.getElementById("impUvFile"), impScenFile = document.getElementById("impScenFile"), impStatus = document.getElementById("impStatus");
-  const MZ_ORIG = JSON.parse(JSON.stringify(D.mz[Y0]));
+  const MZ_ORIG = JSON.parse(JSON.stringify(D.mz)); // všechny roky, import může změnit kterýkoli
   let imported = null; // popis importu pro hlavičku PDF
   const segKey = (v) => {
     const t = String(v || "").trim().toLowerCase();
@@ -1582,6 +1582,25 @@
   const numCz = (v) => { const n = parseFloat(String(v ?? "").replace(/\s| /g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
   function setMenuOpen(m, open) { m.menu.hidden = !open; m.btn.setAttribute("aria-expanded", String(open)); }
   const closeMenus = (except) => IMP.forEach((m) => m !== except && setMenuOpen(m, false));
+  // povinný rok: u vyhlášky rok ÚV (jen roky, pro které simulátor parametry má), u dat rok, ke kterému patří
+  const IMP_YEAR = { uv: document.getElementById("impUvYear"), data: document.getElementById("impDataYear") };
+  function yearError(kind, text) {
+    const el = IMP_YEAR[kind], msg = document.getElementById(kind === "uv" ? "impUvYearMsg" : "impDataYearMsg");
+    el.classList.toggle("bad", !!text); msg.hidden = !text; msg.textContent = text || "";
+    if (text) { const m = IMP[kind === "uv" ? 0 : 1]; closeMenus(m); setMenuOpen(m, true); el.focus(); }
+  }
+  function needYear(kind) {
+    const y = String(IMP_YEAR[kind].value || "").trim();
+    let err = "";
+    if (!/^\d{4}$/.test(y)) err = "Nejdřív napište rok, ke kterému soubor patří.";
+    else if (kind === "uv" && !D.mz[y]) err = `Simulátor má parametry vyhlášek pro roky ${Object.keys(D.mz).join(", ")}. Pro jiný rok nahrajte sešity s vlastním config.json přes „Přidat data“.`;
+    yearError(kind, err);
+    return err ? null : y;
+  }
+  Object.entries(IMP_YEAR).forEach(([kind, el]) => {
+    el.addEventListener("input", () => { if (el.classList.contains("bad")) needYear(kind); });
+    el.addEventListener("click", (e) => e.stopPropagation());
+  });
   function impMsg(html, ok = true) {
     impStatus.className = "banner " + (ok ? "ok" : "warn");
     impStatus.innerHTML = html;
@@ -1596,13 +1615,13 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   // nové indexy segmentů pro cílový rok: index = odhad / základ, základ (OS) zůstává
-  function applyIndexes(idx, label) {
-    const mzT = D.mz[Y0];
-    Object.entries(idx).forEach(([k, i]) => { mzT.seg[k][1] = mzT.seg[k][0] * i; });
+  function applyIndexes(idx, year) {
+    const mzT = D.mz[year];
+    Object.entries(idx).forEach(([k, i]) => { if (mzT.seg[k]) mzT.seg[k][1] = mzT.seg[k][0] * i; });
     mzT.total[1] = Object.values(mzT.seg).reduce((a, v) => a + v[1], 0);
     return Object.keys(idx).length;
   }
-  function importCsv(text, name) {
+  function importCsv(text, name, year = String(Y0)) {
     const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
     if (lines.length < 2) throw new Error("Soubor CSV je prázdný.");
     const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
@@ -1623,17 +1642,20 @@
       idx[k] = i;
     });
     if (!Object.keys(idx).length) throw new Error("V CSV není žádný použitelný řádek. " + bad.slice(0, 3).join("; "));
-    const n = applyIndexes(idx, name);
-    return { what: `indexy ${n} segmentů pro ÚV ${Y0}`, warn: bad };
+    const n = applyIndexes(idx, year);
+    return { what: `indexy ${n} segmentů pro ÚV ${year}`, warn: bad };
   }
-  function importJson(text, name, kind) {
+  function importJson(text, name, kind, year = String(Y0)) {
     let o;
     try { o = JSON.parse(text); } catch (e) { throw new Error("Soubor není platný JSON: " + e.message); }
     const isUv = !!(o && o.seg && typeof o.seg === "object");
     if (kind === "uv" && !isUv) throw new Error("Nejsou to parametry vyhlášky (chybí položka „seg“). Scénář nahrajte přes „Přidat data“.");
     if (kind === "scen" && isUv) throw new Error("Jsou to parametry vyhlášky MZ. Nahrajte je přes „Přidat vyhlášku“.");
     if (isUv) { // parametry MZ
-      const mzT = D.mz[Y0], bad = [];
+      // base_label obsahuje rok základu (T−1), source rok vyhlášky; spolehlivý je jen „year“ nebo rok v source
+      const fy = o.year || (String(o.source || "").match(/20\d\d/) || [])[0];
+      if (fy && String(fy) !== year) throw new Error(`Soubor je pro ÚV ${fy}, ale zadali jste rok ${year}. Opravte rok, nebo nahrajte správný soubor.`);
+      const mzT = D.mz[year], bad = [];
       let n = 0;
       Object.entries(o.seg).forEach(([k0, v]) => {
         const k = segKey(k0);
@@ -1646,11 +1668,12 @@
       mzT.total = [Object.values(mzT.seg).reduce((a, v) => a + v[0], 0), Object.values(mzT.seg).reduce((a, v) => a + v[1], 0)];
       if (+o.income > 0) mzT.income = +o.income;
       if (Array.isArray(o.other_funds) && o.other_funds.length === 2) mzT.other_funds = o.other_funds.map(Number);
-      const yr = o.year || (String(o.source || o.base_label || "").match(/20\d\d/) || [])[0];
-      return { what: `parametry MZ (${n} segmentů${+o.income > 0 ? ", příjmy" : ""})${yr && String(yr) !== Y0 ? ` – pozor, soubor je zřejmě pro rok ${yr}, použito pro ÚV ${Y0}` : ""}`, warn: bad.length ? [`přeskočeno: ${bad.join(", ")}`] : [] };
+      return { what: `parametry MZ pro ÚV ${year} (${n} segmentů${+o.income > 0 ? ", příjmy" : ""})`, warn: bad.length ? [`přeskočeno: ${bad.join(", ")}`] : [] };
     }
     // scénář: buď tvar ze „Stáhnout aktuální scénář“, nebo krátký tvar z odkazu (#scenar=)
     const sc = o.scenario || o;
+    if (year !== String(Y0)) throw new Error(`Scénář se počítá pro ÚV ${Y0}, zadali jste rok ${year}. Simulátor teď počítá jen ÚV ${Y0}.`);
+    if (o.year && String(o.year) !== year) throw new Error(`Scénář je uložený pro ÚV ${o.year}, zadali jste rok ${year}.`);
     const known = ["ins", "baseMode", "incomeAdjPct", "groupAdjPct", "groupAdj", "sensitivity", "outlookCostPct", "outlookIncomeAdjPct", "i", "g", "s", "ia", "oi", "oc", "b"];
     if (!sc || typeof sc !== "object" || !Object.keys(sc).some((k) => known.includes(k))) throw new Error("Neznámý obsah JSON. Očekávám scénář nebo parametry MZ (s položkou „seg“).");
     const groups = sc.groupAdjPct || sc.g || {};
@@ -1673,9 +1696,10 @@
     return { what: "scénář", warn };
   }
   // soubor na server (vytěžení PDF, čtení .xlsx); srozumitelná chyba, když server neběží
-  async function postFile(url, file) {
+  async function postFile(url, file, year) {
     const fd = new FormData();
     fd.append("file", file, file.name);
+    if (year) fd.append("year", year);
     let r;
     try { r = await fetch(url, { method: "POST", body: fd }); }
     catch (err) { throw new Error("server neběží, stránka je jen statické soubory. Spusťte server podle SIMULATOR.md."); }
@@ -1685,34 +1709,35 @@
     return out;
   }
   // vyhláška z PDF (důvodová zpráva, AI) nebo z .xlsx (tabulka jako CSV) → stejné zpracování jako JSON / CSV
-  async function importUvServer(file) {
+  async function importUvServer(file, year) {
     const pdf = /\.pdf$/i.test(file.name);
     impMsg(pdf ? `Čtu důvodovou zprávu ${esc2(file.name)} (AI, může trvat i minutu)…` : `Čtu sešit ${esc2(file.name)}…`);
     if (!pdf) {
       const out = await postFile("/api/xlsx-table", file);
       const csv = (out.rows || []).map((r) => r.map((c) => String(c).replace(/;/g, ",")).join(";")).join("\n");
-      return importCsv(csv, file.name);
+      return importCsv(csv, file.name, year);
     }
     const out = await postFile("/api/extract-upload", file);
     const seg = out.segments || {}, ex = out.extracted || {};
     if (!Object.keys(seg).length) throw new Error("V PDF jsem nenašel tabulku nákladů po segmentech. Je to důvodová zpráva k úhradové vyhlášce?");
-    const o = { seg, year: ex.year };
+    if (ex.year && String(ex.year) !== year) throw new Error(`PDF je důvodová zpráva k ÚV ${ex.year}, ale zadali jste rok ${year}.`);
+    const o = { seg, year: ex.year || +year };
     if (ex.income_total_mld > 0) o.income = Math.round(ex.income_total_mld * 1e6);
-    const r = importJson(JSON.stringify(o), file.name, "uv");
+    const r = importJson(JSON.stringify(o), file.name, "uv", year);
     const miss = SEGS.filter((x) => !seg[x.key]).map((x) => x.name);
     if (miss.length) r.warn.push(`v PDF chybí ${miss.length} segmentů, zůstaly původní: ${miss.join(", ")}`);
     if (out.comparison) r.warn.push(`kontrola proti ručně ověřeným hodnotám: shoda ${out.comparison.matched} z ${out.comparison.total}`);
     r.what = r.what.replace("parametry MZ", "parametry MZ vytěžené z PDF");
     return r;
   }
-  async function importFile(file, kind) {
+  async function importFile(file, kind, year) {
     try {
-      if (kind === "uv" && /\.(pdf|xlsx)$/i.test(file.name)) { finishImport(file, await importUvServer(file)); return; }
+      if (kind === "uv" && /\.(pdf|xlsx)$/i.test(file.name)) { finishImport(file, await importUvServer(file, year)); return; }
       if (file.size > 2 * 1024 * 1024) throw new Error("Soubor je větší než 2 MB.");
       const text = await file.text();
       const csv = /\.csv$/i.test(file.name) || (!/\.json$/i.test(file.name) && !text.trim().startsWith("{"));
       if (csv && kind === "scen") throw new Error("Scénář musí být .json. Indexy segmentů (.csv) nahrajte přes „Přidat vyhlášku“.");
-      finishImport(file, csv ? importCsv(text, file.name) : importJson(text, file.name, kind));
+      finishImport(file, csv ? importCsv(text, file.name, year) : importJson(text, file.name, kind, year));
     } catch (e) {
       impMsg(`Soubor ${esc2(file.name)} se nepodařilo načíst: ${esc2(e.message)}`, false);
     }
@@ -1728,19 +1753,23 @@
   IMP.forEach((m) => m.menu.addEventListener("click", (e) => {
     const b = e.target.closest("[data-imp]");
     if (!b) return;
-    setMenuOpen(m, false);
     const what = b.dataset.imp;
+    // nahrání souboru jen s vyplněným rokem
+    if (what === "uv-file" && !needYear("uv")) return;
+    if (["xlsx", "report", "scen-file"].includes(what) && !needYear("data")) return;
+    setMenuOpen(m, false);
     if (what === "uv-file") { impUvFile.value = ""; impUvFile.click(); }
     if (what === "scen-file") { impScenFile.value = ""; impScenFile.click(); }
     if (what === "xlsx") { impXlsx.value = ""; impXlsx.click(); }
     if (what === "report") { impReport.value = ""; impReport.click(); }
     if (what === "tpl-csv") {
       const rows = SEGS.map((x) => [x.key, `"${x.name}"`, nf(6).format(M.mzIndex(Y0, x.key)).replace(/\s/g, ""), nf(2).format((M.mzIndex(Y0, x.key) - 1) * 100).replace(/\s/g, "")].join(";"));
-      download(`indexy-uv${Y0}.csv`, "﻿segment;nazev;index;rust_pct\n" + rows.join("\n") + "\n", "text/csv");
+      const ty = /^\d{4}$/.test(IMP_YEAR.uv.value) && D.mz[IMP_YEAR.uv.value] ? IMP_YEAR.uv.value : String(Y0);
+      download(`indexy-uv${ty}.csv`, "﻿segment;nazev;index;rust_pct\n" + rows.join("\n") + "\n", "text/csv");
     }
     if (what === "tpl-json") {
       const o = state.opt;
-      download(`scenar-uv${Y0}.json`, JSON.stringify({ _comment: `Scénář simulátoru ÚV ${Y0}`, ins: state.ins, baseMode: o.baseMode, incomeAdjPct: o.incomeAdjPct, groupAdjPct: o.groupAdjPct,
+      download(`scenar-uv${Y0}.json`, JSON.stringify({ _comment: `Scénář simulátoru ÚV ${Y0}`, year: +Y0, ins: state.ins, baseMode: o.baseMode, incomeAdjPct: o.incomeAdjPct, groupAdjPct: o.groupAdjPct,
         sensitivity: Object.keys(o.sensitivity).filter((k) => o.sensitivity[k]), outlookCostPct: o.outlookCostPct, outlookIncomeAdjPct: o.outlookIncomeAdjPct }, null, 1), "application/json");
     }
     if (what === "data-reset") {
@@ -1750,26 +1779,27 @@
       return;
     }
     if (what === "uv-reset") {
-      D.mz[Y0] = Object.assign(D.mz[Y0], JSON.parse(JSON.stringify(MZ_ORIG)));
+      Object.keys(MZ_ORIG).forEach((y) => { D.mz[y] = Object.assign(D.mz[y], JSON.parse(JSON.stringify(MZ_ORIG[y]))); });
       imported = null;
       b.hidden = true;
       impMsg("Vráceny původní parametry vyhlášky z dat.");
       render();
     }
   }));
-  impUvFile.onchange = () => { if (impUvFile.files[0]) importFile(impUvFile.files[0], "uv"); };
-  impScenFile.onchange = () => { if (impScenFile.files[0]) importFile(impScenFile.files[0], "scen"); };
+  impUvFile.onchange = () => { const y = needYear("uv"); if (impUvFile.files[0] && y) importFile(impUvFile.files[0], "uv", y); };
+  impScenFile.onchange = () => { const y = needYear("data"); if (impScenFile.files[0] && y) importFile(impScenFile.files[0], "scen", y); };
 
   // ------------------------------------------------------------ vlastní sešity pojišťoven (.xlsx)
   // Sešity zpracuje server stejným kódem jako tools/build_data.py, data se uloží jen do této záložky
   // prohlížeče (sessionStorage) a stránka se načte znovu, aby se z nich postavilo úplně všechno.
   const impXlsx = document.getElementById("impXlsx");
-  async function uploadWorkbooks(list) {
+  async function uploadWorkbooks(list, year) {
     const files = [...list];
     impMsg(`Nahrávám ${files.length} ${files.length === 1 ? "soubor" : files.length < 5 ? "soubory" : "souborů"} a počítám data…`);
     try {
       const fd = new FormData();
       files.forEach((f) => fd.append("files", f, f.name));
+      fd.append("year", year);
       let r;
       try { r = await fetch("/api/build-data", { method: "POST", body: fd }); }
       catch (err) { throw new Error("server neběží, stránka je jen statické soubory. Spusťte server podle SIMULATOR.md."); }
@@ -1786,15 +1816,16 @@
       impMsg(`Sešity se nepodařilo načíst: ${esc2(err.message)}`, false);
     }
   }
-  impXlsx.onchange = () => { if (impXlsx.files.length) uploadWorkbooks(impXlsx.files); };
+  impXlsx.onchange = () => { const y = needYear("data"); if (impXlsx.files.length && y) uploadWorkbooks(impXlsx.files, y); };
 
   // výroční zpráva jedné pojišťovny (PDF): server vytěží tabulku nákladů (AI), převede řádky na segmenty
   // stejně jako sešity a zkontroluje součet; nahradí se skutečnost té pojišťovny za rok zprávy (jen v paměti)
   const impReport = document.getElementById("impReport");
-  async function importReport(file) {
+  async function importReport(file, year) {
     impMsg(`Čtu výroční zprávu ${esc2(file.name)} (AI, může trvat i minutu)…`);
     try {
-      const out = await postFile("/api/insurer-report", file);
+      const out = await postFile("/api/insurer-report", file, year);
+      if (String(out.year) !== year) throw new Error(`zpráva je za rok ${out.year}, zadali jste ${year}.`);
       const per = D.costs[out.period];
       if (!per) throw new Error(`simulátor nemá období ${out.period}.`);
       const was = per[out.insurer] ? per[out.insurer].total : null;
@@ -1818,7 +1849,7 @@
       impMsg(`Výroční zprávu ${esc2(file.name)} se nepodařilo načíst: ${esc2(e.message)}`, false);
     }
   }
-  impReport.onchange = () => { if (impReport.files[0]) importReport(impReport.files[0]); };
+  impReport.onchange = () => { const y = needYear("data"); if (impReport.files[0] && y) importReport(impReport.files[0], y); };
   // stránka běží z nahraných sešitů: říct to a nabídnout návrat
   if (window.DATA_UPLOADED) {
     const u = window.DATA_UPLOADED, fl = u.files || [], wn = u.warnings || [];
@@ -1835,10 +1866,12 @@
     m.btn.addEventListener("drop", (e) => {
       e.preventDefault(); m.btn.classList.remove("drop");
       const fl = e.dataTransfer.files; if (!fl.length) return;
-      if (i === 0) importFile(fl[0], "uv");
-      else if ([...fl].some((f) => /\.(xlsx|csv)$/i.test(f.name))) uploadWorkbooks(fl);
-      else if (/\.pdf$/i.test(fl[0].name)) importReport(fl[0]);
-      else importFile(fl[0], "scen");
+      const y = needYear(i === 0 ? "uv" : "data");
+      if (!y) return; // menu se otevře s výzvou k zadání roku
+      if (i === 0) importFile(fl[0], "uv", y);
+      else if ([...fl].some((f) => /\.(xlsx|csv)$/i.test(f.name))) uploadWorkbooks(fl, y);
+      else if (/\.pdf$/i.test(fl[0].name)) importReport(fl[0], y);
+      else importFile(fl[0], "scen", y);
     });
   });
   document.addEventListener("click", (e) => { if (!e.target.closest(".import")) closeMenus(); });

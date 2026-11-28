@@ -939,6 +939,11 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .import-menu { min-width: 290px; }
 .export-menu button[hidden] { display: none; }
+.imp-year { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px 4px; font-size: 13px; font-weight: 600; }
+.imp-year .req { color: #c0392b; }
+.imp-year input { width: 110px; font: inherit; font-weight: 500; padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.18); background: #fff; color: var(--ink); }
+.imp-year input.bad { border-color: #c0392b; box-shadow: 0 0 0 2px rgba(192, 57, 43, 0.18); }
+.imp-year-msg { color: #c0392b !important; }
 .import-menu code { font-size: 11px; }
 .import > button.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
 #impStatus { margin: 10px 0 0; }
