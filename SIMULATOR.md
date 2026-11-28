@@ -50,3 +50,14 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 ## Standardizovaní pojištěnci
 
 Srovnání pojišťoven počítá náklady na **standardizovaného pojištěnce**, aby nezáleželo na věkové struktuře klientů. Počty nejsou v datech přímo, odvozujeme je z přerozdělení: `std. pojištěnci = všichni pojištěnci × podíl pojišťovny na pojistném po přerozdělení` (ř. 3 Základního fondu, ZPP 2026). Index (std. / skutečný počet) vychází od 0,92 (ČPZP, OZP) po 1,035 (VZP).
+
+## Kontrola (testy)
+
+Na každém pull requestu a po pushi do `dev` a `main` běží GitHub Actions (`.github/workflows/kontrola.yml`). Nemergujte, dokud kontrola nesvítí zeleně.
+
+```bash
+node --test tests/          # čísla: 583,66 mld. Kč, backtesty 2025 a 2026, součty, std. pojištěnci
+python tests/test_ai.py     # AI vrstva s falešným klientem (bez API klíče, nic se neplatí)
+```
+
+Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou hodnotu v `tests/model.test.js` a do PR napište proč.
