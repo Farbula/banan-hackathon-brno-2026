@@ -80,6 +80,15 @@ class WhyReq(BaseModel):
     methodology: str
 
 
+class AskReq(BaseModel):
+    question: str
+    history: List[Dict[str, Any]] = []
+    context: Dict[str, Any] = {}
+    page_text: str = ""
+    methodology: str = ""
+    enums: Dict[str, Any] = {}
+
+
 def run(fn, *args):
     try:
         return fn(*args)
@@ -104,6 +113,16 @@ def scenario(req: ScenarioReq):
 @app.post("/api/explain", dependencies=[Depends(ai_limit)])
 def explain(req: ExplainReq):
     return run(ai.explain, req.question, req.scenario, req.results)
+
+
+@app.post("/api/ask", dependencies=[Depends(ai_limit)])
+def ask(req: AskReq):
+    q = req.question.strip()
+    if not q:
+        raise HTTPException(400, "Prázdná otázka.")
+    if len(q) > 2000:
+        raise HTTPException(400, "Otázka je příliš dlouhá (nejvýš 2000 znaků).")
+    return run(ai.ask, q, req.history[-4:], req.context, req.page_text[:40000], req.methodology[:20000], req.enums)
 
 
 @app.post("/api/why", dependencies=[Depends(ai_limit)])
