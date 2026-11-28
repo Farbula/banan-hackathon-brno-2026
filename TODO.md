@@ -106,6 +106,7 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [x] posuvník výhľadu nákladov ukazuje hodnotu a dopad (matkurbel-cmd)
 - [x] AI asistent je jeden chat (otázka vpravo, odpoveď vľavo, psacie pole dole, „Nový chat“) namiesto okien, ktoré pribúdali pri každom kliknutí (Peter)
 - [ ] **scenáre pre nemocnice dorobiť** (lolo6prsty): režim pre nemocnicu v Scenároch už je (aj tlačidlo z Nemocníc), Lolo doplní, čo konkrétne chýba
+- [ ] **odstrániť horné banery** pod nadpisom stránky (lolo6prsty)
 ---
 
 ## 4. Ďalšie nápady
