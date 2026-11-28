@@ -1128,7 +1128,8 @@
       x.classList.toggle("on", on); x.setAttribute("aria-checked", on ? "true" : "false");
     });
     document.body.classList.toggle("no-ins", noIns);
-    document.body.classList.toggle("no-picker", active === "pojistovny");
+    // Srovnání pojišťoven ukazuje všechny pojišťovny, Metodika na pojišťovně nezávisí: výběr tam nedává smysl
+    document.body.classList.toggle("no-picker", active === "pojistovny" || active === "metodika");
     sel.disabled = noIns;
     const fn = RENDERERS[active];
     if (fn) fn();
