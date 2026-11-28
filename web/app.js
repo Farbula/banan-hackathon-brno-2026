@@ -35,10 +35,11 @@
   }
   // barvy grafů (stejné jako v style.css)
   const C = {
-    accent: "#3355ff", violet: "#7a5cff", green: "#12b886", amber: "#ff9f0a", red: "#e5383b",
+    accent: "#f5b800", violet: "#4a4b55", green: "#0f9d58", amber: "#b07d00", red: "#e5383b",
     ink: "#1d1d1f", gray: "#c7c7cc", grayDark: "#8e8e93",
   };
-  const COLORS = ["#3355ff", "#12b886", "#ff9f0a", "#7a5cff", "#ff5c7a", "#22b8cf", "#8e8e93", "#e64980", "#82c91e"];
+  // banánová paleta: žluté odstíny, inkoust a šedé
+  const COLORS = ["#ffd43b", "#1d1d1f", "#f5b800", "#8e8e93", "#ffe699", "#4a4b55", "#c99a00", "#c7c7cc", "#8a6200", "#e3e3e8"];
   const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
 
   // jednotný vzhled všech grafů
@@ -82,7 +83,7 @@
       const p0 = ((Math.min(Math.max(0, min), max) - min) / (max - min)) * 100;
       const pv = ((v - min) / (max - min)) * 100;
       const a = Math.min(p0, pv), b = Math.max(p0, pv);
-      r.style.setProperty("--range-bg", `linear-gradient(to right, #e8e8ed ${a}%, #3355ff ${a}%, #3355ff ${b}%, #e8e8ed ${b}%)`);
+      r.style.setProperty("--range-bg", `linear-gradient(to right, #f3e4b5 ${a}%, #f5b800 ${a}%, #f5b800 ${b}%, #f3e4b5 ${b}%)`);
     });
   }
 
@@ -258,6 +259,21 @@
     catch (e) { msg.textContent = "Odkaz je v adresním řádku prohlížeče."; }
     clearTimeout(msg._t); msg._t = setTimeout(() => (msg.textContent = ""), 3500);
   };
+
+  // ------------------------------------------------------------ přepínač vzhledu (patička)
+  function paintLook() {
+    const look = document.documentElement.dataset.look === "plain" ? "plain" : "banana";
+    document.querySelectorAll(".look-switch [data-look]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.look === look));
+  }
+  document.querySelector(".look-switch").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-look]");
+    if (!b) return;
+    if (b.dataset.look === "plain") document.documentElement.dataset.look = "plain";
+    else delete document.documentElement.dataset.look;
+    try { localStorage.setItem("look", b.dataset.look); } catch (err) { /* bez úložiště se volba nepamatuje */ }
+    paintLook();
+  });
+  paintLook();
 
   // ------------------------------------------------------------ lišta se saldem (mobil)
   const resultCard = document.getElementById("resultCard"), bar = document.getElementById("scenBar");
@@ -464,7 +480,7 @@
         labels: s.map((p) => [p.year, p.kind]),
         datasets: [
           { type: "bar", label: "Náklady (mil. Kč)", data: s.map((p) => p.seg[k] / 1e3), backgroundColor: s.map((p) => (+p.year >= 2027 ? alpha(C.accent, 0.35) : C.accent)), barPercentage: 0.6, order: 2 },
-          { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && s[i - 1].seg[k] ? growth(p.seg[k], s[i - 1].seg[k]) : null)), borderColor: C.amber, pointBorderColor: C.amber, yAxisID: "y2", order: 1 },
+          { type: "line", label: "Meziroční růst %", data: s.map((p, i) => (i && s[i - 1].seg[k] ? growth(p.seg[k], s[i - 1].seg[k]) : null)), borderColor: C.ink, pointBorderColor: C.ink, yAxisID: "y2", order: 1 },
         ],
       },
       options: {
@@ -664,6 +680,6 @@
   // grafy měří popisky písmem; po načtení webového písma je překreslíme, aby se neusekly
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
     if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Object.values(charts).forEach((c) => c.update("none"));
+    render();
   });
 })();

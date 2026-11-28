@@ -1,19 +1,19 @@
 /* ============================================================ tokens */
 :root {
-  --bg: #f5f5f7;
+  --bg: #ffe788; /* banánová žlutá */
   --card: #ffffff;
   --ink: #1d1d1f;
   --ink-2: #3a3a3c;
   --muted: #6e6e73;
-  --faint: #a1a1a6;
-  --line: rgba(0, 0, 0, 0.07);
-  --fill: #f2f2f5;
-  --fill-2: #e8e8ed;
+  --faint: #7a6c45;
+  --line: rgba(120, 90, 0, 0.1);
+  --fill: #fff6d2;
+  --fill-2: #ffeaa0;
 
-  --accent: #3355ff;
-  --accent-2: #7a5cff;
-  --accent-soft: rgba(51, 85, 255, 0.09);
-  --grad: linear-gradient(135deg, #3355ff 0%, #7a5cff 100%);
+  /* banánový akcent: žlutá pro plochy a rámečky, text na žluté vždy tmavý */
+  --accent: #f5b800;
+  --accent-soft: rgba(255, 212, 59, 0.24);
+  --grad: linear-gradient(135deg, #ffd43b 0%, #f5b800 100%);
 
   --pos: #0f9d58;
   --neg: #e5383b;
@@ -25,9 +25,15 @@
   --r-lg: 24px;
   --r-md: 16px;
   --r-sm: 12px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
-  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.05), 0 16px 40px rgba(0, 0, 0, 0.08);
-  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --shadow: 0 1px 2px rgba(120, 90, 0, 0.06), 0 10px 28px rgba(150, 110, 0, 0.08);
+  --shadow-lift: 0 2px 4px rgba(120, 90, 0, 0.08), 0 18px 44px rgba(150, 110, 0, 0.14);
+
+  /* brand Banán */
+  --banan-ink: #0d0e14;
+  --banan-yellow: #ffd43b;
+  --banan-yellow-deep: #f5b800;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
   --ease: cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
@@ -36,7 +42,14 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: var(--font);
-  background: var(--bg);
+  /* krémově žluté pozadí: teplá záře nahoře, banánový vzor */
+  background:
+    radial-gradient(70% 50% at 85% 0%, rgba(255, 212, 59, 0.7) 0%, rgba(255, 212, 59, 0) 70%),
+    radial-gradient(60% 45% at 0% 30%, rgba(255, 244, 200, 0.6) 0%, rgba(255, 244, 200, 0) 70%),
+    url("img/pattern-accent.svg") 0 0 / 720px 720px,
+    url("img/pattern-light.svg") 0 0 / 240px 240px,
+    var(--bg);
+  background-attachment: fixed;
   color: var(--ink);
   font-size: 14px;
   line-height: 1.45;
@@ -45,12 +58,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 h1, h2, h3 { letter-spacing: -0.02em; }
+/* nadpisy a velká čísla písmem značky */
+h1, .card h2, .prose h2, .hero .big, .hero-stat .v, .kpi .v, .p-val, .p-name, .scen-bar b, .mini .v, .step {
+  font-family: var(--font-display);
+}
 b, strong { font-weight: 600; }
 
 /* ============================================================ header */
 .topbar {
   position: sticky; top: 0; z-index: 50;
-  background: rgba(245, 245, 247, 0.78);
+  background: rgba(255, 231, 136, 0.82);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--line);
@@ -62,12 +79,12 @@ b, strong { font-weight: 600; }
 }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .logo {
-  flex: none; width: 40px; height: 40px; border-radius: 12px;
-  background: var(--grad); color: #fff;
-  display: grid; place-items: center;
-  font-weight: 700; font-size: 18px; letter-spacing: -0.03em;
-  box-shadow: 0 6px 16px rgba(51, 85, 255, 0.3);
+  flex: none; width: 42px; height: 42px; border-radius: 10px; display: block;
+  box-shadow: 0 6px 16px rgba(13, 14, 20, 0.22);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+/* hravý detail: logo se po najetí myší lehce zhoupne */
+.logo:hover { transform: rotate(-8deg) scale(1.06); }
 h1 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.2; }
 .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 @media (max-width: 1000px) { .sub { display: none; } }
@@ -105,14 +122,19 @@ nav button {
   cursor: pointer; white-space: nowrap;
   transition: background 0.2s var(--ease), color 0.2s var(--ease);
 }
-nav button:hover { color: var(--ink); background: rgba(0, 0, 0, 0.04); }
+nav button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.55); }
 nav button.active { background: var(--ink); color: #fff; }
-nav button.ai-tab.active { background: var(--grad); }
+nav button.ai-tab.active { background: var(--grad); color: var(--banan-ink); }
 /* vedlejší záložky (jak počítáme) jsou tišší, oddělené čárkou */
 nav button.quiet { font-size: 13px; color: var(--faint); }
 nav button.quiet:hover { color: var(--ink); }
 nav button.quiet.active { color: #fff; }
-nav button.ai-tab:not(.active) { color: var(--accent); }
+nav button.ai-tab:not(.active) { color: var(--ink); font-weight: 600; }
+nav button.ai-tab:not(.active)::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; vertical-align: 1px;
+  border-radius: 50%; background: var(--banan-yellow); box-shadow: 0 0 0 1px var(--accent);
+}
+nav button.active:not(.ai-tab) { box-shadow: inset 0 -2px 0 var(--banan-yellow); }
 .nav-sep { flex: none; width: 1px; height: 18px; align-self: center; background: rgba(0, 0, 0, 0.12); margin: 0 6px; }
 
 /* ============================================================ layout */
@@ -126,7 +148,7 @@ main { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
   border-radius: var(--r-lg);
   padding: 24px 26px;
   margin-bottom: 20px;
-  box-shadow: var(--shadow);
+  box-shadow: 0 0 0 1px rgba(120, 90, 0, 0.06), var(--shadow);
 }
 .card h2 { margin: 0 0 4px; font-size: 18px; font-weight: 650; }
 .card h3 {
@@ -147,9 +169,11 @@ main { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
   border-radius: 28px; padding: 32px 36px;
   margin-bottom: 20px;
   color: #fff;
+  /* jemný vzor banánových oblouků (značka Banán) pod barevnými záři */
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(122, 92, 255, 0.55) 0%, rgba(122, 92, 255, 0) 55%),
-    radial-gradient(90% 120% at 0% 100%, rgba(51, 85, 255, 0.45) 0%, rgba(51, 85, 255, 0) 60%),
+    radial-gradient(110% 130% at 100% 0%, rgba(255, 212, 59, 0.2) 0%, rgba(255, 212, 59, 0) 55%),
+    radial-gradient(80% 110% at 0% 100%, rgba(245, 184, 0, 0.1) 0%, rgba(245, 184, 0, 0) 60%),
+    url("img/pattern-dark.svg") 0 0 / 240px 240px,
     #0d0e14;
   box-shadow: 0 20px 50px rgba(13, 14, 20, 0.25);
   display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: end;
@@ -201,7 +225,8 @@ main { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
   font: inherit; font-size: 14px; font-weight: 600;
   transition: transform 0.15s var(--ease), background 0.2s var(--ease);
 }
-.btn-light { background: #fff; color: #0d0e14; }
+.btn-light { background: var(--banan-yellow); color: #0d0e14; }
+.btn-light:hover { background: #ffdc5c; }
 .btn-ghost { background: rgba(255, 255, 255, 0.1); color: #fff; }
 .btn-light:hover, .btn-ghost:hover { transform: translateY(-1px); }
 .btn-ghost:hover { background: rgba(255, 255, 255, 0.16); }
@@ -229,7 +254,7 @@ main { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
 /* scénáře: ovládání vlevo, výsledek vpravo (zůstává vidět při posouvání) */
 .step {
   display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 10px;
-  border-radius: 50%; background: var(--ink); color: #fff;
+  border-radius: 50%; background: var(--banan-ink); color: var(--banan-yellow);
   font-size: 12px; font-weight: 700; vertical-align: 2px; letter-spacing: 0;
 }
 .scen-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; margin-bottom: 20px; }
@@ -348,7 +373,7 @@ tr.group td:first-child { border-radius: 10px 0 0 10px; }
 tr.group td:last-child { border-radius: 0 10px 10px 0; }
 tr.seg { cursor: pointer; }
 tr.seg td { transition: background 0.15s var(--ease); }
-tr.seg:hover td { background: #fafafc; }
+tr.seg:hover td { background: #fffbeb; }
 tr.sel td { background: var(--accent-soft) !important; }
 tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 tr.total td { font-weight: 700; border-top: 1.5px solid var(--ink); border-bottom: 0; }
@@ -371,7 +396,7 @@ label.row { display: block; margin: 18px 0; font-weight: 500; font-size: 14px; c
 label.row select { display: block; width: 100%; margin-top: 8px; border-radius: var(--r-sm); }
 label.row .val {
   float: right; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 13px;
-  color: var(--accent); background: var(--accent-soft); padding: 2px 10px; border-radius: 999px;
+  color: var(--ink); background: var(--accent-soft); padding: 2px 10px; border-radius: 999px;
 }
 
 input[type=range] {
@@ -405,7 +430,7 @@ input[type=checkbox]::after {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   transition: transform 0.25s var(--ease);
 }
-input[type=checkbox]:checked { background: var(--pos); }
+input[type=checkbox]:checked { background: var(--accent); }
 input[type=checkbox]:checked::after { transform: translateX(16px); }
 
 label.check { display: flex; gap: 12px; align-items: center; margin: 10px 0; font-size: 13px; color: var(--ink-2); }
@@ -429,7 +454,7 @@ button.primary {
   padding: 11px 22px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   transition: transform 0.15s var(--ease), opacity 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
-#ai button.primary { background: var(--grad); box-shadow: 0 6px 18px rgba(51, 85, 255, 0.3); }
+#ai button.primary { background: var(--grad); color: var(--banan-ink); box-shadow: 0 6px 18px rgba(245, 184, 0, 0.35); }
 button.primary:hover { transform: translateY(-1px); }
 button.primary:active { transform: scale(0.98); }
 button.primary:disabled { opacity: 0.5; cursor: wait; transform: none; }
@@ -449,6 +474,41 @@ footer {
   color: var(--faint); font-size: 12px; line-height: 1.6;
   padding: 16px 32px 40px; max-width: 1280px; margin: 0 auto;
 }
+.foot-brand {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+  padding: 18px 0 14px; margin-bottom: 10px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 13px;
+}
+.foot-logo { height: 26px; width: auto; color: var(--banan-ink); }
+
+/* nenápadný přepínač vzhledu v patičce */
+.look-switch { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; font-size: 11px; color: var(--faint); }
+.look-switch span { margin-right: 4px; }
+.look-switch button {
+  border: 0; background: transparent; color: var(--faint); cursor: pointer;
+  font: inherit; font-size: 11px; padding: 3px 8px; border-radius: 999px;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.look-switch button:hover { color: var(--ink); }
+.look-switch button[aria-pressed="true"] { background: rgba(13, 14, 20, 0.07); color: var(--ink); }
+
+/* ============================================================ čistý vzhled (bez grafiky) */
+/* stejné barvy a ovládání, ale bez vzorů a září, klidné neutrální pozadí */
+html[data-look="plain"] {
+  --bg: #f6f5f1;
+  --fill: #f4f3ee;
+  --fill-2: #e9e7df;
+  --line: rgba(0, 0, 0, 0.07);
+  --faint: #8a877d;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.05), 0 16px 40px rgba(0, 0, 0, 0.08);
+}
+html[data-look="plain"] body { background: var(--bg); }
+html[data-look="plain"] .topbar { background: rgba(246, 245, 241, 0.85); }
+html[data-look="plain"] .card { box-shadow: var(--shadow); }
+html[data-look="plain"] .hero { background: #0d0e14; }
+html[data-look="plain"] nav button:hover { background: rgba(0, 0, 0, 0.04); }
+html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
 
 /* ============================================================ AI assistant */
 .banner {
