@@ -126,7 +126,7 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 ### 3.4 Neskôr, keď bude hotové 3.1 a 3.2
 
 
-### ta sprosta bublinka vlavo hore pod logom nech sa zjavi az potom co to hlavne vyberove menu uz nie je na obrazovke --- premenovat prehlad na poistovne a zmenit poradie sidebaru
+### ta sprosta bublinka vlavo hore pod logom nech sa zjavi az potom co to hlavne vyberove menu uz nie je na obrazovke --- premenovat prehlad na poistovne a zmenit poradie sidebaru, z srovnani poistoven prec horny bar lebo je zbytocny, mozno to co kurzorom hoverujes nech sa rozsvieti, grafy prejst podrobne, co je 2027 pri logu??????????????, pdf nech sa co znamenaji pojmy (legenda) nech sa otvori, chceme scenare pre nemocnice??????????(skusime ci sa tie slidre daju spravit alebo nie lebo musia byt uplne ine), vyhled nech aj slider s navysenim nakladov nieco robi
 **Kto:** _________
 - [ ] **Export scenára** do PDF alebo CSV pre vedenie poisťovne.
 - [ ] **Demo na 3 minúty:** pevná cesta Prehľad → mostík salda → scenár „Naplní se rizika“ → otázka AI. Nacvičiť a mať záložné screenshoty, keby nešiel internet.
