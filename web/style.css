@@ -735,7 +735,6 @@ html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
 }
 
 /* AI: vysvětli a zdůvodni */
-.tab > .askThis { display: block; margin: 16px 0 0 auto; }
 .msg .expl h4 { margin: 10px 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
 #whyCard .ask select { flex: 0 0 auto; }
 /* po skoku z tlačítka „Zeptat se AI“ nesmí nadpis karty zmizet pod lepící hlavičkou */

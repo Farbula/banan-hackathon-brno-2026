@@ -67,20 +67,8 @@
   $("whyAsk").onclick = () => askWhy();
   $("whyQ").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) askWhy(); });
 
-  // tlačítko „Zeptat se AI“ v každé části stránky
-  SECTIONS.filter(([id]) => id !== "all").forEach(([id, n]) => {
-    const b = document.createElement("button");
-    b.className = "secondary askThis";
-    b.textContent = `Zeptat se AI na „${n}“`;
-    b.onclick = () => {
-      $("whySection").value = id;
-      paintWhyExamples();
-      A.showTab("ai");
-      $("whyCard").scrollIntoView({ behavior: "smooth", block: "start" });
-      $("whyQ").focus();
-    };
-    $(id).appendChild(b);
-  });
+  // tlačítko „Zeptat se AI na …“ na konci každé části stránky bylo odstraněno;
+  // na otázku k části stránky se dá zeptat v záložce AI asistent (výběr části nahoře)
 
   function whyContext(section) {
     const ids = section === "all" ? SECTIONS.map((s) => s[0]).filter((id) => id !== "all" && id !== "metodika") : [section];
