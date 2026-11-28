@@ -1607,21 +1607,57 @@
     if (oc != null && Number.isFinite(+oc)) { state.opt.outlookCostPct = +oc; syncControls(); }
     return { what: "scénář", warn };
   }
+  // soubor na server (vytěžení PDF, čtení .xlsx); srozumitelná chyba, když server neběží
+  async function postFile(url, file) {
+    const fd = new FormData();
+    fd.append("file", file, file.name);
+    let r;
+    try { r = await fetch(url, { method: "POST", body: fd }); }
+    catch (err) { throw new Error("server neběží, stránka je jen statické soubory. Spusťte server podle SIMULATOR.md."); }
+    let out = null;
+    try { out = await r.json(); } catch (err) { /* ne-JSON odpověď */ }
+    if (!r.ok) throw new Error((out && out.detail) || (r.status === 404 || r.status === 405 ? "tento server to neumí, spusťte server podle SIMULATOR.md" : `server vrátil ${r.status}`));
+    return out;
+  }
+  // vyhláška z PDF (důvodová zpráva, AI) nebo z .xlsx (tabulka jako CSV) → stejné zpracování jako JSON / CSV
+  async function importUvServer(file) {
+    const pdf = /\.pdf$/i.test(file.name);
+    impMsg(pdf ? `Čtu důvodovou zprávu ${esc2(file.name)} (AI, může trvat i minutu)…` : `Čtu sešit ${esc2(file.name)}…`);
+    if (!pdf) {
+      const out = await postFile("/api/xlsx-table", file);
+      const csv = (out.rows || []).map((r) => r.map((c) => String(c).replace(/;/g, ",")).join(";")).join("\n");
+      return importCsv(csv, file.name);
+    }
+    const out = await postFile("/api/extract-upload", file);
+    const seg = out.segments || {}, ex = out.extracted || {};
+    if (!Object.keys(seg).length) throw new Error("V PDF jsem nenašel tabulku nákladů po segmentech. Je to důvodová zpráva k úhradové vyhlášce?");
+    const o = { seg, year: ex.year };
+    if (ex.income_total_mld > 0) o.income = Math.round(ex.income_total_mld * 1e6);
+    const r = importJson(JSON.stringify(o), file.name, "uv");
+    const miss = SEGS.filter((x) => !seg[x.key]).map((x) => x.name);
+    if (miss.length) r.warn.push(`v PDF chybí ${miss.length} segmentů, zůstaly původní: ${miss.join(", ")}`);
+    if (out.comparison) r.warn.push(`kontrola proti ručně ověřeným hodnotám: shoda ${out.comparison.matched} z ${out.comparison.total}`);
+    r.what = r.what.replace("parametry MZ", "parametry MZ vytěžené z PDF");
+    return r;
+  }
   async function importFile(file, kind) {
     try {
+      if (kind === "uv" && /\.(pdf|xlsx)$/i.test(file.name)) { finishImport(file, await importUvServer(file)); return; }
       if (file.size > 2 * 1024 * 1024) throw new Error("Soubor je větší než 2 MB.");
       const text = await file.text();
       const csv = /\.csv$/i.test(file.name) || (!/\.json$/i.test(file.name) && !text.trim().startsWith("{"));
       if (csv && kind === "scen") throw new Error("Scénář musí být .json. Indexy segmentů (.csv) nahrajte přes „Přidat vyhlášku“.");
-      const r = csv ? importCsv(text, file.name) : importJson(text, file.name, kind);
-      imported = `${r.what} ze souboru ${file.name}`;
-      if (/segment|MZ/.test(r.what)) document.getElementById("impUvReset").hidden = false;
-      impMsg(`Načteno: <b>${esc2(imported)}</b>. Výpočty na všech záložkách se přepočítaly.` +
-        (r.warn.length ? `<br><span class="warn">Upozornění: ${esc2(r.warn.slice(0, 5).join("; "))}${r.warn.length > 5 ? " …" : ""}</span>` : ""), !r.warn.length);
-      render();
+      finishImport(file, csv ? importCsv(text, file.name) : importJson(text, file.name, kind));
     } catch (e) {
       impMsg(`Soubor ${esc2(file.name)} se nepodařilo načíst: ${esc2(e.message)}`, false);
     }
+  }
+  function finishImport(file, r) {
+    imported = `${r.what} ze souboru ${file.name}`;
+    if (/segment|MZ/.test(r.what)) document.getElementById("impUvReset").hidden = false;
+    impMsg(`Načteno: <b>${esc2(imported)}</b>. Výpočty na všech záložkách se přepočítaly.` +
+      (r.warn.length ? `<br><span class="warn">Upozornění: ${esc2(r.warn.slice(0, 5).join("; "))}${r.warn.length > 5 ? " …" : ""}</span>` : ""), !r.warn.length);
+    render();
   }
   IMP.forEach((m) => { m.btn.onclick = (e) => { e.stopPropagation(); closeMenus(m); setMenuOpen(m, m.menu.hidden); }; });
   IMP.forEach((m) => m.menu.addEventListener("click", (e) => {
@@ -1632,6 +1668,7 @@
     if (what === "uv-file") { impUvFile.value = ""; impUvFile.click(); }
     if (what === "scen-file") { impScenFile.value = ""; impScenFile.click(); }
     if (what === "xlsx") { impXlsx.value = ""; impXlsx.click(); }
+    if (what === "report") { impReport.value = ""; impReport.click(); }
     if (what === "tpl-csv") {
       const rows = SEGS.map((x) => [x.key, `"${x.name}"`, nf(6).format(M.mzIndex(Y0, x.key)).replace(/\s/g, ""), nf(2).format((M.mzIndex(Y0, x.key) - 1) * 100).replace(/\s/g, "")].join(";"));
       download(`indexy-uv${Y0}.csv`, "﻿segment;nazev;index;rust_pct\n" + rows.join("\n") + "\n", "text/csv");
@@ -1685,6 +1722,38 @@
     }
   }
   impXlsx.onchange = () => { if (impXlsx.files.length) uploadWorkbooks(impXlsx.files); };
+
+  // výroční zpráva jedné pojišťovny (PDF): server vytěží tabulku nákladů (AI), převede řádky na segmenty
+  // stejně jako sešity a zkontroluje součet; nahradí se skutečnost té pojišťovny za rok zprávy (jen v paměti)
+  const impReport = document.getElementById("impReport");
+  async function importReport(file) {
+    impMsg(`Čtu výroční zprávu ${esc2(file.name)} (AI, může trvat i minutu)…`);
+    try {
+      const out = await postFile("/api/insurer-report", file);
+      const per = D.costs[out.period];
+      if (!per) throw new Error(`simulátor nemá období ${out.period}.`);
+      const was = per[out.insurer] ? per[out.insurer].total : null;
+      per[out.insurer] = out.costs;
+      // souhrny (SZP, všechny) znovu sečíst z pojišťoven
+      Object.entries(out.aggregates || {}).forEach(([agg, a]) => {
+        const members = Object.keys(per).filter((i) => /^\d{3}$/.test(i) && !(a.exclude || []).includes(i));
+        const seg = {};
+        SEGS.forEach((x) => (seg[x.key] = members.reduce((t, i) => t + (per[i].seg[x.key] || 0), 0)));
+        const total = members.reduce((t, i) => t + per[i].total, 0);
+        per[agg] = { seg, total, check_diff: Math.round((total - Object.values(seg).reduce((t, v) => t + v, 0)) * 10) / 10 };
+      });
+      imported = `náklady ${out.insurer} ${out.name} za ${out.year} z výroční zprávy ${file.name}`;
+      document.getElementById("impDataReset").hidden = false;
+      const diff = was ? ` (dosud ${bn(was, 2)}, rozdíl ${pct(growth(out.costs.total, was))})` : "";
+      impMsg(`Načteno: <b>${esc2(imported)}</b>${out.page ? `, tabulka na str. ${out.page}` : ""}. Náklady celkem ${bn(out.costs.total, 2)}${diff}, součet segmentů sedí. ` +
+        `Příjmy a fond zůstaly ze sešitů. Výpočty se přepočítaly.` +
+        (out.warnings && out.warnings.length ? `<br><span class="warn">Upozornění: ${esc2(out.warnings.slice(0, 3).join("; "))}</span>` : ""), !(out.warnings && out.warnings.length));
+      render();
+    } catch (e) {
+      impMsg(`Výroční zprávu ${esc2(file.name)} se nepodařilo načíst: ${esc2(e.message)}`, false);
+    }
+  }
+  impReport.onchange = () => { if (impReport.files[0]) importReport(impReport.files[0]); };
   // stránka běží z nahraných sešitů: říct to a nabídnout návrat
   if (window.DATA_UPLOADED) {
     const u = window.DATA_UPLOADED, fl = u.files || [], wn = u.warnings || [];
@@ -1702,7 +1771,8 @@
       e.preventDefault(); m.btn.classList.remove("drop");
       const fl = e.dataTransfer.files; if (!fl.length) return;
       if (i === 0) importFile(fl[0], "uv");
-      else if ([...fl].some((f) => /\.xlsx$/i.test(f.name))) uploadWorkbooks(fl);
+      else if ([...fl].some((f) => /\.(xlsx|csv)$/i.test(f.name))) uploadWorkbooks(fl);
+      else if (/\.pdf$/i.test(fl[0].name)) importReport(fl[0]);
       else importFile(fl[0], "scen");
     });
   });

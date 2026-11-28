@@ -86,6 +86,64 @@ def test_rejects_other_files():
     assert r.status_code == 400 and ".xlsx" in r.json()["detail"]
 
 
+def _as_csv(path):
+    """Sešit → CSV soubory ve tvaru, který přijímá „Přidat data“ (jeden list, nebo <sešit>__<list>.csv)."""
+    import csv
+    import io
+    import openpyxl
+    wb = openpyxl.load_workbook(path, data_only=True)
+    out = []
+    for ws in wb.worksheets:
+        buf = io.StringIO()
+        w = csv.writer(buf, delimiter=";")
+        for r in ws.iter_rows(values_only=True):
+            w.writerow(["" if c is None else str(c).replace(".", ",") if isinstance(c, float) else c for c in r])
+        name = path.stem + (".csv" if len(wb.worksheets) == 1 else f"__{ws.title}.csv")
+        out.append((name, buf.getvalue().encode("cp1250")))
+    return out
+
+
+def test_csv_instead_of_xlsx():
+    """Polovina sešitů jako CSV (Excel, středníky, Windows-1250) dá stejná data."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _, xl = workbooks(tmp)
+        files = []
+        for i, p in enumerate(xl):
+            files += _as_csv(p) if i % 2 == 0 else [(p.name, p.read_bytes())]
+        r = client.post("/api/build-data", files=[("files", (n, c, "application/octet-stream")) for n, c in files])
+        assert r.status_code == 200, r.text
+        d = r.json()["data"]
+        for p, c in DATA["costs"].items():
+            assert abs(d["costs"][p]["ALL"]["total"] - c["ALL"]["total"]) < 1, p
+        for p, f in DATA["fund"].items():
+            assert abs(d["fund"][p]["ALL"]["saldo"] - f["ALL"]["saldo"]) < 1, p
+
+
+def test_insurer_report_rows_to_segments():
+    """Výroční zpráva (PDF): řádky z AI (zde z testovacího sešitu) → segmenty a kontrola součtu."""
+    import openpyxl
+    from server import upload
+    with tempfile.TemporaryDirectory() as tmp:
+        _, xl = workbooks(tmp)
+        path = next(p for p in xl if p.name.startswith("Náklady") and "VZ 2025" in p.name)
+        rs = [list(r) for r in openpyxl.load_workbook(path, data_only=True).worksheets[0].iter_rows(values_only=True)]
+        hi = next(i for i, r in enumerate(rs) if any(str(c or "").startswith("201") for c in r))
+        col = next(j for j, c in enumerate(rs[hi]) if str(c or "").startswith("201"))
+        rows = [{"code": str(r[0]).strip(), "label": str(r[1] or ""), "value": float(r[col] or 0)}
+                for r in rs[hi + 1:] if r[0] and isinstance(r[col], (int, float))]
+        fake = lambda b, n: {"insurer": "201", "insurer_name": "VoZP", "year": 2025, "table_page": 1, "rows": rows}
+        out = upload.insurer_report(b"", "vz.pdf", fake)
+        assert out["period"] == "VZ2025"
+        assert abs(out["costs"]["total"] - DATA["costs"]["VZ2025"]["201"]["total"]) < 1
+        # chybný řádek: součet segmentů nesedí s celkem → srozumitelná chyba
+        bad = [dict(r, value=r["value"] + 5000) if r["code"] == "1.1" else r for r in rows]
+        try:
+            upload.insurer_report(b"", "vz.pdf", lambda b, n: dict(fake(b, n), rows=bad))
+            raise AssertionError("měla být chyba")
+        except upload.UploadError as e:
+            assert "nedávají dohromady" in str(e)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

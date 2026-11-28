@@ -147,5 +147,37 @@ def build_data_upload(files: List[UploadFile] = File(...)):
         raise HTTPException(400, str(e))
 
 
+@app.post("/api/xlsx-table")
+def xlsx_table(file: UploadFile = File(...)):
+    """První list sešitu .xlsx jako řádky (pro „Přidat vyhlášku“: indexy nebo základ a odhad po segmentech)."""
+    import io
+    import openpyxl
+    content = file.file.read(20 * 1024 * 1024 + 1)
+    if len(content) > 20 * 1024 * 1024:
+        raise HTTPException(400, "Sešit je větší než 20 MB.")
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(content), data_only=True, read_only=True)
+    except Exception as e:
+        raise HTTPException(400, f"Soubor nejde otevřít jako .xlsx: {e}")
+    ws = wb.worksheets[0]
+    out = [["" if c is None else c for c in r] for r in ws.iter_rows(values_only=True)][:500]
+    return {"sheet": ws.title, "rows": [r for r in out if any(str(c).strip() for c in r)]}
+
+
+@app.post("/api/insurer-report")
+async def insurer_report(file: UploadFile = File(...)):
+    """Výroční zpráva pojišťovny (PDF) → náklady po segmentech za rok zprávy. Potřebuje API klíč."""
+    from . import upload
+    if not (file.filename or "").lower().endswith(".pdf"):
+        raise HTTPException(400, "Nahrajte PDF.")
+    data = await file.read()
+    if len(data) > 30 * 1024 * 1024:
+        raise HTTPException(400, "PDF je větší než 30 MB.")
+    try:
+        return upload.insurer_report(data, file.filename, lambda b, n: run(ai.extract_insurer, b, n))
+    except upload.UploadError as e:
+        raise HTTPException(400, str(e))
+
+
 # statická stránka až nakonec, aby nepřekryla /api
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")

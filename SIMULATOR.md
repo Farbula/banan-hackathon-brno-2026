@@ -90,12 +90,19 @@ python tests/test_ai.py     # AI vrstva s falešným klientem (bez API klíče, 
 
 Když po úmyslné změně dat nebo metodiky test spadne, opravte očekávanou hodnotu v `tests/model.test.js` a do PR napište proč.
 
-## Import vlastních dat (tlačítka „Přidat vyhlášku“ a „Přidat data“ vedle Export PDF)
+## Import vlastních dat (tlačítka „Přidat vyhlášku“ a „Přidat data“ vedle Exportovat PDF)
 
 Úpravy platí jen v otevřeném prohlížeči, do dat se nic neukládá. Soubor jde nahrát přes menu nebo přetáhnout na příslušné tlačítko.
 
-**Přidat vyhlášku**: parametry MZ (.json) a indexy segmentů (.csv), vzor indexů, „Vrátit původní vyhlášku“.
-**Přidat data**: účty pojišťoven (.xlsx), scénář (.json), stažení aktuálního scénáře, „Vrátit původní data“.
+**Přidat vyhlášku** (.pdf, .xlsx, .json, .csv), „Vrátit původní vyhlášku“:
+- **PDF důvodové zprávy MZ**: tabulku nákladů po segmentech vytěží AI (`POST /api/extract-upload`, potřebuje `ANTHROPIC_API_KEY`), chybějící segmenty zůstanou původní a stránka ukáže, kolik hodnot sedí s ručně ověřenými.
+- **XLSX**: první list ve stejném tvaru jako CSV indexů níže (`POST /api/xlsx-table` ho jen přečte).
+- JSON parametrů MZ a CSV indexů jako dosud.
+
+**Přidat data** (.xlsx, .csv, .pdf, scénář .json), „Vrátit původní data“:
+- **Účty pojišťoven jako .xlsx nebo .csv** (lze kombinovat). CSV je jeden list: `<sešit>.csv` pro jednolistový sešit, u sešitů s více listy `<sešit>__<název listu>.csv` (např. `Základní fond zdravotního pojištění - VZ 2025__2 ZFZP saldo.csv` a `…__1 ZUK.csv`). Oddělovač `;`, `,` nebo tabulátor, kódování UTF-8 i Windows-1250.
+- **Výroční zpráva pojišťovny (.pdf)**: AI vytěží tabulku nákladů na zdravotní služby (`POST /api/insurer-report`), server řádky převede na segmenty stejně jako sešity a odmítne výsledek, když součet segmentů nesedí s celkovými náklady. Nahradí skutečnost té pojišťovny za rok zprávy (jen roky, které jsou v `config.json` jako skutečnost), souhrny SZP a všech pojišťoven se přepočítají. Příjmy a fond zůstanou ze sešitů.
+- Scénář (.json) a stažení aktuálního scénáře.
 
 - **Scénář (.json)**: `ins`, `baseMode`, `incomeAdjPct`, `groupAdjPct` (`{"Nemocnice": 1.5}`), `sensitivity` (pole id rizik), `outlookCostPct`, `outlookIncomeAdjPct`. Vzor: „Stáhnout aktuální scénář“.
 - **Parametry vyhlášky MZ (.json)** ve tvaru `data/mz/uv<rok>.json`: `seg` (`[základ, odhad, (ZPP)]`), volitelně `income`, `other_funds`. Použijí se pro cílový rok.
