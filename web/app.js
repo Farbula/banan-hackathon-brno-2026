@@ -820,7 +820,7 @@
     cmpBox.innerHTML = `<span class="cmp-l">Porovnat</span>` +
       PAIRS.map((p, n) => `<button type="button" data-p="${n}" class="${isPair(p) ? "on" : ""}">${p.t}</button>`).join("") +
       `<button type="button" data-p="all" class="${state.cmp === "all" ? "on" : ""}">Všechny roky</button>` +
-      `<span class="cmp-own">${state.cmp === "all" ? "" : `<label>Od <select id="cmpA">${opts(state.cmp.a)}</select></label><label>do <select id="cmpB">${opts(state.cmp.b)}</select></label>`}</span>`;
+      `<span class="cmp-own">${state.cmp === "all" ? "" : `<label>Od <select id="cmpA" data-pop>${opts(state.cmp.a)}</select></label><label>do <select id="cmpB" data-pop>${opts(state.cmp.b)}</select></label>`}</span>`;
     cmpBox.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
       state.cmp = b.dataset.p === "all" ? "all" : { a: PAIRS[+b.dataset.p].a, b: PAIRS[+b.dataset.p].b }; renderStruct();
     }));
@@ -1891,6 +1891,61 @@
     const open = IMP.find((m) => !m.menu.hidden);
     if (open) { setMenuOpen(open, false); open.btn.focus(); }
   });
+
+  // ------------------------------------------------------------ vlastní rozbalovací seznam u select[data-pop]
+  // Pole zůstává systémový <select> (hodnota, change, klávesy šipek), jen místo systémového seznamu se otevře
+  // karta ve stylu stránky. Delegováno na document, takže funguje i u výběrů vykreslených znovu.
+  let selPop = null;
+  function closeSelPop(focus) {
+    if (!selPop) return;
+    const s = selPop.sel;
+    selPop.el.remove(); selPop = null;
+    s.setAttribute("aria-expanded", "false");
+    if (focus) s.focus();
+  }
+  function openSelPop(sel) {
+    closeSelPop();
+    const el = document.createElement("div");
+    el.className = "sel-pop"; el.setAttribute("role", "listbox");
+    el.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" data-i="${i}" class="${o.selected ? "on" : ""}" aria-selected="${o.selected}"${o.disabled ? " disabled" : ""}>${esc2(o.text)}</button>`).join("");
+    document.body.appendChild(el);
+    const r = sel.getBoundingClientRect();
+    el.style.minWidth = r.width + "px";
+    const h = el.offsetHeight, below = innerHeight - r.bottom - 8;
+    el.style.top = (below >= h || below >= r.top ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + "px";
+    el.style.left = Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8)) + "px";
+    selPop = { el, sel };
+    sel.setAttribute("aria-expanded", "true");
+    (el.querySelector("button.on") || el.querySelector("button:not(:disabled)")).focus({ preventScroll: true });
+    const cur = el.querySelector("button.on"); if (cur) cur.scrollIntoView({ block: "nearest" });
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b || b.disabled) return;
+      const changed = sel.selectedIndex !== +b.dataset.i;
+      sel.selectedIndex = +b.dataset.i;
+      closeSelPop(true);
+      if (changed) sel.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    el.addEventListener("keydown", (e) => {
+      const bs = [...el.querySelectorAll("button:not(:disabled)")], i = bs.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); bs[Math.max(0, Math.min(bs.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); bs[e.key === "Home" ? 0 : bs.length - 1].focus(); }
+      else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); closeSelPop(true); }
+    });
+  }
+  document.addEventListener("mousedown", (e) => {
+    const sel = e.target.closest && e.target.closest("select[data-pop]");
+    if (sel) {
+      e.preventDefault(); // systémový seznam neotevírat
+      if (selPop && selPop.sel === sel) closeSelPop(true); else { sel.focus(); openSelPop(sel); }
+    } else if (selPop && !selPop.el.contains(e.target)) closeSelPop();
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    const sel = e.target.closest && e.target.closest("select[data-pop]");
+    if (sel && (e.key === "Enter" || e.key === " " || (e.altKey && e.key === "ArrowDown") || e.key === "F4")) { e.preventDefault(); openSelPop(sel); }
+  }, true);
+  window.addEventListener("resize", () => closeSelPop());
+  document.addEventListener("scroll", (e) => { if (selPop && !selPop.el.contains(e.target)) closeSelPop(); }, true);
 
   window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře

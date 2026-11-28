@@ -976,16 +976,23 @@ tr.sel td.own-est { background: linear-gradient(rgba(245, 190, 0, 0.2), rgba(245
 .cmp-bar .cmp-l { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 .cmp-bar button { font: inherit; font-size: 13px; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 0; background: var(--accent-soft); color: var(--ink); }
 .cmp-bar button.on { background: var(--ink); color: #fff; }
-.cmp-bar .cmp-own { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: 6px; }
-.cmp-bar .cmp-own label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
-/* výběry Od/do (Struktury péče) a Kontext (AI asistent): větší zaoblená pole jako zbytek stránky, při najetí světle žlutá */
-.cmp-bar .cmp-own select, .chat-ctx select {
-  font-size: 14px; font-weight: 500; padding: 10px 40px 10px 16px; min-height: 42px;
-  border-radius: 999px; border: 1px solid var(--line); background-color: #fff; color: var(--ink);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+.cmp-bar .cmp-own { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: 6px; font-size: 13px; color: var(--muted); }
+.cmp-bar .cmp-own select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.15); background: #fff; color: var(--ink); }
+
+/* rozbalený seznam výběrů Od/do (Struktury péče) a Kontext (AI asistent): místo systémového seznamu
+   karta jako ostatní menu stránky, větší zaoblené položky, při najetí světle žlutá (web/app.js: select[data-pop]) */
+.sel-pop {
+  position: fixed; z-index: 200; max-height: min(360px, 60vh); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
 }
-.cmp-bar .cmp-own select:hover, .chat-ctx select:hover {
-  background-color: #fff7d1; border-color: rgba(120, 90, 0, 0.22);
-  box-shadow: 0 0 0 1px rgba(120, 90, 0, 0.12), 0 6px 14px rgba(150, 110, 0, 0.1);
+.sel-pop button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  text-align: left; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink);
+  padding: 10px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
 }
+.sel-pop button + button { margin-top: 2px; }
+.sel-pop button:hover, .sel-pop button:focus-visible { background: #fff7d1; outline: none; box-shadow: none; }
+.sel-pop button.on { font-weight: 600; background: var(--accent-soft); }
+.sel-pop button.on::after { content: "✓"; font-size: 13px; color: var(--ink); }
+.sel-pop button:disabled { color: var(--faint); cursor: default; background: none; }
