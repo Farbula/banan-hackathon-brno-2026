@@ -20,7 +20,6 @@
 .chat-status.demo::before { background: var(--banan-yellow-deep); box-shadow: 0 0 0 3px var(--accent-soft); }
 .chat-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .chat-ctx { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
-.chat-ctx select { padding: 7px 32px 7px 12px; font-size: 13px; }
 .chat-tools .secondary { margin: 0; }
 
 /* vlákno */
