@@ -132,3 +132,8 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 - [ ] **Demo na 3 minúty:** pevná cesta Prehľad → mostík salda → scenár „Naplní se rizika“ → otázka AI. Nacvičiť a mať záložné screenshoty, keby nešiel internet.
 - [ ] **Zovšeobecnenie na ľubovoľné dáta:** pozri úlohu 2. Je to veľká práca, dáva zmysel až po hackathone, ak to porota výslovne nehodnotí.
 - [ ] **Koordinácia dizajnu:** pri prerábke podľa Mercury sa dohodnúť, kto kedy mení `style.css`, aby pri merge neboli konflikty.
+
+
+
+### kolkokrat kliknes v AI na otazky tolko miniokien na stranke sa otvori 
+### odstranit ,0 v struktury pece 
