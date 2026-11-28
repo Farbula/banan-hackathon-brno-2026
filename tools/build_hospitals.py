@@ -323,9 +323,52 @@ def build_noc(members):
     }
 
 
+# prevádzkové ukazovatele z výročných správ (data/<nemocnica>/<nemocnica>-prevadzka.csv):
+# hospitalizácie, lôžka, obložnosť, doba hospitalizácie, úväzky, platy, operácie… s číslom strany
+OPS_LABELS = {
+    "hospitalizace": "Hospitalizace", "luzka": "Lůžka", "oblozenost": "Obložnost lůžek", "alos": "Průměrná ošetřovací doba",
+    "uvazky": "Úvazky (přepočtené)", "uvazky_lekari": "Úvazky lékařů", "uvazky_sestry": "Úvazky sester",
+    "zamestnanci": "Zaměstnanci (fyzické osoby)", "plat": "Průměrný plat", "plat_lekari": "Průměrný plat lékaře",
+    "plat_sestry": "Průměrný plat sestry", "mzdovy_fond": "Mzdový fond", "nadcasy": "Přesčasy",
+    "ambulantne": "Ambulantní vyšetření", "operacie": "Operace", "case_mix": "Case-mix (CMI)",
+}
+UNITS = {"pacienti": "pacientů", "hospitalizácie": "hospitalizací", "lôžka": "lůžek", "dni": "dne", "úväzky": "úvazků",
+         "osoby": "osob", "Kč/mesiac": "Kč měsíčně", "hodiny": "hodin", "vyšetrenia": "vyšetření", "operácie": "operací",
+         "body CMI": "bodů", "Kč": "tis. Kč", "%": "%"}
+
+
+def read_ops(key):
+    path = ROOT / "data" / key.lower() / f"{key.lower()}-prevadzka.csv"
+    if not path.exists():
+        return {}
+    ops = {}
+    for r in read_csv(path):
+        k = r["ukazovatel"]
+        if k not in OPS_LABELS:
+            raise SystemExit(f"{path.name}: neznámý ukazatel „{k}“")
+        v = float(r["hodnota"])
+        if r["jednotka"] == "Kč":
+            v = tis(int(v))  # částky v tis. Kč jako všude ve webu
+        o = ops.setdefault(k, {"label": OPS_LABELS[k], "unit": UNITS.get(r["jednotka"], r["jednotka"]), "page": r["strana"], "values": {}})
+        o["values"][r["rok"]] = int(v) if v.is_integer() else v
+    return ops
+
+
 def main():
     members = {"FNUSA": build_fnusa(), "FNBRNO": build_fnbrno(), "MOU": build_mou()}
+    for k, h in members.items():
+        h["ops"] = read_ops(k)
     data = {**members, "NOC": build_noc([members["MOU"], members["FNBRNO"], members["FNUSA"]])}
+    # NOC: sečíst ukazatele, které mají všichni členové za stejný rok
+    noc_ops = {}
+    for k in ("hospitalizace", "luzka", "uvazky", "operacie", "mzdovy_fond"):
+        parts = [m["ops"].get(k) for m in members.values()]
+        if not all(parts):
+            continue
+        years = set.intersection(*[set(p["values"]) for p in parts])
+        if years:
+            noc_ops[k] = {**parts[0], "page": "součet členů", "values": {y: sum(p["values"][y] for p in parts) for y in sorted(years)}}
+    data["NOC"]["ops"] = noc_ops
     OUT.write_text(
         "// Vygenerováno tools/build_hospitals.py – neupravovat ručně. Částky v tis. Kč.\n"
         "window.HOSPITALS = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n",

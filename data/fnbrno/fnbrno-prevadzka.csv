@@ -1,0 +1,41 @@
+rok,ukazovatel,hodnota,jednotka,strana,poznamka
+2023,hospitalizace,69779,pacienti,34,hospitalizovaní pacienti
+2024,hospitalizace,71383,pacienti,34,
+2025,hospitalizace,69763,pacienti,34,
+2023,luzka,1663,lôžka,34,
+2024,luzka,1681,lôžka,34,
+2025,luzka,1651,lôžka,34,
+2023,oblozenost,68.7,%,34,v tabuľke na s. 34 sú popisky riadkov prehodené (obsah: obložnosť)
+2024,oblozenost,69.4,%,34,
+2025,oblozenost,70.4,%,34,
+2023,alos,5.7,dni,34,priemerná ošetrovacia doba; popisky riadkov prehodené
+2024,alos,5.7,dni,34,
+2025,alos,5.7,dni,34,
+2023,uvazky,5873.74,úväzky,31,priemerný prepočítaný evidenčný počet
+2024,uvazky,5991.92,úväzky,31,
+2025,uvazky,6139.19,úväzky,31,
+2023,uvazky_lekari,1035.74,úväzky,31,
+2024,uvazky_lekari,1068.39,úväzky,31,
+2025,uvazky_lekari,1104.54,úväzky,31,
+2023,uvazky_sestry,2846.34,úväzky,31,SZP
+2024,uvazky_sestry,2900.16,úväzky,31,
+2025,uvazky_sestry,2953.64,úväzky,31,
+2023,plat,58681,Kč/mesiac,33,priemerný plat celkom
+2024,plat,64957,Kč/mesiac,33,
+2025,plat,67491,Kč/mesiac,33,
+2023,plat_lekari,102930,Kč/mesiac,33,
+2024,plat_lekari,121192,Kč/mesiac,33,
+2025,plat_lekari,123241,Kč/mesiac,33,
+2023,plat_sestry,55401,Kč/mesiac,33,SZP
+2024,plat_sestry,59227,Kč/mesiac,33,
+2025,plat_sestry,61402,Kč/mesiac,33,
+2023,mzdovy_fond,4136137424,Kč,31,skutočnosť
+2024,mzdovy_fond,4670767332,Kč,31,
+2025,mzdovy_fond,4972079659,Kč,31,
+2023,nadcasy,447727,hodiny,32,
+2024,nadcasy,491331,hodiny,32,
+2025,nadcasy,524328,hodiny,32,
+2023,ambulantne,1263769,vyšetrenia,33,ambulantné vyšetrenia vrátane konzultácií
+2024,ambulantne,1267990,vyšetrenia,33,
+2025,ambulantne,1266702,vyšetrenia,33,
+2025,operacie,32352,operácie,35,COS I + COS III

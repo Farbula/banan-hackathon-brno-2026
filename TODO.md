@@ -105,7 +105,9 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [x] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
 - [x] posuvník výhľadu nákladov ukazuje hodnotu a dopad (matkurbel-cmd)
 - [x] AI asistent je jeden chat (otázka vpravo, odpoveď vľavo, psacie pole dole, „Nový chat“) namiesto okien, ktoré pribúdali pri každom kliknutí (Peter)
-- [ ] **scenáre pre nemocnice dorobiť** (lolo6prsty): režim pre nemocnicu v Scenároch už je (aj tlačidlo z Nemocníc), Lolo doplní, čo konkrétne chýba
+- [x] **scenáre pre nemocnice** (lolo6prsty): karta „Provoz nemocnice“ v Scenároch: mzdy, úväzky, objem péče, koľko péče navíc poisťovne preplatia, ceny liekov a materiálu, energie a prevádzka, ostatné výnosy. Čiarkovaná hranica = rast úhrad za péči podľa vyhlášky, za ňou šrafovane. Výsledok hospodárenia 2027 a „mzdy unesú rast najviac X % ročne“. Výpočet `web/hospital.js`, testy `tests/hospital.test.js`.
+- [x] **prevádzkové údaje z výročných správ** (lolo6prsty): hospitalizácie, lôžka, obložnosť, doba hospitalizácie, úväzky, platy, mzdový fond, operácie, case-mix MOÚ, so stranou v `data/<nemocnica>/<nemocnica>-prevadzka.csv`
+- [ ] **nemocnice: overiť čísla z výročných správ** proti PDF (vyťažené automaticky, pri FN Brno sú na s. 34 prehodené popisky riadkov) a rozhodnúť, koľko péče navíc poisťovne naozaj preplácajú (dnes predvolene 50 %)
 - [ ] **odstrániť horné banery** pod nadpisom stránky (lolo6prsty)
 ---
 
