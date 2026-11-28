@@ -10,10 +10,10 @@
   --fill: #f2f2f5;
   --fill-2: #e8e8ed;
 
-  --accent: #3355ff;
-  --accent-2: #7a5cff;
-  --accent-soft: rgba(51, 85, 255, 0.09);
-  --grad: linear-gradient(135deg, #3355ff 0%, #7a5cff 100%);
+  /* banánový akcent: žlutá pro plochy a rámečky, text na žluté vždy tmavý */
+  --accent: #f5b800;
+  --accent-soft: rgba(255, 212, 59, 0.24);
+  --grad: linear-gradient(135deg, #ffd43b 0%, #f5b800 100%);
 
   --pos: #0f9d58;
   --neg: #e5383b;
@@ -42,7 +42,8 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: var(--font);
-  background: var(--bg);
+  background: url("img/pattern-accent.svg") 0 0 / 720px 720px, url("img/pattern-light.svg") 0 0 / 240px 240px, var(--bg);
+  background-attachment: fixed;
   color: var(--ink);
   font-size: 14px;
   line-height: 1.45;
@@ -74,12 +75,6 @@ b, strong { font-weight: 600; }
 .logo {
   flex: none; width: 42px; height: 42px; border-radius: 10px; display: block;
   box-shadow: 0 6px 16px rgba(13, 14, 20, 0.22);
-}
-.by { margin: 0 0 1px; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0.01em; }
-.by b { color: var(--ink); font-weight: 700; }
-.by b::after {
-  content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 4px; vertical-align: 1px;
-  border-radius: 50%; background: var(--banan-yellow); box-shadow: 0 0 0 1px var(--banan-yellow-deep);
 }
 h1 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.2; }
 .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
@@ -120,12 +115,17 @@ nav button {
 }
 nav button:hover { color: var(--ink); background: rgba(0, 0, 0, 0.04); }
 nav button.active { background: var(--ink); color: #fff; }
-nav button.ai-tab.active { background: var(--grad); }
+nav button.ai-tab.active { background: var(--grad); color: var(--banan-ink); }
 /* vedlejší záložky (jak počítáme) jsou tišší, oddělené čárkou */
 nav button.quiet { font-size: 13px; color: var(--faint); }
 nav button.quiet:hover { color: var(--ink); }
 nav button.quiet.active { color: #fff; }
-nav button.ai-tab:not(.active) { color: var(--accent); }
+nav button.ai-tab:not(.active) { color: var(--ink); font-weight: 600; }
+nav button.ai-tab:not(.active)::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; vertical-align: 1px;
+  border-radius: 50%; background: var(--banan-yellow); box-shadow: 0 0 0 1px var(--accent);
+}
+nav button.active:not(.ai-tab) { box-shadow: inset 0 -2px 0 var(--banan-yellow); }
 .nav-sep { flex: none; width: 1px; height: 18px; align-self: center; background: rgba(0, 0, 0, 0.12); margin: 0 6px; }
 
 /* ============================================================ layout */
@@ -162,9 +162,9 @@ main { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
   color: #fff;
   /* jemný vzor banánových oblouků (značka Banán) pod barevnými záři */
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(122, 92, 255, 0.55) 0%, rgba(122, 92, 255, 0) 55%),
-    radial-gradient(90% 120% at 0% 100%, rgba(51, 85, 255, 0.45) 0%, rgba(51, 85, 255, 0) 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='white' stroke-opacity='.075' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M38.4 30.6C46.6 33 50.6 40 48.2 47.2C46.2 52.6 40.6 55.2 34 54.6C38.6 52.4 41.6 48.8 42 44.2C42.4 38.8 40.6 34.6 37 32.4Z'/%3E%3Cpath transform='translate(62 58) rotate(38 42 42)' d='M38.4 30.6C46.6 33 50.6 40 48.2 47.2C46.2 52.6 40.6 55.2 34 54.6C38.6 52.4 41.6 48.8 42 44.2C42.4 38.8 40.6 34.6 37 32.4Z'/%3E%3Cpath d='M92 30l10-8 8 5 12-12' stroke-linecap='round'/%3E%3C/g%3E%3Ccircle cx='20' cy='118' r='1.8' fill='%23ffd43b' fill-opacity='.45'/%3E%3C/svg%3E") 0 0 / 150px 150px,
+    radial-gradient(110% 130% at 100% 0%, rgba(255, 212, 59, 0.2) 0%, rgba(255, 212, 59, 0) 55%),
+    radial-gradient(80% 110% at 0% 100%, rgba(245, 184, 0, 0.1) 0%, rgba(245, 184, 0, 0) 60%),
+    url("img/pattern-dark.svg") 0 0 / 240px 240px,
     #0d0e14;
   box-shadow: 0 20px 50px rgba(13, 14, 20, 0.25);
   display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: end;
@@ -216,7 +216,8 @@ main { padding: 28px 32px 8px; max-width: 1280px; margin: 0 auto; }
   font: inherit; font-size: 14px; font-weight: 600;
   transition: transform 0.15s var(--ease), background 0.2s var(--ease);
 }
-.btn-light { background: #fff; color: #0d0e14; }
+.btn-light { background: var(--banan-yellow); color: #0d0e14; }
+.btn-light:hover { background: #ffdc5c; }
 .btn-ghost { background: rgba(255, 255, 255, 0.1); color: #fff; }
 .btn-light:hover, .btn-ghost:hover { transform: translateY(-1px); }
 .btn-ghost:hover { background: rgba(255, 255, 255, 0.16); }
@@ -386,7 +387,7 @@ label.row { display: block; margin: 18px 0; font-weight: 500; font-size: 14px; c
 label.row select { display: block; width: 100%; margin-top: 8px; border-radius: var(--r-sm); }
 label.row .val {
   float: right; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 13px;
-  color: var(--accent); background: var(--accent-soft); padding: 2px 10px; border-radius: 999px;
+  color: var(--ink); background: var(--accent-soft); padding: 2px 10px; border-radius: 999px;
 }
 
 input[type=range] {
@@ -420,7 +421,7 @@ input[type=checkbox]::after {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   transition: transform 0.25s var(--ease);
 }
-input[type=checkbox]:checked { background: var(--pos); }
+input[type=checkbox]:checked { background: var(--accent); }
 input[type=checkbox]:checked::after { transform: translateX(16px); }
 
 label.check { display: flex; gap: 12px; align-items: center; margin: 10px 0; font-size: 13px; color: var(--ink-2); }
@@ -444,7 +445,7 @@ button.primary {
   padding: 11px 22px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   transition: transform 0.15s var(--ease), opacity 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
-#ai button.primary { background: var(--grad); box-shadow: 0 6px 18px rgba(51, 85, 255, 0.3); }
+#ai button.primary { background: var(--grad); color: var(--banan-ink); box-shadow: 0 6px 18px rgba(245, 184, 0, 0.35); }
 button.primary:hover { transform: translateY(-1px); }
 button.primary:active { transform: scale(0.98); }
 button.primary:disabled { opacity: 0.5; cursor: wait; transform: none; }
