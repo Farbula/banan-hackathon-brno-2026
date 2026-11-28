@@ -784,7 +784,12 @@ body.printing .chart { height: 240px; }
   .card, .kpi, .hero, .result-card { box-shadow: none !important; border: 1px solid #ccc !important; background: #fff !important; break-inside: avoid; page-break-inside: avoid; }
   .hero, .hero * { color: #1d1d1f !important; }
   .grid2 { grid-template-columns: minmax(0, 1fr) !important; }
-  main { width: auto !important; max-width: none !important; margin: 0 !important; }
+  /* bez postranního menu; obsah o kousek užší než stránka, aby byly vidět celé rámečky karet */
+  .app { display: block !important; }
+  .sidebar, .scrim, .menu-btn, .ins-menu, .page-head .export { display: none !important; }
+  .content { margin: 0 !important; padding: 0 !important; width: auto !important; }
+  main { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 3mm !important; box-sizing: border-box; }
+  .card, .kpi, .hero, .result-card, .tablewrap, table { max-width: 100% !important; box-sizing: border-box; }
   .chart { height: 240px !important; }
   /* pojistka: plátno grafu nikdy nepřeteče kartu a nezdeformuje se */
   .chart canvas { max-width: 100% !important; height: auto !important; }
