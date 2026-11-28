@@ -85,7 +85,7 @@ def scenario(question, groups, sensitivity, insurers, current_ins):
         "type": "object",
         "properties": {
             "ins": {"type": "string", "enum": insurers, "description": "kód pojišťovny"},
-            "baseMode": {"type": "string", "enum": ["os", "zpp"]},
+            "baseMode": {"type": "string", "enum": ["os", "zpp", "own"]},
             "incomeAdjPct": {"type": "number", "description": f"úprava příjmů {T} v %"},
             "groupAdj": {
                 "type": "array",
@@ -127,6 +127,8 @@ Rizika z citlivostní analýzy MZ, která lze zapnout (sensitivity):
 
 incomeAdjPct: "příjmy budou o 2 % nižší" -> -2. outlookIncomeAdjPct se týká jen let {T + 1}–{T + 2}.
 baseMode "zpp" jen pokud uživatel chce vycházet čistě z plánů pojišťoven bez korekce MZ.
+baseMode "own" pokud chce vycházet z nezávislého odhadu skutečnosti předchozího roku (skutečnost předloni × vyhláška),
+např. "co když budou náklady letos vyšší, než čeká ministerstvo" nebo "podle vašeho odhadu".
 Co simulátor neumí (např. jednotlivé nemocnice, změna hodnoty bodu konkrétní odbornosti), napiš do unsupported."""
     return _call(system, question, schema, effort="low")
 

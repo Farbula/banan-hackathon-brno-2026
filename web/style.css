@@ -945,6 +945,8 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 /* demo režim AI asistenta */
 .demo-badge { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(245, 190, 0, 0.22); color: var(--ink); }
 .demo-sugg { margin-top: 10px; }
+/* nezávislý odhad skutečnosti ve Strukturách péče */
+th.own-est, td.own-est { background: rgba(245, 190, 0, 0.12); }
 
 /* stupnice pod posuvníkem růstu nákladů ve výhledu */
 .range-scale { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--muted); }

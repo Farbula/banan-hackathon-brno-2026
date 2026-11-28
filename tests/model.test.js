@@ -103,3 +103,23 @@ test("pásmo neistoty VoZP 2027: −0,67 mld. Kč, rozpětí asi −1,37 až +0,
   near(b.hi / 1e6, 0.04, 0.02, "horní hrana, mld. Kč");
   near(M.uncertainty("ALL").costPct, 1.15, 0.05, "chyba nákladů za systém, %");
 });
+
+test("nezávislý odhad skutečnosti 2026: celý systém 563,2 mld. Kč, nad očekávanou skutečností MZ", () => {
+  const e = M.ownEstimate("ALL");
+  near(e.mzTotal / 1e6, 556.11, 0.01, "očekávaná skutečnost MZ, mld. Kč");
+  near(e.total / 1e6, 563.19, 0.05, "nezávislý odhad, mld. Kč");
+  assert.ok(e.total > e.mzTotal, "nezávislý odhad je nad MZ");
+  near(e.biasPct, 1.15, 0.05, "přirážka za podhodnocení metody, %");
+  const sum = D.insurers.reduce((a, i) => a + M.ownEstimate(i).total, 0);
+  near(sum, e.total, 1, "součet pojišťoven = celý systém");
+});
+
+test("základ „nezávislý odhad“: prognóza 2027 vychází z vyššího základu a saldo je horší", () => {
+  const own = Object.assign({}, M.DEFAULTS, { baseMode: "own" });
+  const fo = M.forecast("ALL", own), fm = M.forecast("ALL", M.DEFAULTS);
+  near(Object.values(fo.base).reduce((a, v) => a + v, 0), M.ownEstimate("ALL").total, 1, "základ = nezávislý odhad");
+  assert.ok(fo.health > fm.health && fo.saldo < fm.saldo, "vyšší náklady, horší saldo");
+  // jednodenní péče se dělí z nemocnic podle podílu každé pojišťovny a roste jiným indexem,
+  // proto součet pojišťoven sedí s celým systémem jen na stovky tisíc Kč (tolerance 1 mil. Kč)
+  near(D.insurers.reduce((a, i) => a + M.forecast(i, own).health, 0), fo.health, 1000, "součet pojišťoven, tis. Kč");
+});

@@ -11,6 +11,29 @@
     // zvolený vzhled nastavit hned, aby stránka neproblikla (výchozí je banánový)
     try { if (localStorage.getItem("look") === "plain") document.documentElement.dataset.look = "plain"; } catch (e) {}
   </script>
+  <!-- úvodní načítání: stránka se ukáže až s daty, modelem a grafy (styl tady, aby platil hned) -->
+  <style>
+    #boot { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: #ffe788; color: #15161c; font: 500 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity 0.3s ease; }
+    #boot.hide { opacity: 0; pointer-events: none; }
+    #boot .sp { width: 34px; height: 34px; border: 3px solid rgba(21, 22, 28, 0.15); border-top-color: #15161c; border-radius: 50%; animation: bootspin 0.8s linear infinite; }
+    @keyframes bootspin { to { transform: rotate(360deg); } }
+    #boot .err { display: none; max-width: 460px; padding: 0 20px; text-align: center; }
+    #boot .err button { margin-top: 12px; padding: 9px 18px; border: 0; border-radius: 999px; background: #15161c; color: #fff; font: inherit; cursor: pointer; }
+    #boot .why { font-size: 13px; opacity: 0.7; }
+    #boot.failed .sp, #boot.failed .msg { display: none; }
+    #boot.failed .err { display: block; }
+    @media print { #boot { display: none; } }
+  </style>
+  <script>
+    // chyby před dokončením načtení si zapamatovat (ukážou se, kdyby načtení selhalo)
+    window.__bootErr = [];
+    window.addEventListener("error", (e) => {
+      if (window.__booted) return;
+      const t = e.target && e.target !== window ? e.target : null;
+      window.__bootErr.push(t ? `nenačetl se soubor ${(t.src || t.href || "").split("/").pop()}` : `${e.message} (${(e.filename || "").split("/").pop()}:${e.lineno})`);
+    }, true);
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -20,6 +43,15 @@
   <script src="vendor/chart.umd.min.js"></script>
 </head>
 <body>
+  <div id="boot" role="status" aria-live="polite">
+    <div class="sp"></div>
+    <div class="msg">Načítám data a grafy…</div>
+    <div class="err">
+      <b>Stránku se nepodařilo celou načíst.</b>
+      <div class="why"></div>
+      <button type="button" onclick="location.reload()">Načíst znovu</button>
+    </div>
+  </div>
   <div class="app">
   <aside class="sidebar" id="sidebar">
     <div class="side-brand">
@@ -200,12 +232,14 @@
               <div class="segmented" id="baseModeSeg" role="radiogroup" aria-label="Výchozí základ 2026">
                 <button type="button" role="radio" data-v="os">Podle MZ</button>
                 <button type="button" role="radio" data-v="zpp">Plán pojišťoven</button>
+                <button type="button" role="radio" data-v="own">Nezávislý odhad</button>
               </div>
               <select id="baseMode" hidden>
                 <option value="os">Plán ZPP 2026 korigovaný na očekávanou skutečnost (metodika MZ)</option>
                 <option value="zpp">Čistý plán pojišťoven ZPP 2026</option>
+                <option value="own">Nezávislý odhad skutečnosti 2026 (skutečnost 2025 × ÚV 2026)</option>
               </select>
-              <span class="field-note">MZ vezme rozpočet pojišťoven na rok 2026 a opraví ho na to, kolik se letos skutečně utratí. „Plán pojišťoven“ je jejich rozpočet bez opravy. Doporučujeme „Podle MZ“, stejně počítá ministerstvo.</span>
+              <span class="field-note">MZ vezme rozpočet pojišťoven na rok 2026 a opraví ho na to, kolik se letos skutečně utratí. „Plán pojišťoven“ je jejich rozpočet bez opravy. „Nezávislý odhad“ vychází ze skutečnosti 2025 (výroční zprávy) a vyhlášky 2026, ne z plánů; za celý systém je o 1,3 % výš než MZ (viz Struktury péče). Doporučujeme „Podle MZ“, stejně počítá ministerstvo.</span>
             </div>
             <label class="row ins-only">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
               <input type="range" id="incAdj" min="-3" max="3" step="0.1" value="0">
@@ -388,6 +422,32 @@
   <script src="demo.js"></script>
   <script src="assistant.js"></script>
   <script src="premium.js"></script>
+  <script>
+    // Úvodní načítání: stránku ukázat až po načtení všech souborů (data, model, grafy, písma)
+    // a po prvním vykreslení. Když chybí základní část, ukázat srozumitelnou chybu místo rozbité stránky.
+    (function () {
+      const boot = document.getElementById("boot");
+      const fail = (why) => { boot.classList.add("failed"); boot.querySelector(".why").textContent = why; };
+      const timer = setTimeout(() => fail("Načítání trvá příliš dlouho. " + window.__bootErr.slice(0, 2).join("; ")), 20000);
+      window.addEventListener("load", () => {
+        const missing = [["DATA", "data"], ["MODEL", "výpočtový model"], ["Chart", "grafy (Chart.js)"], ["APP", "aplikace"]]
+          .filter(([g]) => !window[g]).map(([, n]) => n);
+        if (missing.length) { clearTimeout(timer); return fail(`Chybí: ${missing.join(", ")}. ${window.__bootErr.slice(0, 2).join("; ")}`); }
+        // písma z internetu: počkat nanejvýš 3 s, offline se použijí systémová
+        const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+        Promise.race([fonts, new Promise((r) => setTimeout(r, 3000))]).then(() => {
+          try { APP.render(); } catch (e) { clearTimeout(timer); return fail("Chyba při vykreslení: " + e.message); }
+          // dva snímky: grafy se stihnou nakreslit, než načítání zmizí
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            clearTimeout(timer);
+            window.__booted = true;
+            boot.classList.add("hide");
+            setTimeout(() => boot.remove(), 400);
+          }));
+        });
+      });
+    })();
+  </script>
   </div>
   </div>
 </body>
