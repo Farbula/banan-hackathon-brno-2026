@@ -21,7 +21,17 @@ body.hs-mode-own #hsrcOwn { display: block; }
 body.scen-hosp.hs-mode-own #groupSliders, body.scen-hosp.hs-mode-own #groupHead, body.scen-hosp.hs-mode-own #groupHead + .field-note,
 body.scen-hosp.hs-mode-own .presets-card { display: none; }
 
-/* ztrátový úsek dráhy je šrafovaný; jezdec a hodnota ve ztrátě jsou červené */
-input[type=range].over::-webkit-slider-thumb { background: #d64541; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.25); }
-input[type=range].over::-moz-range-thumb { background: #d64541; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.25); }
-label.row .val.over { background: rgba(214, 69, 65, 0.14); color: #b0302c; }
+/* výsledek hospodaření: hlavní číslo; ve ztrátě červená karta, při změně krátké bliknutí a šipka o kolik */
+.res-kpi { transition: background 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+.res-kpi.is-loss { background: #3a0f12; box-shadow: inset 0 0 0 2px #d64541; }
+.res-kpi.is-loss .l { color: #ff9a9c; }
+.res-kpi .v { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.res-delta { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; animation: res-pop 1.6s var(--ease) forwards; }
+.res-delta.up { background: rgba(94, 230, 154, 0.18); color: #5ee69a; }
+.res-delta.down { background: rgba(255, 122, 124, 0.2); color: #ff9a9c; }
+.res-kpi.flash-down { animation: res-flash-down 0.7s var(--ease); }
+.res-kpi.flash-up { animation: res-flash-up 0.7s var(--ease); }
+@keyframes res-pop { 0% { opacity: 0; transform: translateY(4px); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes res-flash-down { 0% { box-shadow: inset 0 0 0 3px #ff7a7c; } 100% { } }
+@keyframes res-flash-up { 0% { box-shadow: inset 0 0 0 3px #5ee69a; } 100% { } }
+@media (prefers-reduced-motion: reduce) { .res-delta, .res-kpi.flash-down, .res-kpi.flash-up { animation: none; } }

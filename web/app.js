@@ -1217,6 +1217,7 @@
     return { b, rate, p, r, w, last };
   }
 
+  const hospPrevRes = {};
   function renderScenHosp(h) {
     renderHsrc(h);
     const base = hospForecast(h, M.DEFAULTS), f = hospU(h, state.opt);
@@ -1251,10 +1252,18 @@
     document.getElementById("scenLede").innerHTML += ` Při zvoleném provozu skončí rok ${Y0} <b class="${cls(ops.r.result)}">${ops.r.result >= 0 ? "ziskem" : "ztrátou"} ${nf(0).format(Math.abs(ops.r.result) / 1e3)} mil. Kč</b>.`;
     document.getElementById("resultTitle").textContent = `Výsledek scénáře · ${h.short}`;
     const d = (a, b) => `<span class="${Math.abs(a - b) < 500 ? "" : cls(a - b)}">${Math.abs(a - b) < 500 ? "jako vyhláška" : dMil(a - b) + " proti vyhlášce"}</span>`;
+    // hlavní číslo: výsledek hospodaření 2027; ve ztrátě zčervená, při změně krátce ukáže, o kolik se pohnul
+    // změna od začátku tažení: série změn bez pauzy delší než 1,2 s se počítá jako jedna
+    const res = ops.r.result, resKey = "hospRes" + h.key, now = Date.now(), pr = hospPrevRes[resKey];
+    if (!pr || now - pr.t > 1200) hospPrevRes[resKey] = { base: pr ? pr.last : res, last: res, t: now };
+    else Object.assign(pr, { last: res, t: now });
+    const delta = res - hospPrevRes[resKey].base;
+    const fmtMil = (v) => `${v >= 0 ? "+" : "−"}${nf(0).format(Math.abs(v) / 1e3)} mil. Kč`;
     document.getElementById("scenKpis").innerHTML = [
-      kpi(`Úhrady pojišťoven ${Y0}`, `<span id="scenSaldo">${bn(f.t27, 2)}</span>`, `${d(f.t27, base.t27)}<br><span class="band-note">${pct(growth(f.t27, f.t25))} proti skutečnosti ${h.year}</span>`, "", "dark wide"),
-      kpi(`Výsledek hospodaření ${Y0}`, `<span class="${cls(ops.r.result)}">${ops.r.result >= 0 ? "+" : "−"}${nf(0).format(Math.abs(ops.r.result) / 1e3)} mil. Kč</span>`,
-        `${ops.last.year}: ${ops.last.result >= 0 ? "+" : "−"}${nf(0).format(Math.abs(ops.last.result) / 1e3)} mil. Kč · náklady ${Y0} ${bn(ops.r.costs, 2)}`),
+      kpi(`Výsledek hospodaření ${Y0}`, `<span id="hospResV" class="${cls(res)}">${fmtMil(res)}</span>` +
+        (Math.abs(delta) >= 500 ? `<span class="res-delta ${delta > 0 ? "up" : "down"}">${delta > 0 ? "▲" : "▼"} ${nf(0).format(Math.abs(delta) / 1e3)} mil.</span>` : ""),
+        `${res >= 0 ? "zisk" : "ztráta"} · ${ops.last.year}: ${fmtMil(ops.last.result)} · náklady ${Y0} ${bn(ops.r.costs, 2)}`, "", `dark wide res-kpi ${res < 0 ? "is-loss" : "is-profit"}${Math.abs(delta) >= 500 ? (delta > 0 ? " flash-up" : " flash-down") : ""}`),
+      kpi(`Úhrady pojišťoven ${Y0}`, `<span id="scenSaldo">${bn(f.t27, 2)}</span>`, `${d(f.t27, base.t27)}<br><span class="band-note">${pct(growth(f.t27, f.t25))} proti skutečnosti ${h.year}</span>`),
       kpi("Mzdy unesou růst nejvýš", ops.w == null ? "–" : `${nf(1).format(ops.w)} % ročně`,
         ops.w == null ? "ztráta i bez růstu mezd" : `${hsrcLabel()}: úhrady ${nf(1).format(ops.rate)} % ročně`, ops.w != null && ops.w < ops.rate ? "warn" : ""),
       kpi(`Úhrady ${Ym1}`, bn(f.t26, 2), d(f.t26, base.t26)),
@@ -1265,11 +1274,13 @@
       kpi(`Úhrady ${h.year}`, bn(f.t25, 2), "skutečnost z výroční zprávy"),
     ].join("");
     const fmtBn = (v) => bn(v, 2);
-    countTo(document.getElementById("scenSaldo"), "scenH" + h.key, f.t27, fmtBn);
+    countTo(document.getElementById("hospResV"), "resH" + h.key, res, fmtMil);
+    // spodní lišta (mobil): taky výsledek hospodaření
+    document.getElementById("scenBarL").textContent = `Výsledek ${Y0} · ${h.short}`;
     const bv = document.getElementById("scenBarV");
-    bv.className = "";
-    countTo(bv, "barH" + h.key, f.t27, fmtBn);
-    document.getElementById("scenBarD").textContent = Math.abs(dT) < 500 ? "jako vyhláška" : `${dMil(dT)} proti vyhlášce`;
+    bv.className = cls(res);
+    countTo(bv, "barR" + h.key, res, fmtMil);
+    document.getElementById("scenBarD").textContent = `${res >= 0 ? "zisk" : "ztráta"} · úhrady ${bn(f.t27, 2)}`;
   }
 
   // ------------------------------------------------------------ ověření
