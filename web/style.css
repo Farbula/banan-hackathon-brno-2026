@@ -842,3 +842,9 @@ body.printing td:first-child, body.printing th:first-child { min-width: 0; width
   .export > button.secondary span { display: none; }
   .export > button.secondary { padding: 10px; }
 }
+
+/* pásmo neistoty salda */
+.band-note { margin: 4px 0 10px; font-size: 13px; line-height: 1.45; opacity: 0.8; }
+.hero .band-note { color: rgba(255, 255, 255, 0.78); max-width: 560px; }
+.kpi .band-note { display: inline-block; margin: 4px 0 0; }
+.band-cell { white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
