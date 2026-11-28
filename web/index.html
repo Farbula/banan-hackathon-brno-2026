@@ -26,6 +26,7 @@
     <button data-tab="pojistovny">Srovnání pojišťoven</button>
     <button data-tab="scenare">Scénáře</button>
     <button data-tab="overeni">Ověření výpočtu</button>
+    <button data-tab="nemocnice">Nemocnice Brno</button>
     <button data-tab="metodika">Metodika a zdroje</button>
     <button data-tab="ai" class="ai-tab">✨ AI asistent</button>
   </nav>
@@ -136,6 +137,55 @@
       </div>
     </section>
 
+    <section id="nemocnice" class="tab">
+      <div class="banner warn" id="hospBanner"></div>
+      <div class="card">
+        <label class="row" style="max-width:420px">Nemocnice
+          <select id="hosp"></select>
+        </label>
+        <p class="hint" id="hospSource"></p>
+      </div>
+      <div class="kpis" id="hospKpis"></div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Úhrady pojišťoven: skutečnost 2025 a odhad 2026–2027</h2>
+          <p class="hint">Odhad: úhrady nemocnice rostou stejně jako segmenty „Nemocnice – akutní péče“ (vč. jednodenní péče) a „Centrové léky – nemocnice“ za celý systém. Mění se podle nastavení v záložce Scénáře.</p>
+          <div class="chart"><canvas id="chHospZp"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>Struktura výnosů 2025</h2>
+          <div class="chart"><canvas id="chHospRev"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Výpočet odhadu úhrad</h2>
+        <div class="tablewrap"><table id="hospCalc"></table></div>
+        <button id="hospToScen" class="secondary">Upravit růst nákladů v záložce Scénáře →</button>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Hospodaření 2023–2025</h2>
+          <div class="chart"><canvas id="chHospHist"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>Struktura nákladů 2025</h2>
+          <div class="tablewrap"><table id="hospCosts"></table></div>
+          <p class="hint" id="hospCostNote"></p>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Centra specializované péče (hrazeno z veřejného zdravotního pojištění)</h2>
+          <div class="tablewrap"><table id="hospCentres"></table></div>
+        </div>
+        <div class="card">
+          <h2>Vybrané ukazatele 2025</h2>
+          <div class="tablewrap"><table id="hospStats"></table></div>
+          <ul class="checks" id="hospNotes"></ul>
+        </div>
+      </div>
+    </section>
+
     <section id="metodika" class="tab">
       <div class="card prose" id="method"></div>
     </section>
@@ -170,6 +220,7 @@
 
   <script src="data.js"></script>
   <script src="model.js"></script>
+  <script src="hospitals.js"></script>
   <script src="app.js"></script>
   <script src="assistant.js"></script>
 </body>

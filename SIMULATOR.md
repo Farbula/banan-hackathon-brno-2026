@@ -25,12 +25,14 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 
 ```bash
 .venv/bin/python tools/build_data.py
+python3 tools/build_hospitals.py   # záložka Nemocnice Brno
 ```
 
 ## Soubory
 
 | Soubor | Obsah |
 | --- | --- |
+| `tools/build_hospitals.py` | CSV z `data/<nemocnice>/` (výroční zprávy nemocnic) → `web/hospitals.js` |
 | `tools/build_data.py` | Načtení sešitů, sjednocení segmentů, parametry MZ s odkazem na stránku zdroje → `web/data.js` |
 | `web/model.js` | Výpočet: prognóza 2027, výhled, backtest 2025 a 2026, kontrola proti MZ |
 | `web/app.js` | Stránka: přehled, struktury péče, srovnání pojišťoven, scénáře, ověření, metodika |
@@ -44,3 +46,7 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 - Test na roce 2025: chyba −1,1 % za systém (vlastní odhad MZ tehdy −2,3 %).
 - Kontrola plánu 2026: chyba −0,3 % proti plánům pojišťoven.
 - Ve všech sešitech dává součet segmentů přesně řádek „celkem“.
+
+## Záložka Nemocnice Brno
+
+Pohled nemocnice: úhrady od všech pojišťoven (výroční zpráva 2025) a odhad 2026–2027. Úhrady rostou stejně jako segmenty `nem` + `jpl` a `nem_cl` za celý systém (základ 2026 jako v prognóze, index ÚV 2027 vč. úprav ze Scénářů). Zatím jen FNUSA.
