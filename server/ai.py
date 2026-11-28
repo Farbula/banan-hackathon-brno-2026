@@ -1,0 +1,267 @@
+"""Volání Claude API.
+
+Pravidlo: AI nikdy nepočítá čísla. Jen
+  1) převede otázku na parametry scénáře (JSON), který spočítá ověřený model v prohlížeči,
+  2) slovy popíše čísla, která model spočítal,
+  3) vytěží tabulky z PDF důvodové zprávy (každé číslo se stránkou a citací).
+"""
+import base64
+import json
+from pathlib import Path
+
+import anthropic
+
+MODEL = "claude-opus-5-5"
+# při bezpečnostním odmítnutí API samo zopakuje dotaz na záložním modelu
+FALLBACK = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
+
+_client = None
+
+
+def client():
+    global _client
+    if _client is None:
+        _client = anthropic.Anthropic()  # ANTHROPIC_API_KEY z prostředí
+    return _client
+
+
+class AIError(Exception):
+    pass
+
+
+def _call(system, content, schema, effort="low", max_tokens=16000):
+    try:
+        resp = client().beta.messages.create(
+            model=MODEL,
+            max_tokens=max_tokens,
+            system=system,
+            messages=[{"role": "user", "content": content}],
+            output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
+            **FALLBACK,
+        )
+    except anthropic.AuthenticationError:
+        raise AIError("Chybí nebo je neplatný API klíč (ANTHROPIC_API_KEY).")
+    except anthropic.RateLimitError:
+        raise AIError("Překročen limit požadavků na API, zkuste to za chvíli.")
+    except anthropic.BadRequestError as e:
+        raise AIError(f"API odmítlo požadavek: {e.message}")
+    except anthropic.APIStatusError as e:
+        raise AIError(f"Chyba API ({e.status_code}): {e.message}")
+    except anthropic.APIConnectionError:
+        raise AIError("Nepodařilo se spojit s API (internet?).")
+    except TypeError as e:
+        # SDK bez nalezených přihlašovacích údajů hlásí TypeError ještě před odesláním
+        if "authentication" in str(e):
+            raise AIError("Chybí API klíč. Spusťte server s proměnnou ANTHROPIC_API_KEY.")
+        raise
+    if resp.stop_reason == "refusal":
+        raise AIError("Model požadavek odmítl.")
+    if resp.stop_reason == "max_tokens":
+        raise AIError("Odpověď byla příliš dlouhá a byla useknuta.")
+    text = next((b.text for b in resp.content if b.type == "text"), None)
+    if text is None:
+        raise AIError("Model nevrátil text.")
+    return json.loads(text)
+
+
+# ------------------------------------------------------------------ 1) otázka -> scénář
+def scenario(question, groups, sensitivity, insurers, current_ins):
+    schema = {
+        "type": "object",
+        "properties": {
+            "ins": {"type": "string", "enum": insurers, "description": "kód pojišťovny"},
+            "baseMode": {"type": "string", "enum": ["os", "zpp"]},
+            "incomeAdjPct": {"type": "number", "description": "úprava příjmů 2027 v %"},
+            "groupAdj": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "group": {"type": "string", "enum": groups},
+                        "pp": {"type": "number", "description": "změna růstu nákladů 2027 v procentních bodech"},
+                    },
+                    "required": ["group", "pp"],
+                    "additionalProperties": False,
+                },
+            },
+            "sensitivity": {"type": "array", "items": {"type": "string", "enum": [s["id"] for s in sensitivity]}},
+            "outlookIncomeAdjPct": {"type": "number", "description": "odchylka růstu příjmů 2028+ od růstu mezd v p. b."},
+            "interpretation": {"type": "string", "description": "jednou větou česky, jak jsi otázku pochopil"},
+            "unsupported": {"type": "string", "description": "co z otázky simulátor neumí, jinak prázdný řetězec"},
+        },
+        "required": ["ins", "baseMode", "incomeAdjPct", "groupAdj", "sensitivity", "outlookIncomeAdjPct", "interpretation", "unsupported"],
+        "additionalProperties": False,
+    }
+    sens_list = "\n".join(f"- {s['id']}: {s['label']} ({s['value']/1e6:+.1f} mld. Kč na saldo systému)" for s in sensitivity)
+    system = f"""Jsi analytik zdravotní pojišťovny. Převádíš otázky na parametry simulátoru dopadů úhradové vyhlášky 2027.
+Nic nepočítej, jen nastav parametry. Výchozí hodnoty jsou nulové / prázdné a baseMode "os".
+
+Pojišťovny (kód): 111 VZP, 201 VoZP, 205 ČPZP, 207 OZP, 209 ZPŠ, 211 ZPMV, 213 RBP, SZP = všechny zaměstnanecké, ALL = celý systém.
+Když otázka pojišťovnu nezmiňuje, použij aktuálně vybranou: {current_ins}.
+
+Skupiny péče pro groupAdj (o kolik procentních bodů se má změnit růst nákladů skupiny proti vyhlášce):
+{", ".join(groups)}
+Příklad: "nemocnice dostanou o 1 % víc" -> groupAdj [{{"group": "Nemocnice", "pp": 1}}].
+
+Rizika z citlivostní analýzy MZ, která lze zapnout (sensitivity):
+{sens_list}
+
+incomeAdjPct: "příjmy budou o 2 % nižší" -> -2. outlookIncomeAdjPct se týká jen let 2028–2029.
+baseMode "zpp" jen pokud uživatel chce vycházet čistě z plánů pojišťoven bez korekce MZ.
+Co simulátor neumí (např. jednotlivé nemocnice, změna hodnoty bodu konkrétní odbornosti), napiš do unsupported."""
+    return _call(system, question, schema, effort="low")
+
+
+# ------------------------------------------------------------------ 2) čísla -> odpověď
+def explain(question, scenario_obj, results):
+    schema = {
+        "type": "object",
+        "properties": {
+            "answer": {"type": "string", "description": "odpověď česky, 3–6 vět, jen s čísly ze vstupu"},
+            "highlights": {"type": "array", "items": {"type": "string"}, "description": "2–4 krátké body pro vedení"},
+        },
+        "required": ["answer", "highlights"],
+        "additionalProperties": False,
+    }
+    system = """Jsi analytik zdravotní pojišťovny a vysvětluješ výsledek simulace vedení.
+Používej VÝHRADNĚ čísla z dodaných výsledků, nic nedopočítávej a nevymýšlej. Částky uváděj v mld. Kč s jedním až dvěma desetinnými místy.
+Řekni, jak se změnilo saldo proti výchozí prognóze a co je hlavní příčinou. Pokud scénář obsahuje 'unsupported', zmiň to.
+Roky 2028–2029 označ jako výhled (model), ne vyhlášku."""
+    content = json.dumps({"otazka": question, "scenar": scenario_obj, "vysledky": results}, ensure_ascii=False)
+    return _call(system, content, schema, effort="low")
+
+
+# ------------------------------------------------------------------ 3) PDF -> tabulka parametrů
+EXTRACT_KEYS = {
+    "celkem": "I. Náklady na zdravotní služby celkem",
+    "stoma": "stomatologie / stomatologické služby (1.1)",
+    "pl": "praktičtí lékaři / praktické lékařství (1.2)",
+    "gyn": "gynekologie (1.3)",
+    "fyzio": "fyzioterapie (1.4)",
+    "komplement_celkem": "laboratoře a radiodiagnostika celkem (1.5)",
+    "lab": "z toho laboratoře (1.5.1)",
+    "rdg_only": "radiodiagnostika (1.5.2)",
+    "domaci": "domácí péče (1.6)",
+    "amb_spec_celkem": "ambulantní specializovaná péče VČETNĚ centrových léků (1.7)",
+    "as": "ambulantní specialisté BEZ centrových léků (1.7.0)",
+    "as_cl": "centrové léky v ambulanci (1.7.1)",
+    "dial": "hemodialýza (1.8)",
+    "soc": "pobytová zařízení / sociální služby (1.9)",
+    "nemocnice_celkem": "poskytovatelé akutní lůžkové péče celkem (2.1)",
+    "nem": "akutní lůžková péče BEZ centrových léků (2.1.1-3)",
+    "nem_cl": "centrové léky v nemocnicích (2.1.4)",
+    "nasl": "následná a dlouhodobá lůžková péče (2.2)",
+    "lazne": "lázně (3)",
+    "jpl": "jednodenní péče",
+    "doprava": "dopravní služba",
+    "zzs": "zdravotnická záchranná služba",
+    "leky": "léky na recept",
+    "zp": "zdravotnické prostředky na poukaz",
+    "zahr": "léčení v zahraničí",
+    "vratky": "vratky",
+    "ockovani": "očkovací látky",
+    "ostatni": "ostatní náklady",
+    "jine": "jiný řádek (ambulantní/lůžková péče celkem, fondy, celkové náklady systému...)",
+}
+
+
+def extract(pdf_bytes, filename):
+    schema = {
+        "type": "object",
+        "properties": {
+            "year": {"type": "integer", "description": "rok, na který vyhláška platí"},
+            "base_label": {"type": "string", "description": "popis výchozího sloupce, např. 'očekávaná skutečnost 2026'"},
+            "table_page": {"type": "integer"},
+            "income_total_mld": {"type": "number", "description": "očekávané příjmy systému v mld. Kč"},
+            "rows": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "key": {"type": "string", "enum": list(EXTRACT_KEYS)},
+                        "label": {"type": "string", "description": "název řádku přesně jako v dokumentu"},
+                        "base": {"type": "number", "description": "výchozí rok, tis. Kč"},
+                        "forecast": {"type": "number", "description": "rok vyhlášky, tis. Kč"},
+                    },
+                    "required": ["key", "label", "base", "forecast"],
+                    "additionalProperties": False,
+                },
+            },
+            "sensitivity": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "label": {"type": "string"},
+                        "value_mld": {"type": "number", "description": "+ zlepšení salda, - zhoršení, mld. Kč"},
+                        "page": {"type": "integer"},
+                    },
+                    "required": ["label", "value_mld", "page"],
+                    "additionalProperties": False,
+                },
+            },
+            "key_changes": {"type": "array", "items": {"type": "string"}, "description": "3–6 hlavních změn proti minulému roku podle textu dokumentu"},
+        },
+        "required": ["year", "base_label", "table_page", "income_total_mld", "rows", "sensitivity", "key_changes"],
+        "additionalProperties": False,
+    }
+    keys = "\n".join(f"- {k}: {v}" for k, v in EXTRACT_KEYS.items())
+    system = f"""Vytěž z důvodové zprávy k úhradové vyhlášce tabulku růstu nákladů po segmentech zdravotní péče.
+Každý řádek tabulky zařaď do jednoho klíče:
+{keys}
+Pravidla:
+- Čísla opiš přesně, v tis. Kč, bez zaokrouhlení (mezery v číslech jsou oddělovače tisíců).
+- base = sloupec výchozího roku (u tabulky se sloupci ZPP / očekávaná skutečnost / odhad použij očekávanou skutečnost), forecast = odhad pro rok vyhlášky.
+- Řádek, který v dokumentu není, vynech. Nic nedopočítávej.
+- sensitivity vyplň jen pokud dokument obsahuje citlivostní analýzu, jinak prázdné pole."""
+    content = [
+        {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": base64.b64encode(pdf_bytes).decode()}},
+        {"type": "text", "text": f"Soubor: {filename}. Vytěž tabulku podle pokynů."},
+    ]
+    return _call(system, content, schema, effort="high")
+
+
+# ------------------------------------------------------------------ porovnání s ručně ověřenými hodnotami
+def derive_segments(rows):
+    """Převede řádky z dokumentu na segmenty simulátoru (stejné definice jako build_data.py)."""
+    r = {}
+    for row in rows:
+        r.setdefault(row["key"], (row["base"], row["forecast"]))
+    seg = {k: v for k, v in r.items() if k not in ("komplement_celkem", "rdg_only", "amb_spec_celkem", "nemocnice_celkem", "celkem", "jine")}
+    if "komplement_celkem" in r and "lab" in r:
+        seg["rdg"] = (r["komplement_celkem"][0] - r["lab"][0], r["komplement_celkem"][1] - r["lab"][1])
+    elif "rdg_only" in r:
+        seg["rdg"] = r["rdg_only"]
+    if "as" not in seg and "amb_spec_celkem" in r and "as_cl" in r:
+        seg["as"] = (r["amb_spec_celkem"][0] - r["as_cl"][0], r["amb_spec_celkem"][1] - r["as_cl"][1])
+    if "nem" not in seg and "nemocnice_celkem" in r and "nem_cl" in r:
+        seg["nem"] = (r["nemocnice_celkem"][0] - r["nem_cl"][0], r["nemocnice_celkem"][1] - r["nem_cl"][1])
+    return seg, r.get("celkem")
+
+
+def compare(extracted, truth):
+    """truth = DATA.mz[rok] z web/data.js; vrací tabulku shod."""
+    seg, total = derive_segments(extracted["rows"])
+    out, ok, n = [], 0, 0
+    for k, t in truth["seg"].items():
+        if not t[0] and not t[1]:
+            continue
+        got = seg.get(k)
+        for i, col in enumerate(("base", "forecast")):
+            n += 1
+            match = got is not None and abs(got[i] - t[i]) < 1
+            ok += match
+            out.append({"key": k, "col": col, "truth": t[i], "ai": None if got is None else got[i], "match": match})
+    if total:
+        for i, col in enumerate(("base", "forecast")):
+            n += 1
+            match = abs(total[i] - truth["total"][i]) < 1
+            ok += match
+            out.append({"key": "celkem", "col": col, "truth": truth["total"][i], "ai": total[i], "match": match})
+    return {"rows": out, "matched": ok, "total": n, "segments": {k: list(v) for k, v in seg.items()}}
+
+
+def load_truth():
+    p = Path(__file__).resolve().parent.parent / "web" / "data.js"
+    txt = p.read_text(encoding="utf-8")
+    return json.loads(txt[txt.index("{"): txt.rindex("}") + 1])["mz"]

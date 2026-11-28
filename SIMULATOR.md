@@ -1,0 +1,46 @@
+# Simulátor dopadů úhradové vyhlášky
+
+Webová stránka pro výzvu VoZP na Hack jak Brno 2026. Ukazuje náklady na péči po segmentech pro každou pojišťovnu, prognózu 2027 podle ÚV 2027, výhled 2028–2029, srovnání pojišťoven, scénáře, ověření výpočtu na minulých letech a AI asistenta.
+
+## Spuštění (se serverem a AI)
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+export ANTHROPIC_API_KEY=...        # klíč z console.anthropic.com
+.venv/bin/uvicorn server.main:app --port 8765
+```
+
+Pak otevřít http://localhost:8765. Bez API klíče funguje všechno kromě záložky „AI asistent“.
+
+Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
+
+## AI asistent
+
+- **Zeptej se simulátoru:** otázka v češtině → AI vrátí parametry scénáře (JSON) → čísla spočítá `web/model.js` → AI je slovy popíše. AI sama nic nepočítá.
+- **Čtečka vyhlášky:** AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a citlivostní analýzu. U let 2025–2027 se výsledek porovná s ručně ověřenými hodnotami (počet shodných čísel). U roku 2027 lze simulátor přepočítat s vytěženými parametry.
+- Model `claude-opus-5-5`, strukturovaný výstup (JSON schéma), při odmítnutí automatický záložní model.
+
+## Přegenerování dat
+
+```bash
+.venv/bin/python tools/build_data.py
+```
+
+## Soubory
+
+| Soubor | Obsah |
+| --- | --- |
+| `tools/build_data.py` | Načtení sešitů, sjednocení segmentů, parametry MZ s odkazem na stránku zdroje → `web/data.js` |
+| `web/model.js` | Výpočet: prognóza 2027, výhled, backtest 2025 a 2026, kontrola proti MZ |
+| `web/app.js` | Stránka: přehled, struktury péče, srovnání pojišťoven, scénáře, ověření, metodika |
+| `web/assistant.js` | Záložka AI asistent (dotazy a čtečka vyhlášky) |
+| `server/main.py` | FastAPI: obsluhuje `web/` a `/api/scenario`, `/api/explain`, `/api/extract` |
+| `server/ai.py` | Volání Claude API, JSON schémata, porovnání vytěžených čísel |
+
+## Ověřené výsledky
+
+- Prognóza 2027 za celý systém: 583,66 mld. Kč, shodně s důvodovou zprávou MZ.
+- Test na roce 2025: chyba −1,1 % za systém (vlastní odhad MZ tehdy −2,3 %).
+- Kontrola plánu 2026: chyba −0,3 % proti plánům pojišťoven.
+- Ve všech sešitech dává součet segmentů přesně řádek „celkem“.
