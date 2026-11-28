@@ -71,6 +71,9 @@ Nemocnica má takmer 40 zdravotníckych pracovísk a viac ako 20 špecializovan�
 - Dotácie: NPŽP úspory energie Pekařská a Výstavní 425 562 270 Kč; IROP modernizácia urgentného príjmu 75 000 000 Kč; NPO rehabilitácia po kritickom ochorení 44 550 931 Kč; ďalšie IROP a JMK projekty
 - Rezidenčné miesta (dotácia MZ): 15 533 676 Kč
 
+## Poznámka ku kvalite dát
+V `fnusa-naklady-2025.csv` dávajú jednotlivé položky súčet 6 958 807 059 Kč, kým uvedený celok je 7 001 116 916 Kč (rozdiel 42 309 857 Kč). Podiely v % dávajú 100 %, takže jedna suma je pravdepodobne zle prevzatá – najskôr „Ostatné nakupované služby“ (119 mil. Kč nezodpovedá uvedeným 2,3 %). Pred použitím overiť v PDF.
+
 ## Čo v správe chýba
 Správa neuvádza rozpis podľa jednotlivých poisťovní (VZP, ZPMV, OZP…), DRG skupín ani výkonov. Ďalšie zdroje:
 - Zmluvy VZP s FNUSA: https://www.vzp.cz/poskytovatele/smluvni-vztahy/smlouvy-s-poskytovateli-zdravotnich-sluzeb/00159816/72056000
