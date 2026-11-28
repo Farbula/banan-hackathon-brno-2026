@@ -103,7 +103,7 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [ ] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
 - [x] posuvník výhľadu nákladov ukazuje hodnotu a dopad (matkurbel-cmd)
 - [ ] **AI: každé kliknutie na vzorovú otázku pridá ďalšie okno odpovede.** Nechať len poslednú odpoveď, staršie zbaliť, alebo pridať „Vymazat“.
-
+## scenare pre nemocnice dorobit
 ---
 
 ## 4. Ďalšie nápady
