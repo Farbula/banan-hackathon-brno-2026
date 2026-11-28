@@ -1077,8 +1077,9 @@
   const HSRC = [
     { k: "acute", name: "Růst úhrady za péči podle smlouvy", unit: "% ročně", min: 0, max: 10, step: 0.1 },
     { k: "cl", name: "Růst úhrady centrových léků", unit: "% ročně", min: -5, max: 15, step: 0.1 },
-    { k: "cap", name: "Péči navíc platí plně do", unit: "% objemu", min: 0, max: 10, step: 0.5 },
   ];
+  // posuvníky úvazků, objemu péče, proplacení péče navíc, mezd na úvazek a stropu plně hrazené péče
+  // jsou pryč: model (web/hospital.js) s nimi počítá ve výchozí poloze (objem beze změny, mzdy jako úhrady)
   document.getElementById("hsrcOwn").innerHTML = HSRC.map((s) => `<label class="row hop-row">${s.name} <span class="val" id="hs_${s.k}v"></span>
       <span class="field-note" id="hs_${s.k}n"></span>
       <input type="range" id="hs_${s.k}" min="${s.min}" max="${s.max}" step="${s.step}"></label>`).join("");
@@ -1116,7 +1117,6 @@
       document.getElementById(`hs_${x.k}n`).textContent = {
         acute: "Dohodnutý růst úhrady akutní péče (DRG, paušály, individuální dohody) proti roku " + h.year + ".",
         cl: h.centreDrugs == null ? "Výroční zpráva centrové léky zvlášť neuvádí." : "Centrové léky se proplácejí v ceně nákupu: jak roste úhrada, roste i náklad.",
-        cap: "Kolik péče nad sjednaný objem pojišťovna zaplatí v plné výši. Nad touto hranicí platí jen podíl z posuvníku „Péči navíc pojišťovny proplatí“.",
       }[x.k];
     });
     const f = hospU(h, state.opt);
@@ -1129,10 +1129,6 @@
         : chip("Zdroj", "smlouva s pojišťovnou"));
   }
   const HOP = [
-    { k: "wage", name: "Mzdy a odvody na úvazek", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
-    { k: "fte", name: "Počet úvazků", unit: "%", min: -5, max: 10, step: 0.5, mark: 0 },
-    { k: "vol", name: "Objem péče (hospitalizace)", unit: "%", min: -5, max: 10, step: 0.5, mark: 0 },
-    { k: "pay", name: "Péči navíc pojišťovny proplatí", unit: "%", min: 0, max: 100, step: 5 },
     { k: "mat", name: "Ceny léků a zdravotnického materiálu", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
     { k: "opx", name: "Energie a ostatní provoz", unit: "% ročně", min: 0, max: 12, step: 0.1, mark: "uhr" },
     { k: "orev", name: "Ostatní výnosy (granty, lékárna, služby)", unit: "% ročně", min: -10, max: 15, step: 0.1, mark: "uhr" },
@@ -1204,7 +1200,7 @@
       vol: (hosp ? `${nf(0).format(hosp.v)} ${hosp.unit} v roce ${h.year}${src(hosp)}${cmi ? `, case-mix ${nf(0).format(cmi.v)}${src(cmi)}` : ""}. ` : "") +
         "Víc péče = víc léků a materiálu; vyhláška počítá s objemem bez změny. Péče navíc bez dalších úvazků znamená přesčasy, úvazky nastavte zvlášť.",
       pay: "Za péči nad objem, se kterým počítá vyhláška, pojišťovny platí obvykle jen zčásti (regulační omezení, smlouvy). Při poklesu objemu nemocnice přijde o úhradu celou.",
-      mat: `Léky a zdravotnický materiál ${h.year}: ${bn(b.material, 2)}${b.splitKnown ? "" : " (FN Brno je uvádí v jednom řádku i s energiemi)"}. Rostou i s objemem péče.`,
+      mat: `Léky a zdravotnický materiál ${h.year}: ${bn(b.material, 2)}${b.splitKnown ? "" : " (FN Brno je uvádí v jednom řádku i s energiemi)"}.`,
       opx: `Energie, služby, odpisy, opravy a ostatní ${h.year}: ${bn(b.energy + b.other, 2)}.`,
       orev: `Granty, lékárna, služby mimo pojištění a další výnosy ${h.year}: ${bn(b.otherRev, 2)}.`,
     };
@@ -1216,7 +1212,7 @@
     document.getElementById("hospOpsMore").innerHTML =
       `Šrafovaný úsek = nemocnice by v roce ${Y0} skončila ve ztrátě, když ostatní posuvníky necháte, jak jsou. Bez šrafování = v celém rozsahu bez ztráty. ` +
       `Náklady ve výchozí poloze rostou stejně jako úhrada za péči podle ${state.hsrc.mode === "uv" ? "vyhlášky" : state.hsrc.mode === "ins" ? insName(state.hsrc.ins) : "smlouvy"}. ` +
-      `Péče navíc a její proplacení se projeví jen při změně objemu péče. Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.`;
+      `Centrové léky pojišťovny proplácejí v ceně nákupu, výsledek nemění.`;
     HOP.forEach((s) => {
       const el = document.getElementById("hop_" + s.k), v = p[s.k];
       if (document.activeElement !== el) el.value = v;
