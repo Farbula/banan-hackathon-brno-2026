@@ -909,13 +909,15 @@
     // bez animace, jinak by se do PDF dostaly napůl nakreslené grafy
     const anim = window.Chart ? Chart.defaults.animation : null;
     if (window.Chart) Chart.defaults.animation = false;
+    // grafy se vykreslí v šířce stránky A4 (Chart.js bere velikost z kontejneru), pak teprve tisk
+    document.body.classList.add("printing");
     if (mode === "all") document.body.classList.add("print-all");
     // každou záložku vykreslíme viditelnou, aby grafy měly správnou velikost
     tabs.forEach((id) => { document.getElementById(id).classList.add("active"); RENDERERS[id](); });
     Object.values(charts).forEach((c) => c && c.resize && c.resize());
     const done = () => {
       window.removeEventListener("afterprint", done);
-      document.body.classList.remove("print-all");
+      document.body.classList.remove("print-all", "printing");
       if (window.Chart) Chart.defaults.animation = anim;
       document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === active));
       render();
@@ -933,7 +935,17 @@
   document.addEventListener("click", (e) => { if (!pdfMenu.hidden && !e.target.closest(".export")) { pdfMenu.hidden = true; pdfBtn.setAttribute("aria-expanded", "false"); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pdfMenu.hidden) { pdfMenu.hidden = true; pdfBtn.focus(); } });
   // grafy přizpůsobit šířce stránky i při tisku přes Ctrl+P
-  window.addEventListener("beforeprint", () => Object.values(charts).forEach((c) => c && c.resize && c.resize()));
+  // tisk přes Ctrl+P (bez tlačítka): grafy přepočítat na šířku stránky a po tisku vrátit
+  window.addEventListener("beforeprint", () => {
+    if (document.body.classList.contains("printing")) return; // řeší exportPdf
+    document.body.classList.add("printing", "printing-ctrlp");
+    Object.values(charts).forEach((c) => c && c.resize && c.resize());
+  });
+  window.addEventListener("afterprint", () => {
+    if (!document.body.classList.contains("printing-ctrlp")) return;
+    document.body.classList.remove("printing", "printing-ctrlp");
+    Object.values(charts).forEach((c) => c && c.resize && c.resize());
+  });
 
   window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře

@@ -617,6 +617,9 @@ html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
 .export-menu button:hover, .export-menu button:focus-visible { background: var(--accent-soft); outline: none; }
 .export-menu .hint { margin: 4px 10px 6px; font-size: 12px; }
 .print-head { display: none; }
+body.printing main { width: 700px; max-width: 700px; margin: 0; padding: 0; }
+body.printing .grid2 { grid-template-columns: minmax(0, 1fr); }
+body.printing .chart { height: 240px; }
 
 @media print {
   @page { size: A4; margin: 14mm 12mm; }
@@ -633,8 +636,14 @@ html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
   .print-head .meta b { color: #1d1d1f; }
   .card, .kpi, .hero, .result-card { box-shadow: none !important; border: 1px solid #ccc !important; background: #fff !important; break-inside: avoid; page-break-inside: avoid; }
   .hero, .hero * { color: #1d1d1f !important; }
-  .grid2 { grid-template-columns: 1fr 1fr !important; }
+  .grid2 { grid-template-columns: minmax(0, 1fr) !important; }
+  main { width: 700px !important; margin: 0 !important; }
   .chart { height: 240px !important; }
+  /* pojistka: plátno grafu nikdy nepřeteče kartu a nezdeformuje se */
+  .chart canvas { max-width: 100% !important; height: auto !important; }
+  /* dlouhé tabulky a texty se smí zalomit přes stránku, jinak by po nadpisu zůstala prázdná stránka */
+  .card:has(.tablewrap), .card.prose, .card:has(table) { break-inside: auto; page-break-inside: auto; }
+  tr { break-inside: avoid; }
   .tablewrap { overflow: visible !important; }
   th { position: static !important; }
   .tab { animation: none !important; }
