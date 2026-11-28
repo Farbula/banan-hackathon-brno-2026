@@ -1,14 +1,14 @@
 /* ============================================================ tokens */
 :root {
-  --bg: #fff6d8; /* jemná banánová krémová */
+  --bg: #ffe788; /* banánová žlutá */
   --card: #ffffff;
   --ink: #1d1d1f;
   --ink-2: #3a3a3c;
   --muted: #6e6e73;
-  --faint: #9a917a;
+  --faint: #7a6c45;
   --line: rgba(120, 90, 0, 0.1);
-  --fill: #fdf6e1;
-  --fill-2: #f7ebc4;
+  --fill: #fff6d2;
+  --fill-2: #ffeaa0;
 
   /* banánový akcent: žlutá pro plochy a rámečky, text na žluté vždy tmavý */
   --accent: #f5b800;
@@ -44,8 +44,8 @@ body {
   font-family: var(--font);
   /* krémově žluté pozadí: teplá záře nahoře, banánový vzor */
   background:
-    radial-gradient(70% 50% at 85% 0%, rgba(255, 212, 59, 0.38) 0%, rgba(255, 212, 59, 0) 70%),
-    radial-gradient(60% 45% at 0% 30%, rgba(255, 228, 140, 0.35) 0%, rgba(255, 228, 140, 0) 70%),
+    radial-gradient(70% 50% at 85% 0%, rgba(255, 212, 59, 0.7) 0%, rgba(255, 212, 59, 0) 70%),
+    radial-gradient(60% 45% at 0% 30%, rgba(255, 244, 200, 0.6) 0%, rgba(255, 244, 200, 0) 70%),
     url("img/pattern-accent.svg") 0 0 / 720px 720px,
     url("img/pattern-light.svg") 0 0 / 240px 240px,
     var(--bg);
@@ -67,7 +67,7 @@ b, strong { font-weight: 600; }
 /* ============================================================ header */
 .topbar {
   position: sticky; top: 0; z-index: 50;
-  background: rgba(255, 246, 216, 0.8);
+  background: rgba(255, 231, 136, 0.82);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--line);
@@ -122,7 +122,7 @@ nav button {
   cursor: pointer; white-space: nowrap;
   transition: background 0.2s var(--ease), color 0.2s var(--ease);
 }
-nav button:hover { color: var(--ink); background: rgba(245, 184, 0, 0.14); }
+nav button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.55); }
 nav button.active { background: var(--ink); color: #fff; }
 nav button.ai-tab.active { background: var(--grad); color: var(--banan-ink); }
 /* vedlejší záložky (jak počítáme) jsou tišší, oddělené čárkou */
