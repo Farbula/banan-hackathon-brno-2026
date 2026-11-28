@@ -14,27 +14,27 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 
 Čo sme našli pri prechádzaní stránky:
 
-- [ ] **Scénáre sú príliš dlhé na scrollovanie.** Výsledok je hore a ovládanie pod ním, takže pri posúvaní posuvníka výsledok nevidno.
+- [x] **Scénáre sú príliš dlhé na scrollovanie.** Výsledok je hore a ovládanie pod ním, takže pri posúvaní posuvníka výsledok nevidno.
   → Na počítači dať ovládanie vľavo a výsledok vpravo, prilepený. Na mobile dať saldo do lišty na spodku obrazovky.
-- [ ] **Výber „Výchozí základ 2026“ je žargón** („Plán ZPP 2026 korigovaný na očekávanou skutečnost“).
+- [x] **Výber „Výchozí základ 2026“ je žargón** („Plán ZPP 2026 korigovaný na očekávanou skutečnost“).
   → Prepínač s dvoma jasnými voľbami, napr. „Podle MZ (doporučeno)“ / „Plán pojišťoven“, a krátke vysvetlenie pod ním.
-- [ ] **7 záložiek je veľa a nemajú jasné poradie.** Hlavný príbeh je Přehled → Scénáře → Pojišťovny.
+- [x] **7 záložiek je veľa a nemajú jasné poradie.** Hlavný príbeh je Přehled → Scénáře → Pojišťovny.
   → Hlavné záložky nechať, „Ověření výpočtu“ a „Metodika“ dať vizuálne bokom ako „Jak počítáme“.
-- [ ] **Nie je jasné, že výber poisťovne hore mení všetky záložky.**
+- [x] **Nie je jasné, že výber poisťovne hore mení všetky záložky.**
   → Pri zmene krátko zvýrazniť zmenené čísla a v nadpisoch kariet uvádzať, pre koho to platí.
-- [ ] **Chýba vysvetlenie, prečo vychádza saldo tak, ako vychádza.**
+- [x] **Chýba vysvetlenie, prečo vychádza saldo tak, ako vychádza.**
   → Pridať „mostíkový“ graf: saldo 2026 → + príjmy → − náklady po skupinách → − fondy → saldo 2027.
-- [ ] **Zmena čísla nie je vidieť.**
+- [x] **Zmena čísla nie je vidieť.**
   → Plynulá animácia čísel pri zmene posuvníka alebo poisťovne.
-- [ ] **Scenár sa nedá poslať ďalej.**
+- [x] **Scenár sa nedá poslať ďalej.**
   → Uložiť nastavenie do odkazu (URL), tlačidlo „Kopírovat odkaz“. Porota si otvorí presne náš scenár.
-- [ ] **Emoji v kontrolách a v záložke AI** (✅ ⚠️ ✨) pôsobia lacno.
+- [x] **Emoji v kontrolách a v záložke AI** (✅ ⚠️ ✨) pôsobia lacno.
   → Nahradiť jednotnými značkami alebo farebnými bodkami.
 - [ ] **Na záverečnú kontrolu:**
-  - mobil (375 px)
-  - kontrast textu (WCAG AA)
-  - ovládanie klávesnicou
-  - žiadne vodorovné scrollovanie
+  - [x] mobil (375 px)
+  - [ ] kontrast textu (WCAG AA)
+  - [ ] ovládanie klávesnicou
+  - [x] žiadne vodorovné scrollovanie
 
 **Pravidlo:** nemeníme ID prvkov v `index.html`, `app.js` na ne nadväzuje.
 
