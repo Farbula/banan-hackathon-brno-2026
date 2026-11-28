@@ -1258,7 +1258,7 @@
     });
     document.body.classList.toggle("no-ins", noIns);
     // Srovnání pojišťoven ukazuje všechny pojišťovny, Metodika na pojišťovně nezávisí: výběr tam nedává smysl
-    document.body.classList.toggle("no-picker", active === "pojistovny" || active === "metodika");
+    document.body.classList.toggle("no-picker", active === "pojistovny" || active === "metodika" || active === "ai");
     sel.disabled = noIns;
     const fn = RENDERERS[active];
     if (fn) fn();
