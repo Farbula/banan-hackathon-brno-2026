@@ -108,6 +108,7 @@ Model (`web/model.js`) a dáta (`web/data.js`) meníme len v úlohe 2, nie pri d
 
 ### 3.2 Blokery pre demo
 **Kto:** _________
+- [x] **Demo režim AI bez API kľúča a bez internetu** (Legersky0): pripravené odpovede s živými číslami z modelu, rozbor „čo keby“ otázok, čítačka ukáže overené hodnoty. Popis v `SIMULATOR.md` → „Demo režim“. Živá AI sa použije sama, keď je kľúč.
 - [ ] **AI raz spustiť naostro s API kľúčom.** Doteraz bola testovaná len bez kľúča, falošným klientom. Chyba v schéme by vyskočila až pred porotou. Zaberie to asi 10 minút a pár centov.
 - [ ] **Nasadiť na verejnú adresu** (napr. Render alebo Railway), aby porota mohla stránku otvoriť. API kľúč dať len do nastavení servera, nikdy do repa. Do prezentácie pridať QR kód.
 - [ ] **Obmedziť AI na verejnej adrese.** Dnes server nemá žiadny limit a ktokoľvek s odkazom by míňal naše kredity. Pridať limit otázok za minútu na IP a denný strop.

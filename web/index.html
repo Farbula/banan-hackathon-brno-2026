@@ -15,7 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Chart.js je v projektu, aby grafy šly i bez internetu (demo) -->
+  <script src="vendor/chart.umd.min.js"></script>
 </head>
 <body>
   <div class="app">
@@ -23,19 +24,22 @@
     <div class="side-brand">
       <img class="logo" src="img/logo-icon.svg" alt="Banán">
       <div class="side-name"><b>Simulátor ÚV</b><span>Tým Banán</span></div>
-      <span class="pro">2027</span>
     </div>
-    <button type="button" class="side-ins" id="sideIns" aria-label="Změnit pojišťovnu">
-      <span class="side-ins-l">Pojišťovna</span>
-      <span class="side-ins-v"><span class="ins-code" id="sideInsCode">201</span><b id="sideInsName">VoZP</b></span>
-      <span class="side-ins-c">Změnit</span>
-    </button>
+    <div class="side-ins-wrap">
+      <button type="button" class="side-ins" id="sideIns" aria-label="Změnit pojišťovnu" aria-haspopup="listbox" aria-expanded="false" aria-controls="sideMenu">
+        <span class="side-ins-l">Pojišťovna</span>
+        <span class="side-ins-v"><span class="ins-code" id="sideInsCode">201</span><b id="sideInsName">VoZP</b></span>
+        <span class="side-ins-c">Změnit</span>
+      </button>
+      <div class="ins-menu side-menu" id="sideMenu" role="listbox" aria-label="Pojišťovna" hidden></div>
+    </div>
     <nav id="tabs" aria-label="Hlavní menu">
-      <button data-tab="prehled" class="active"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.7.7 0 0 1-.7.7H3.2a.7.7 0 0 1-.7-.7z"/><path d="M6.4 13.7V9.4h3.2v4.3"/></svg><span class="lbl">Přehled</span></button>
+      <div class="nav-label">Dopady vyhlášky</div>
+      <button data-tab="prehled" class="active"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.2 8 2.8l5.5 4.4V13a.7.7 0 0 1-.7.7H3.2a.7.7 0 0 1-.7-.7z"/><path d="M6.4 13.7V9.4h3.2v4.3"/></svg><span class="lbl">Pojišťovny</span></button>
+      <button data-tab="nemocnice"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13.5V5.2L8 2.5l5.5 2.7v8.3"/><path d="M1.5 13.5h13"/><path d="M8 5.3v3.4M6.3 7h3.4"/><path d="M6.6 13.5v-2.6h2.8v2.6"/></svg><span class="lbl">Nemocnice</span></button>
       <button data-tab="scenare"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg><span class="lbl">Scénáře</span></button>
       <button data-tab="pojistovny"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.5V8.5M6.7 13.5V3.5M10.3 13.5V6.5M14 13.5v-3"/></svg><span class="lbl">Srovnání pojišťoven</span></button>
       <button data-tab="struktury"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 14 5.7 8 8.9 2 5.7z"/><path d="m2 8.3 6 3.2 6-3.2"/><path d="m2 10.8 6 3.2 6-3.2"/></svg><span class="lbl">Struktury péče</span></button>
-      <button data-tab="nemocnice"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 13.5V5.2L8 2.5l5.5 2.7v8.3"/><path d="M1.5 13.5h13"/><path d="M8 5.3v3.4M6.3 7h3.4"/><path d="M6.6 13.5v-2.6h2.8v2.6"/></svg><span class="lbl">Nemocnice</span></button>
       <div class="nav-label">Jak počítáme</div>
       <button data-tab="overeni" class="quiet"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="m5.6 8.2 1.7 1.7 3.2-3.5"/></svg><span class="lbl">Ověření výpočtu</span></button>
       <button data-tab="metodika" class="quiet"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5h7a2 2 0 0 1 2 2v9h-7a2 2 0 0 1-2-2z"/><path d="M3.5 11.5a2 2 0 0 1 2-2h7"/></svg><span class="lbl">Metodika a zdroje</span></button>
@@ -62,7 +66,19 @@
   <main>
     <div class="page-head">
       <div class="title-row">
-        <h1 id="pageTitle">Přehled</h1>
+        <h1 id="pageTitle">Pojišťovny</h1>
+        <div class="page-actions">
+        <div class="export import">
+          <button type="button" class="secondary" id="impBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V2.5M4.8 5.7 8 2.5l3.2 3.2"/><path d="M2.5 11v1.6c0 .5.4.9.9.9h9.2c.5 0 .9-.4.9-.9V11"/></svg><span>Import</span></button>
+          <div class="export-menu import-menu" id="impMenu" role="menu" hidden>
+            <button type="button" role="menuitem" data-imp="file">Nahrát soubor…</button>
+            <p class="hint">Scénář (.json), parametry vyhlášky MZ (.json jako <code>data/mz/uv2027.json</code>) nebo indexy segmentů (.csv).</p>
+            <button type="button" role="menuitem" data-imp="tpl-csv">Stáhnout vzor indexů (.csv)</button>
+            <button type="button" role="menuitem" data-imp="tpl-json">Stáhnout aktuální scénář (.json)</button>
+            <button type="button" role="menuitem" data-imp="reset" id="impReset" hidden>Vrátit původní data</button>
+          </div>
+          <input type="file" id="impFile" accept=".json,.csv,application/json,text/csv" hidden>
+        </div>
         <div class="export">
           <button type="button" class="secondary" id="pdfBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7 8 10.2 11.2 7"/><path d="M2.5 11v1.6c0 .5.4.9.9.9h9.2c.5 0 .9-.4.9-.9V11"/></svg><span>Export PDF</span></button>
           <div class="export-menu" id="pdfMenu" role="menu" hidden>
@@ -71,8 +87,17 @@
             <p class="hint">Otevře se tisk prohlížeče, zvolte „Uložit jako PDF“.</p>
           </div>
         </div>
+        </div>
       </div>
+      <div class="banner ok" id="impStatus" role="status" hidden></div>
       <p class="sub">Kolik bude péče stát, kdo to zaplatí a jestli na to budou peníze. ÚV 2025 → 2027, výhled do 2029.</p>
+      <div class="scen-mode" id="scenModeBar">
+        <span class="scen-mode-l" id="scenModeLabel">Scénář pro</span>
+        <div class="segmented" id="scenModeSeg" role="radiogroup" aria-labelledby="scenModeLabel">
+          <button type="button" role="radio" data-mode="ins">Pojišťovnu</button>
+          <button type="button" role="radio" data-mode="hosp">Nemocnici</button>
+        </div>
+      </div>
       <div class="ins-picker" id="insPicker">
         <div class="ins-head"><span class="ins-label" id="insPickLabel">Zobrazit pojišťovnu</span><span class="ins-hint">čísla na celé stránce se přepočítají</span></div>
         <div class="ins-chips" id="insChips" role="radiogroup" aria-labelledby="insPickLabel"></div>
@@ -171,20 +196,21 @@
               </select>
               <span class="field-note">MZ vezme rozpočet pojišťoven na rok 2026 a opraví ho na to, kolik se letos skutečně utratí. „Plán pojišťoven“ je jejich rozpočet bez opravy. Doporučujeme „Podle MZ“, stejně počítá ministerstvo.</span>
             </div>
-            <label class="row">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
+            <label class="row ins-only">Příjmy 2027 oproti predikci MZ <span class="val" id="incVal">0 %</span>
               <input type="range" id="incAdj" min="-3" max="3" step="0.1" value="0">
               <span class="impact" id="incImp"></span>
             </label>
-            <h3>Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)</h3>
+            <h3 id="groupHead">Rychlejší nebo pomalejší růst nákladů než ve vyhlášce (p. b.)</h3>
+            <p class="field-note hosp-only">Nemocnice dostane víc, když úhrady akutní péče nebo centrových léků porostou rychleji, než počítá vyhláška. Stejné nastavení se promítne i do scénáře pojišťoven.</p>
             <div id="groupSliders"></div>
             <button id="reset" class="secondary">Vrátit výchozí nastavení</button>
           </div>
-          <div class="card">
+          <div class="card ins-only">
             <h2><span class="step">3</span>Zapněte rizika a příležitosti</h2>
             <p class="hint">Citlivostní analýza z důvodové zprávy k ÚV 2027 (str. 8–10). Zapnuté položky se promítnou do salda.</p>
             <div id="sensList"></div>
           </div>
-          <div class="card">
+          <div class="card ins-only">
             <h2><span class="step">4</span>Výhled 2028–2029</h2>
             <p class="hint">Pro tyto roky vyhláška ještě není, dopočítává je model.</p>
             <label class="row">Růst nákladů ročně <span class="val" id="outVal">jako ÚV 2027</span>
@@ -320,7 +346,7 @@
     </section>
   </main>
   <div class="scen-bar" id="scenBar" aria-hidden="true">
-    <div><div class="l">Saldo 2027</div><b id="scenBarV"></b></div>
+    <div><div class="l" id="scenBarL">Saldo 2027</div><b id="scenBarV"></b></div>
     <span class="d" id="scenBarD"></span>
     <button class="btn-light" id="scenBarGo">Detail</button>
   </div>
@@ -335,6 +361,7 @@
   <script src="model.js"></script>
   <script src="hospitals.js"></script>
   <script src="app.js"></script>
+  <script src="demo.js"></script>
   <script src="assistant.js"></script>
   </div>
   </div>

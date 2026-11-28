@@ -166,7 +166,16 @@ h1 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.15; }
   align-items: center; gap: 1px 8px; width: 100%; margin: 0 0 14px; padding: 10px 12px;
   border: 0; border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: var(--ink);
   box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(120, 90, 0, 0.06);
-  transition: box-shadow 0.2s var(--ease), transform 0.15s var(--ease);
+  max-height: 80px; overflow: hidden;
+  transition: box-shadow 0.2s var(--ease), transform 0.25s var(--ease), opacity 0.25s var(--ease),
+    max-height 0.3s var(--ease), margin 0.3s var(--ease), padding 0.3s var(--ease);
+}
+/* dokud je výběr pod nadpisem vidět, karta je schovaná (sbalí se, menu se posune nahoru) */
+body.picker-in-view .side-ins {
+  max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0;
+  opacity: 0; transform: translateY(-6px); pointer-events: none; visibility: hidden;
+  transition: box-shadow 0.2s var(--ease), transform 0.25s var(--ease), opacity 0.2s var(--ease),
+    max-height 0.3s var(--ease), margin 0.3s var(--ease), padding 0.3s var(--ease), visibility 0s linear 0.3s;
 }
 .side-ins:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(120, 90, 0, 0.2), 0 6px 14px rgba(150, 110, 0, 0.12); }
 .side-ins-l { grid-area: l; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
@@ -568,6 +577,8 @@ html[data-look="plain"] body { background: var(--bg); }
 html[data-look="plain"] .topbar { background: rgba(246, 245, 241, 0.85); }
 html[data-look="plain"] .sidebar { background: rgba(255, 255, 255, 0.7); }
 html[data-look="plain"] #tabs button:hover { background: rgba(0, 0, 0, 0.04); }
+/* aktivní položka při najetí myší: pozadí zesvětlí, proto text a ikona černé */
+html[data-look="plain"] #tabs button.active:not(.ai-tab):hover, html[data-look="plain"] #tabs button.active:not(.ai-tab):hover .ico { color: var(--ink); }
 html[data-look="plain"] .card { box-shadow: var(--shadow); }
 html[data-look="plain"] .hero { background: #0d0e14; }
 html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
@@ -724,7 +735,6 @@ html[data-look="plain"] tr.seg:hover td { background: #fafaf7; }
 }
 
 /* AI: vysvětli a zdůvodni */
-.tab > .askThis { display: block; margin: 16px 0 0 auto; }
 .msg .expl h4 { margin: 10px 0 4px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
 #whyCard .ask select { flex: 0 0 auto; }
 /* po skoku z tlačítka „Zeptat se AI“ nesmí nadpis karty zmizet pod lepící hlavičkou */
@@ -833,6 +843,14 @@ body.printing td:first-child, body.printing th:first-child { min-width: 0; width
     margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid #ccc;
   }
   footer { padding: 8px 0 0 !important; font-size: 10px; break-before: avoid; break-inside: avoid; }
+  /* PDF bez rámečků: karty, dlaždice, hero a pruhy jen jako obsah na bílém pozadí */
+  .card, .kpi, .kpis > *, .hero, .result-card, .banner, .tablewrap, .print-head, .hero-stat, .mini, .minis > *,
+  details, .glossary, .sens, .chart, .print-img, .tab[data-print-title]::before {
+    border: 0 !important; box-shadow: none !important; outline: 0 !important; border-radius: 0 !important;
+  }
+  .card { padding: 6px 0 10px !important; margin-bottom: 10px !important; }
+  .kpi { padding: 4px 0 !important; }
+  .banner { padding: 4px 0 !important; background: none !important; }
 }
 
 
@@ -848,3 +866,82 @@ body.printing td:first-child, body.printing th:first-child { min-width: 0; width
 .hero .band-note { color: rgba(255, 255, 255, 0.78); max-width: 560px; }
 .kpi .band-note { display: inline-block; margin: 4px 0 0; }
 .band-cell { white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* Srovnání pojišťoven: tabulka ukazuje všechny, výběr nahoře je zbytečný; vybírá se klikem na řádek */
+body.no-picker #insPicker, body.no-picker .side-ins, body.no-picker .top-ins, body.no-picker .ins-menu { display: none; }
+tr.pick { cursor: pointer; }
+tr.pick td { transition: background 0.15s var(--ease); }
+tr.pick:hover td { background: var(--accent-soft); }
+tr.pick:hover td:first-child { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--card); box-shadow: inset 3px 0 0 var(--banan-yellow), -6px 0 0 var(--card); }
+tr.pick.sel td { background: var(--banan-ink) !important; color: #fff; }
+tr.pick.sel td:first-child { background: var(--banan-ink) !important; box-shadow: inset 3px 0 0 var(--banan-yellow), -6px 0 0 var(--card); }
+tr.pick.sel td.pos { color: #5ee69a; } tr.pick.sel td.neg { color: #ff9a9c; }
+tr.pick.sel .band-cell { color: rgba(255, 255, 255, 0.6); }
+
+/* Scénáře: přepínač Pojišťovna / Nemocnice nad výběrem */
+.scen-mode { display: none; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+body.on-scen .scen-mode { display: flex; }
+body.on-scen .scen-mode + .ins-picker, body.on-scen .scen-mode ~ .ins-picker { margin-top: 12px; }
+.scen-mode-l { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.scen-mode .segmented { margin-top: 0; background: rgba(255, 255, 255, 0.55); box-shadow: 0 0 0 1px var(--line); }
+/* režim nemocnice: jen posuvníky, které úhrady nemocnice ovlivňují */
+.hosp-only { display: none; }
+body.scen-hosp .hosp-only { display: block; }
+body.scen-hosp .ins-only { display: none; }
+body.scen-hosp #groupSliders label.row:not([data-hosp]) { display: none; }
+body.scen-hosp #groupSliders { display: flex; flex-direction: column; }
+body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
+
+/* rozbalovací seznam pod kartou v sidebaru (počítač) */
+.side-ins-wrap { position: relative; }
+.side-ins[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--banan-yellow), 0 6px 14px rgba(150, 110, 0, 0.12); }
+.side-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% - 8px); z-index: 80;
+  max-height: calc(100vh - 160px); overflow-y: auto; padding: 6px; border-radius: 14px; background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 18px 44px rgba(13, 14, 20, 0.22);
+  animation: menuIn 0.18s var(--ease);
+}
+.side-menu[hidden] { display: none; }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.side-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px;
+  background: transparent; font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+}
+.side-menu button:hover, .side-menu button:focus-visible { background: var(--fill); outline: none; box-shadow: none; }
+.side-menu button[aria-selected="true"] { background: var(--banan-ink); color: #fff; }
+.side-menu button[aria-selected="true"] .ins-code { background: var(--banan-yellow); color: var(--banan-ink); }
+.side-menu button[aria-selected="true"] small { color: rgba(255, 255, 255, 0.6); }
+.side-menu .ins-code {
+  flex: none; min-width: 34px; text-align: center; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+  background: var(--banan-ink); color: var(--banan-yellow); font-variant-numeric: tabular-nums;
+}
+.side-menu .ins-code.agg { background: var(--fill-2); color: var(--banan-ink); }
+.side-menu .nm { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.side-menu b { font-family: var(--font-display); font-size: 14px; }
+.side-menu small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-menu .ins-menu-sep { height: 1px; margin: 4px 8px; background: var(--line); }
+
+@media print {
+  /* slovníček v PDF rozbalený, bez ikonky + */
+  .glossary summary::after { display: none; }
+  .glossary dl { margin-top: 10px; }
+}
+
+/* indikátor přípravy PDF (na obrazovce, do tisku nejde) */
+.pdf-wait {
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 200;
+  padding: 10px 16px; border-radius: 999px; background: var(--banan-ink, #0d0e14); color: #fff;
+  font-size: 14px; font-weight: 600; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+@media print { .pdf-wait { display: none !important; } }
+
+/* import vedle exportu */
+.page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.import-menu { min-width: 290px; }
+.import-menu code { font-size: 11px; }
+#impBtn.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
+#impStatus { margin: 10px 0 0; }
+
+/* demo režim AI asistenta */
+.demo-badge { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(245, 190, 0, 0.22); color: var(--ink); }
+.demo-sugg { margin-top: 10px; }
