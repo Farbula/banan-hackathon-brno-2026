@@ -224,7 +224,99 @@ window.HOSPITALS = {
   "notes": [
    "Výroční zpráva neuvádí rozpad úhrad podle jednotlivých pojišťoven.",
    "Část úhrad za centrové léky je odhadnuta podle nákladů na léky pro specializovaná centra."
-  ]
+  ],
+  "ops": {
+   "hospitalizace": {
+    "label": "Hospitalizace",
+    "unit": "pacientů",
+    "page": "75",
+    "values": {
+     "2023": 31065,
+     "2024": 30906,
+     "2025": 32384
+    }
+   },
+   "luzka": {
+    "label": "Lůžka",
+    "unit": "lůžek",
+    "page": "75",
+    "values": {
+     "2023": 894,
+     "2024": 890,
+     "2025": 874
+    }
+   },
+   "oblozenost": {
+    "label": "Obložnost lůžek",
+    "unit": "%",
+    "page": "75",
+    "values": {
+     "2023": 75.75,
+     "2024": 75.94,
+     "2025": 76.96
+    }
+   },
+   "alos": {
+    "label": "Průměrná ošetřovací doba",
+    "unit": "dne",
+    "page": "75",
+    "values": {
+     "2023": 6.68,
+     "2024": 6.54,
+     "2025": 6.47
+    }
+   },
+   "zamestnanci": {
+    "label": "Zaměstnanci (fyzické osoby)",
+    "unit": "osob",
+    "page": "62",
+    "values": {
+     "2023": 3395,
+     "2024": 3535,
+     "2025": 3593
+    }
+   },
+   "plat": {
+    "label": "Průměrný plat",
+    "unit": "Kč měsíčně",
+    "page": "63",
+    "values": {
+     "2023": 58492,
+     "2024": 65185,
+     "2025": 66755
+    }
+   },
+   "plat_lekari": {
+    "label": "Průměrný plat lékaře",
+    "unit": "Kč měsíčně",
+    "page": "63",
+    "values": {
+     "2023": 99978,
+     "2024": 118802,
+     "2025": 123750
+    }
+   },
+   "plat_sestry": {
+    "label": "Průměrný plat sestry",
+    "unit": "Kč měsíčně",
+    "page": "63",
+    "values": {
+     "2023": 59613,
+     "2024": 63712,
+     "2025": 63745
+    }
+   },
+   "mzdovy_fond": {
+    "label": "Mzdový fond",
+    "unit": "tis. Kč",
+    "page": "63",
+    "values": {
+     "2023": 2071940,
+     "2024": 2355772,
+     "2025": 2483259
+    }
+   }
+  }
  },
  "FNBRNO": {
   "key": "FNBRNO",
@@ -384,7 +476,147 @@ window.HOSPITALS = {
   "notes": [
    "Výroční zpráva neuvádí rozpad úhrad podle jednotlivých pojišťoven ani pohledávky vůči ZP zvlášť.",
    "Centrové léky nejsou ve zprávě samostatně (jsou ve spotřebě materiálu), odhad proto roste celý indexem akutní péče."
-  ]
+  ],
+  "ops": {
+   "hospitalizace": {
+    "label": "Hospitalizace",
+    "unit": "pacientů",
+    "page": "34",
+    "values": {
+     "2023": 69779,
+     "2024": 71383,
+     "2025": 69763
+    }
+   },
+   "luzka": {
+    "label": "Lůžka",
+    "unit": "lůžek",
+    "page": "34",
+    "values": {
+     "2023": 1663,
+     "2024": 1681,
+     "2025": 1651
+    }
+   },
+   "oblozenost": {
+    "label": "Obložnost lůžek",
+    "unit": "%",
+    "page": "34",
+    "values": {
+     "2023": 68.7,
+     "2024": 69.4,
+     "2025": 70.4
+    }
+   },
+   "alos": {
+    "label": "Průměrná ošetřovací doba",
+    "unit": "dne",
+    "page": "34",
+    "values": {
+     "2023": 5.7,
+     "2024": 5.7,
+     "2025": 5.7
+    }
+   },
+   "uvazky": {
+    "label": "Úvazky (přepočtené)",
+    "unit": "úvazků",
+    "page": "31",
+    "values": {
+     "2023": 5873.74,
+     "2024": 5991.92,
+     "2025": 6139.19
+    }
+   },
+   "uvazky_lekari": {
+    "label": "Úvazky lékařů",
+    "unit": "úvazků",
+    "page": "31",
+    "values": {
+     "2023": 1035.74,
+     "2024": 1068.39,
+     "2025": 1104.54
+    }
+   },
+   "uvazky_sestry": {
+    "label": "Úvazky sester",
+    "unit": "úvazků",
+    "page": "31",
+    "values": {
+     "2023": 2846.34,
+     "2024": 2900.16,
+     "2025": 2953.64
+    }
+   },
+   "plat": {
+    "label": "Průměrný plat",
+    "unit": "Kč měsíčně",
+    "page": "33",
+    "values": {
+     "2023": 58681,
+     "2024": 64957,
+     "2025": 67491
+    }
+   },
+   "plat_lekari": {
+    "label": "Průměrný plat lékaře",
+    "unit": "Kč měsíčně",
+    "page": "33",
+    "values": {
+     "2023": 102930,
+     "2024": 121192,
+     "2025": 123241
+    }
+   },
+   "plat_sestry": {
+    "label": "Průměrný plat sestry",
+    "unit": "Kč měsíčně",
+    "page": "33",
+    "values": {
+     "2023": 55401,
+     "2024": 59227,
+     "2025": 61402
+    }
+   },
+   "mzdovy_fond": {
+    "label": "Mzdový fond",
+    "unit": "tis. Kč",
+    "page": "31",
+    "values": {
+     "2023": 4136137,
+     "2024": 4670767,
+     "2025": 4972080
+    }
+   },
+   "nadcasy": {
+    "label": "Přesčasy",
+    "unit": "hodin",
+    "page": "32",
+    "values": {
+     "2023": 447727,
+     "2024": 491331,
+     "2025": 524328
+    }
+   },
+   "ambulantne": {
+    "label": "Ambulantní vyšetření",
+    "unit": "vyšetření",
+    "page": "33",
+    "values": {
+     "2023": 1263769,
+     "2024": 1267990,
+     "2025": 1266702
+    }
+   },
+   "operacie": {
+    "label": "Operace",
+    "unit": "operací",
+    "page": "35",
+    "values": {
+     "2025": 32352
+    }
+   }
+  }
  },
  "MOU": {
   "key": "MOU",
@@ -566,7 +798,131 @@ window.HOSPITALS = {
   "notes": [
    "Výroční zpráva neuvádí rozpad úhrad podle jednotlivých pojišťoven ani pohledávky vůči ZP zvlášť.",
    "Část úhrad za centrové léky je odhadnuta podle nákladů na centrové léky."
-  ]
+  ],
+  "ops": {
+   "hospitalizace": {
+    "label": "Hospitalizace",
+    "unit": "hospitalizací",
+    "page": "20",
+    "values": {
+     "2022": 8952,
+     "2023": 8432,
+     "2024": 8577,
+     "2025": 8482
+    }
+   },
+   "luzka": {
+    "label": "Lůžka",
+    "unit": "lůžek",
+    "page": "20",
+    "values": {
+     "2022": 220,
+     "2023": 220,
+     "2024": 220,
+     "2025": 220
+    }
+   },
+   "oblozenost": {
+    "label": "Obložnost lůžek",
+    "unit": "%",
+    "page": "20",
+    "values": {
+     "2022": 63,
+     "2023": 62,
+     "2024": 57,
+     "2025": 56
+    }
+   },
+   "alos": {
+    "label": "Průměrná ošetřovací doba",
+    "unit": "dne",
+    "page": "20",
+    "values": {
+     "2022": 6.6,
+     "2023": 6.7,
+     "2024": 6.2,
+     "2025": 6.3
+    }
+   },
+   "case_mix": {
+    "label": "Case-mix (CMI)",
+    "unit": "bodů",
+    "page": "21",
+    "values": {
+     "2022": 10904.25,
+     "2023": 10415.75,
+     "2024": 9529.77,
+     "2025": 9012.13
+    }
+   },
+   "operacie": {
+    "label": "Operace",
+    "unit": "operací",
+    "page": "20",
+    "values": {
+     "2022": 5637,
+     "2023": 5552,
+     "2024": 5605,
+     "2025": 5646
+    }
+   },
+   "ambulantne": {
+    "label": "Ambulantní vyšetření",
+    "unit": "vyšetření",
+    "page": "20",
+    "values": {
+     "2022": 537897,
+     "2023": 578103,
+     "2024": 560879,
+     "2025": 575479
+    }
+   },
+   "uvazky": {
+    "label": "Úvazky (přepočtené)",
+    "unit": "úvazků",
+    "page": "24",
+    "values": {
+     "2024": 1055.88,
+     "2025": 1086.31
+    }
+   },
+   "plat": {
+    "label": "Průměrný plat",
+    "unit": "Kč měsíčně",
+    "page": "26",
+    "values": {
+     "2024": 72432,
+     "2025": 77171
+    }
+   },
+   "plat_lekari": {
+    "label": "Průměrný plat lékaře",
+    "unit": "Kč měsíčně",
+    "page": "27",
+    "values": {
+     "2024": 123130,
+     "2025": 128955
+    }
+   },
+   "plat_sestry": {
+    "label": "Průměrný plat sestry",
+    "unit": "Kč měsíčně",
+    "page": "27",
+    "values": {
+     "2024": 66445,
+     "2025": 71959
+    }
+   },
+   "mzdovy_fond": {
+    "label": "Mzdový fond",
+    "unit": "tis. Kč",
+    "page": "29",
+    "values": {
+     "2024": 918128,
+     "2025": 1005971
+    }
+   }
+  }
  },
  "NOC": {
   "key": "NOC",
@@ -726,6 +1082,37 @@ window.HOSPITALS = {
    "NOC Brno nemá vlastní účetnictví ani výroční zprávu: čísla jsou součtem tří členských nemocnic za celé nemocnice, ne jen za onkologii.",
    "Centrové léky jsou součet MOÚ a FNUSA; FN Brno je ve zprávě samostatně neuvádí, její úhrady rostou indexem akutní péče.",
    "Náklady FNUSA obsahují nevysvětlený rozdíl 42,3 mil. Kč mezi položkami a celkem (viz data/fnusa)."
-  ]
+  ],
+  "ops": {
+   "hospitalizace": {
+    "label": "Hospitalizace",
+    "unit": "pacientů",
+    "page": "součet členů",
+    "values": {
+     "2023": 109276,
+     "2024": 110866,
+     "2025": 110629
+    }
+   },
+   "luzka": {
+    "label": "Lůžka",
+    "unit": "lůžek",
+    "page": "součet členů",
+    "values": {
+     "2023": 2777,
+     "2024": 2791,
+     "2025": 2745
+    }
+   },
+   "mzdovy_fond": {
+    "label": "Mzdový fond",
+    "unit": "tis. Kč",
+    "page": "součet členů",
+    "values": {
+     "2024": 7944667,
+     "2025": 8461310
+    }
+   }
+  }
  }
 };

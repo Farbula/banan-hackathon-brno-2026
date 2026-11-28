@@ -39,6 +39,11 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="premium.css">
+<<<<<<< HEAD
+=======
+  <link rel="stylesheet" href="hover.css">
+  <link rel="stylesheet" href="hospital.css">
+>>>>>>> d4a291b (Scénáře pro nemocnici: provoz nemocnice, hranice vyhlášky, výsledek hospodaření)
   <link rel="stylesheet" href="chat.css">
   <!-- Chart.js je v projektu, aby grafy šly i bez internetu (demo) -->
   <script src="vendor/chart.umd.min.js"></script>
@@ -250,6 +255,11 @@
             <div id="groupSliders"></div>
             <button id="reset" class="secondary">Vrátit výchozí nastavení</button>
           </div>
+          <div class="card hosp-only" id="hospOpsCard">
+            <h2><span class="step">3</span>Provoz nemocnice <span id="hospOpsYears"></span></h2>
+            <p class="hint" id="hospOpsHint"></p>
+            <div id="hospOps"></div>
+          </div>
           <div class="card ins-only">
             <h2><span class="step">3</span>Zapněte rizika a příležitosti</h2>
             <p class="hint">Citlivostní analýza z důvodové zprávy k ÚV 2027 (str. 8–10). Zapnuté položky se promítnou do salda.</p>
@@ -420,6 +430,7 @@
   </script>
   <script src="model.js"></script>
   <script src="hospitals.js"></script>
+  <script src="hospital.js"></script>
   <script src="app.js"></script>
   <script src="demo.js"></script>
   <script src="assistant.js"></script>

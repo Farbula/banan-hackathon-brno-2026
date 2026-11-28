@@ -1,0 +1,18 @@
+/* ============================================================ provoz nemocnice ve Scénářích
+   Čárkovaná hranice na posuvníku = růst, který ještě pokryje úhradová vyhláška. */
+.rng-wrap { position: relative; display: block; padding-top: 26px; }
+.rng-wrap input[type=range] { margin-top: 0; }
+.vy-mark {
+  position: absolute; top: 20px; bottom: -6px; width: 0; pointer-events: none;
+  left: calc(11px + (100% - 22px) * var(--p, 0));
+  border-left: 2px dashed rgba(13, 14, 20, 0.55);
+}
+.vy-mark i {
+  position: absolute; top: -2px; left: 0; transform: translate(-50%, -100%); white-space: nowrap;
+  font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink-2);
+  background: var(--card, #fff); padding: 0 4px; border-radius: 4px;
+}
+.hop-row { margin: 26px 0 22px; }
+.hop-row .field-note { display: block; margin: 4px 0 6px; font-weight: 400; }
+#hospOpsCard .hint b { color: var(--ink); }
+@media print { .vy-mark { display: none; } }

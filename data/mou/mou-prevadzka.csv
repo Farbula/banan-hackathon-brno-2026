@@ -1,0 +1,39 @@
+rok,ukazovatel,hodnota,jednotka,strana,poznamka
+2022,hospitalizace,8952,hospitalizácie,20,
+2023,hospitalizace,8432,hospitalizácie,20,
+2024,hospitalizace,8577,hospitalizácie,20,
+2025,hospitalizace,8482,hospitalizácie,20,
+2022,luzka,220,lôžka,20,z toho 20 intenzívnych
+2023,luzka,220,lôžka,20,
+2024,luzka,220,lôžka,20,
+2025,luzka,220,lôžka,20,
+2022,oblozenost,63,%,20,
+2023,oblozenost,62,%,20,
+2024,oblozenost,57,%,20,
+2025,oblozenost,56,%,20,
+2022,alos,6.6,dni,20,
+2023,alos,6.7,dni,20,
+2024,alos,6.2,dni,20,
+2025,alos,6.3,dni,20,
+2022,case_mix,10904.25,body CMI,21,
+2023,case_mix,10415.75,body CMI,21,
+2024,case_mix,9529.77,body CMI,21,
+2025,case_mix,9012.13,body CMI,21,
+2022,operacie,5637,operácie,20,
+2023,operacie,5552,operácie,20,
+2024,operacie,5605,operácie,20,z toho robotické 419
+2025,operacie,5646,operácie,20,z toho robotické 552
+2022,ambulantne,537897,vyšetrenia,20,ambulantné ošetrenia vyšetrenia a konzultácie
+2023,ambulantne,578103,vyšetrenia,20,
+2024,ambulantne,560879,vyšetrenia,20,
+2025,ambulantne,575479,vyšetrenia,20,
+2024,uvazky,1055.88,úväzky,24,priemerný prepočítaný počet
+2025,uvazky,1086.31,úväzky,24,
+2024,plat,72432,Kč/mesiac,26,priemerná hrubá mesačná mzda
+2025,plat,77171,Kč/mesiac,26,
+2024,plat_lekari,123130,Kč/mesiac,27,
+2025,plat_lekari,128955,Kč/mesiac,27,
+2024,plat_sestry,66445,Kč/mesiac,27,všeobecné sestry
+2025,plat_sestry,71959,Kč/mesiac,27,
+2024,mzdovy_fond,918127818,Kč,29,mzdové fondy bez ostatných osobných nákladov
+2025,mzdovy_fond,1005970929,Kč,29,
