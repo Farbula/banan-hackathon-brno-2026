@@ -1102,7 +1102,7 @@
     // počkat na vykreslení grafů (bez animace), pak otevřít tisk
     // Grafy do tisku jako obrázky: Chart.js při přepnutí do tisku mění velikost plátna a stihne ho
     // vymazat dřív, než se překreslí, takže v PDF by grafy chyběly. Obrázek se už nemění.
-    requestAnimationFrame(() => requestAnimationFrame(() => { snapshotCharts(); window.print(); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { snapshotCharts(); keepTogether(); window.print(); }));
   }
   pdfBtn.onclick = (e) => {
     e.stopPropagation();
@@ -1128,7 +1128,19 @@
     });
     document.body.classList.add("has-snapshots");
   }
+  // Karta s tabulkou, která se vejde na jednu stránku A4, se v tisku nerozdělí (class keep).
+  // Delší tabulky se zalomit musí. Výška stránky A4 bez okrajů je asi 1015 px, necháme rezervu.
+  function keepTogether() {
+    const PAGE = 1010; // i při mírném přestřelení Chrome kartu prostě zalomí (avoid je jen přání)
+    document.querySelectorAll("main .card").forEach((c) => {
+      if (!c.querySelector("table") || !c.offsetHeight) return;
+      if (c.offsetHeight < PAGE) { c.classList.add("keep"); return; }
+      // karta je delší než stránka: aspoň každou tabulku, která se na stránku vejde, nechat celou
+      c.querySelectorAll(".tablewrap").forEach((w) => w.offsetHeight < PAGE && w.classList.add("keep"));
+    });
+  }
   function clearSnapshots() {
+    document.querySelectorAll("main .keep").forEach((c) => c.classList.remove("keep"));
     document.querySelectorAll("img.print-img").forEach((i) => i.remove());
     document.body.classList.remove("has-snapshots");
   }
