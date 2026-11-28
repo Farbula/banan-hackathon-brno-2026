@@ -127,3 +127,17 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [ ] **Nemocnice** (#22): odhad úhrad je zjednodušený, pripraviť obhajobu a zvážiť rozpätie aj pre nemocnice.
 - [ ] **Export scenára do CSV** pre vedenie poisťovne (PDF už je).
 - [ ] **Náhľad odkazu:** obrázok a popis pre zdieľanie (Open Graph), aby odkaz poslaný porote vyzeral dobre v Teams, Slacku či e-maile.
+
+---
+
+## 5. Hypotéza: simulátor pre lekárov (po hackathone)
+
+**Kto:** Peter (+ kto chce)
+**Návrh:** [`docs/navrh-lekari.md`](docs/navrh-lekari.md) · diskusia v issue „Hypotéza: simulátor pre lekárov“
+
+Rozšíriť simulátor z vedenia poisťovní a nemocníc aj na lekárov: **kedy narazím na strop úhrady** (PURO, maximálna úhrada), **koľko mi výkon prinesie za hodinu práce** a **mám na plán dosť ľudí**. Nie „AI odporučí najvýnosnejšie zákroky“, to je eticky aj právne problém.
+
+- [ ] **Fáza 0:** krátky rozhovor s 2–3 lekármi, či ich to naozaj zaujíma
+- [ ] prepísať vzorec PURO a maximálnej úhrady z finálnej ÚV 2027 a jeden príklad prepočítať ručne
+- [ ] do prezentácie jeden slajd „Čo ďalej“ s mockupom Limitomera
+- [ ] až potom kód: Limitomer pre jednu odbornosť (2–3 dni)
