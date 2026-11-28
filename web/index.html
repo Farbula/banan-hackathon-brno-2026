@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="premium.css">
+  <link rel="stylesheet" href="chat.css">
   <!-- Chart.js je v projektu, aby grafy šly i bez internetu (demo) -->
   <script src="vendor/chart.umd.min.js"></script>
 </head>
@@ -356,29 +357,31 @@
     </section>
 
     <section id="ai" class="tab">
-      <div id="aiStatus" class="banner"></div>
-      <div class="card" id="whyCard">
-        <h2>Vysvětli a zdůvodni</h2>
-        <p class="hint">Zeptejte se, proč něco v simulátoru vychází, jak se to počítá nebo odkud jsou data. AI dostane obsah vybrané části stránky a metodiku a odpoví jen z nich, včetně zdroje.</p>
-        <div class="examples" id="whyExamples"></div>
-        <div class="ask">
-          <select id="whySection"></select>
-          <textarea id="whyQ" rows="2" placeholder="Např.: Co jsou standardizovaní pojištěnci a proč mění náklady na pojištěnce?"></textarea>
-          <button id="whyAsk" class="primary">Vysvětlit</button>
-        </div>
-        <div id="whyLog"></div>
-      </div>
-      <div class="grid2">
-        <div class="card">
-          <h2>Zeptej se simulátoru</h2>
-          <p class="hint">AI převede otázku na parametry scénáře. Čísla počítá ověřený model simulátoru, ne AI. AI je pak jen popíše.</p>
-          <div class="examples" id="aiExamples"></div>
-          <div class="ask">
-            <textarea id="aiQ" rows="3" placeholder="Např.: Co když nemocnice dostanou o 1 % víc a vstoupí léky na Alzheimera? Jak dopadne VoZP?"></textarea>
-            <button id="aiAsk" class="primary">Zeptat se</button>
+      <div class="card chat" id="whyCard">
+        <div class="chat-head">
+          <div class="chat-title">
+            <img class="cavatar" src="img/logo-icon.svg" alt="" aria-hidden="true">
+            <div><h2>AI asistent</h2><span class="chat-status" id="aiStatus">Připojuji…</span></div>
           </div>
-          <div id="aiLog"></div>
+          <div class="chat-tools">
+            <label class="chat-ctx">Kontext <select id="whySection" aria-label="Část stránky, ze které AI odpovídá"></select></label>
+            <button type="button" class="secondary" id="chatNew">Nový chat</button>
+          </div>
         </div>
+        <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="Konverzace s AI asistentem">
+          <div class="chat-empty" id="chatEmpty">
+            <h3>Na co se chcete zeptat?</h3>
+            <p>Proč něco vychází, jak to počítáme, nebo „co když“. Na „co když“ AI nastaví scénář a čísla spočítá ověřený model simulátoru, ne AI.</p>
+            <div class="chat-starters" id="chatStarters"></div>
+          </div>
+        </div>
+        <form class="chat-compose" id="chatForm">
+          <textarea id="chatQ" rows="1" placeholder="Napište otázku…" aria-label="Otázka pro AI asistenta"></textarea>
+          <button type="submit" id="chatSend" class="chat-send" aria-label="Odeslat" disabled><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button>
+        </form>
+        <p class="chat-foot" id="chatFoot">Enter odešle, Shift+Enter nový řádek. Odpovědi vycházejí jen z obsahu simulátoru a metodiky.</p>
+      </div>
+      <div class="reader-row">
         <div class="card">
           <h2>Čtečka vyhlášky</h2>
           <p class="hint">AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a riziko z citlivostní analýzy. U let 2025–2027 výsledek porovnáme s ručně ověřenými hodnotami.</p>
