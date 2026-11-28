@@ -22,6 +22,18 @@ Jen statická stránka bez AI: `cd web && python3 -m http.server 8765`.
 - **Čtečka vyhlášky:** AI vytěží z PDF důvodové zprávy tabulku růstu po segmentech a citlivostní analýzu. U let 2025–2027 se výsledek porovná s ručně ověřenými hodnotami (počet shodných čísel). U roku 2027 lze simulátor přepočítat s vytěženými parametry.
 - Model `claude-opus-5-5`, strukturovaný výstup (JSON schéma), při odmítnutí automatický záložní model.
 
+## Demo režim (bez API klíče a bez internetu)
+
+Když server neběží nebo nemá `ANTHROPIC_API_KEY`, AI asistent se sám přepne do demo režimu (`web/demo.js`) a označí to štítkem „Demo režim“. Stačí i statická stránka: `cd web && python3 -m http.server 8765`.
+
+- **Vysvětli a zdůvodni:** asi 20 připravených otázek (saldo, rozpětí, standardizovaní pojištěnci, indexy, příjmy, výhled, přesnost…). Čísla v odpovědích počítá živě model pro vybranou pojišťovnu a scénář. Vlastní otázka se přiřadí podle klíčových slov (česky i slovensky), jinak nabídne podobné otázky.
+- **Zeptej se simulátoru:** jednoduchý rozbor věty: pojišťovna, skupina péče, číslo v % / p. b. / mld., příjmy, výhled, rizika MZ (Alzheimer, e-žádanka…). Scénář spočítá model stejně jako s AI.
+- **Čtečka vyhlášky:** u zabudovaných důvodových zpráv ukáže ručně ověřené hodnoty z `data/mz/`. Vlastní PDF potřebuje živou AI.
+- Když živá AI za běhu selže (síť, kredit), odpověď se vezme z demo režimu.
+- Chart.js je v `web/vendor/`, grafy fungují i bez internetu.
+
+Novou otázku přidáte do pole `FAQ` v `web/demo.js` (`keys` = kmeny slov bez diakritiky, `a` = funkce, která vrací odpověď z živých čísel).
+
 ## Přegenerování dat
 
 ```bash

@@ -940,3 +940,7 @@ body.scen-hosp #groupSliders [data-group="Nemocnice"] { order: -1; }
 .import-menu code { font-size: 11px; }
 #impBtn.drop { box-shadow: 0 0 0 2px var(--banan-yellow, #ffd43b); }
 #impStatus { margin: 10px 0 0; }
+
+/* demo režim AI asistenta */
+.demo-badge { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(245, 190, 0, 0.22); color: var(--ink); }
+.demo-sugg { margin-top: 10px; }
