@@ -107,12 +107,171 @@
     render();
   };
 
-  document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => {
-    document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("active", x === b));
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === b.dataset.tab));
+  // ------------------------------------------------------------ výběr pojišťovny (čipy pod nadpisem)
+  const chipsEl = document.getElementById("insChips");
+  const shortName = (i) => (i === "ALL" ? "Všechny" : i === "SZP" ? "Zaměstnanecké" : insName(i));
+  const subName = (i) => (i === "ALL" ? "celý systém" : i === "SZP" ? "6 pojišťoven" : i);
+  ["ALL", "SZP", ...D.insurers].forEach((i, n) => {
+    if (n === 2) chipsEl.insertAdjacentHTML("beforeend", '<span class="ins-sep" aria-hidden="true"></span>');
+    chipsEl.insertAdjacentHTML("beforeend",
+      `<button type="button" role="radio" class="ins-chip${i.length === 3 ? "" : " agg"}" data-ins="${i}"><span class="ins-code">${subName(i)}</span><b>${shortName(i)}</b></button>`);
+  });
+  function pickIns(i) {
+    if (i === state.ins) return;
+    sel.value = i;
+    sel.onchange();
+  }
+  chipsEl.addEventListener("click", (e) => { const b = e.target.closest("[data-ins]"); if (b) pickIns(b.dataset.ins); });
+
+  // nemocnice: stejné čipy, jen jiný seznam (záložka Nemocnice)
+  const HOSPS = window.HOSPITALS || {};
+  const hospChipsEl = document.getElementById("hospChips");
+  Object.values(HOSPS).forEach((x) => hospChipsEl.insertAdjacentHTML("beforeend",
+    `<button type="button" role="radio" class="ins-chip hosp" data-hosp="${x.key}" title="${x.name}"><span class="ins-code">${x.name}</span><b>${x.short}</b></button>`));
+  function pickHosp(k) {
+    if (k === state.hosp) return;
+    const hs = document.getElementById("hosp");
+    hs.value = k; hs.onchange();
+  }
+  hospChipsEl.addEventListener("click", (e) => { const b = e.target.closest("[data-hosp]"); if (b) pickHosp(b.dataset.hosp); });
+  const isHospTab = () => document.querySelector(".tab.active").id === "nemocnice";
+
+  // šipky vlevo/vpravo přepínají jako u přepínače
+  [[chipsEl, "ins", () => state.ins, pickIns], [hospChipsEl, "hosp", () => state.hosp, pickHosp]].forEach(([el, key, cur, pick]) =>
+    el.addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      const all = [...el.querySelectorAll(`[data-${key}]`)];
+      let k = all.findIndex((x) => x.dataset[key] === cur());
+      k = e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (k + (e.key === "ArrowRight" ? 1 : -1) + all.length) % all.length;
+      e.preventDefault(); pick(all[k].dataset[key]); all[k].focus();
+    }));
+  function paintChips(el, key, cur) {
+    el.querySelectorAll(`[data-${key}]`).forEach((b) => {
+      const on = b.dataset[key] === cur;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+  }
+  function paintIns() {
+    paintChips(chipsEl, "ins", state.ins);
+    paintChips(hospChipsEl, "hosp", state.hosp);
+    // karta v sidebaru a tlačítko v mobilní liště ukazují pojišťovnu, na záložce Nemocnice nemocnici
+    const hospMode = isHospTab() && HOSPS[state.hosp];
+    const code = hospMode ? "" : state.ins.length === 3 ? state.ins : "";
+    const name = hospMode ? HOSPS[state.hosp].short : shortName(state.ins);
+    document.querySelector(".side-ins-l").textContent = hospMode ? "Nemocnice" : "Pojišťovna";
+    document.getElementById("sideIns").setAttribute("aria-label", hospMode ? "Změnit nemocnici" : "Změnit pojišťovnu");
+    topIns.setAttribute("aria-label", hospMode ? "Změnit nemocnici" : "Změnit pojišťovnu");
+    insMenu.setAttribute("aria-label", hospMode ? "Nemocnice" : "Pojišťovna");
+    [["sideInsCode", "sideInsName"], ["topInsCode", "topInsName"]].forEach(([c, n]) => {
+      document.getElementById(c).textContent = code;
+      document.getElementById(c).hidden = !code;
+      document.getElementById(n).textContent = name;
+    });
+    const on = chipsEl.querySelector(".ins-chip.on");
+    if (on && chipsEl.scrollWidth > chipsEl.clientWidth) {
+      const l = on.offsetLeft - chipsEl.offsetLeft, r = l + on.offsetWidth;
+      if (l < chipsEl.scrollLeft || r > chipsEl.scrollLeft + chipsEl.clientWidth) chipsEl.scrollLeft = l - 24;
+    }
+  }
+  // tlačítka „Změnit“ v sidebaru a v mobilní liště: vyjet nahoru k čipům
+  function goPicker() {
+    closeNav();
+    window.scrollTo({ top: 0, behavior: reduceMotionPick ? "auto" : "smooth" });
+    const pk = document.getElementById(isHospTab() ? "hospPicker" : "insPicker");
+    const on = pk.querySelector(".ins-chip.on");
+    if (on) setTimeout(() => on.focus({ preventScroll: true }), 250);
+    pk.classList.remove("flash"); void pk.offsetWidth; pk.classList.add("flash");
+  }
+  const reduceMotionPick = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById("sideIns").addEventListener("click", goPicker);
+
+  // mobilní lišta: tlačítko vpravo nahoře otevře seznam pojišťoven
+  const topIns = document.getElementById("topIns");
+  const insMenu = document.getElementById("insMenu");
+  function fillInsMenu() {
+    if (isHospTab()) {
+      insMenu.innerHTML = Object.values(HOSPS).map((x) =>
+        `<button type="button" role="option" data-pick="${x.key}" aria-selected="${x.key === state.hosp}"><span class="nm"><b>${x.short}</b><small>${x.name}</small></span></button>`).join("");
+      return;
+    }
+    insMenu.innerHTML = ["ALL", "SZP", ...D.insurers].map((i, n) =>
+      (n === 2 ? '<div class="ins-menu-sep" role="separator"></div>' : "") +
+      `<button type="button" role="option" data-pick="${i}" aria-selected="${i === state.ins}"><span class="ins-code${i.length === 3 ? "" : " agg"}">${i.length === 3 ? i : i === "ALL" ? "Σ" : "ZP"}</span><span class="nm"><b>${shortName(i)}</b>${i.length === 3 ? "" : `<small>${subName(i)}</small>`}</span></button>`).join("");
+  }
+  function setInsMenu(open) {
+    if (open) fillInsMenu();
+    insMenu.hidden = !open;
+    topIns.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) (insMenu.querySelector('[aria-selected="true"]') || insMenu.querySelector("[data-pick]")).focus();
+  }
+  topIns.addEventListener("click", (e) => { e.stopPropagation(); setInsMenu(insMenu.hidden); });
+  insMenu.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pick]");
+    if (!b) return;
+    setInsMenu(false); topIns.focus();
+    if (isHospTab()) pickHosp(b.dataset.pick); else pickIns(b.dataset.pick);
+  });
+  insMenu.addEventListener("keydown", (e) => {
+    const items = [...insMenu.querySelectorAll("[data-pick]")];
+    const k = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); items[(k + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+    } else if (e.key === "Escape") { e.stopPropagation(); setInsMenu(false); topIns.focus(); }
+  });
+  document.addEventListener("click", (e) => { if (!insMenu.hidden && !insMenu.contains(e.target)) setInsMenu(false); });
+
+  // ------------------------------------------------------------ výsuvné menu (úzké obrazovky)
+  const menuBtn = document.getElementById("menuBtn");
+  const sidebar = document.getElementById("sidebar");
+  const narrow = window.matchMedia("(max-width: 900px)");
+  // zavřené výsuvné menu nesmí jít ani klávesnicí ani čtečkou (inert)
+  function syncInert() { sidebar.inert = narrow.matches && !document.body.classList.contains("nav-open"); }
+  function setNav(open, focusBack) {
+    document.body.classList.toggle("nav-open", open);
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    syncInert();
+    if (open) (sidebar.querySelector("#tabs button.active") || sidebar.querySelector("#tabs button")).focus();
+    else if (focusBack && menuBtn && narrow.matches) menuBtn.focus();
+  }
+  function closeNav(focusBack) { if (document.body.classList.contains("nav-open")) setNav(false, focusBack); }
+  if (menuBtn) menuBtn.addEventListener("click", () => setNav(!document.body.classList.contains("nav-open")));
+  document.getElementById("scrim").addEventListener("click", () => closeNav(true));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeNav(true); });
+  if (narrow.addEventListener) narrow.addEventListener("change", () => { if (!narrow.matches) closeNav(); syncInert(); });
+  syncInert();
+
+  // přepnutí záložky; adresa nese #záložku, takže funguje tlačítko Zpět i sdílení odkazu
+  const TAB_IDS = [...document.querySelectorAll("#tabs button")].map((x) => x.dataset.tab);
+  function activateTab(id, opts) {
+    const b = document.querySelector(`#tabs button[data-tab="${id}"]`);
+    if (!b) return;
+    const changed = !b.classList.contains("active");
+    document.querySelectorAll("#tabs button").forEach((x) => {
+      x.classList.toggle("active", x === b);
+      if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+    });
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === id));
+    const pt = document.getElementById("pageTitle");
+    if (pt) pt.textContent = b.querySelector(".lbl") ? b.querySelector(".lbl").textContent : b.textContent;
+    document.title = (id === "prehled" ? "" : pt.textContent + " · ") + "Simulátor dopadů úhradové vyhlášky · tým Banán";
+    if (opts && opts.push && changed) {
+      history.pushState({ tab: id }, "", id === "prehled" ? location.pathname + location.search : "#" + id);
+    }
+    if (changed && !(opts && opts.keepScroll)) window.scrollTo(0, 0);
     render();
     updBar();
+  }
+  document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => {
+    closeNav(true);
+    activateTab(b.dataset.tab, { push: true });
   }));
+  window.addEventListener("popstate", () => {
+    const h = location.hash.slice(1);
+    activateTab(h.startsWith("scenar=") ? "scenare" : TAB_IDS.includes(h) ? h : "prehled");
+    window.scrollTo(0, 0);
+  });
 
   // ------------------------------------------------------------ animace čísel
   const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -182,7 +341,7 @@
   // odkazy mezi záložkami (tlačítka s data-go)
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-go]");
-    if (b) { showTab(b.dataset.go); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (b) showTab(b.dataset.go);
   });
   const sl = document.getElementById("sensList");
   D.mz[Y0].sensitivity.forEach((s) => {
@@ -703,7 +862,7 @@
   function renderHospitals() {
     const h = H[state.hosp];
     const banner = document.getElementById("hospBanner");
-    if (!h) { banner.textContent = "Chybí data nemocnic (web/hospitals.js). Spusťte tools/build_hospitals.py."; return; }
+    if (!h) { banner.hidden = false; banner.textContent = "Chybí data nemocnic (web/hospitals.js). Spusťte tools/build_hospitals.py."; return; }
     hospSel.value = h.key;
     const hy = h.history.map((r) => r.year);
     document.getElementById("hospZpTitle").textContent = `Úhrady pojišťoven: skutečnost ${h.year} a odhad ${Ym1}–${Y0}`;
@@ -711,20 +870,32 @@
     document.getElementById("hospHistTitle").textContent = `Hospodaření ${hy[0]}–${hy[hy.length - 1]}`;
     document.getElementById("hospCostTitle").textContent = `Struktura nákladů ${h.year}`;
     document.getElementById("hospStatsTitle").textContent = `Vybrané ukazatele ${h.year}`;
-    banner.innerHTML = `Pohled nemocnice: kolik dostane od <b>všech</b> pojišťoven dohromady. Výroční zpráva neuvádí rozpad podle pojišťoven, proto je výběr pojišťovny na této záložce vypnutý.`;
-    document.getElementById("hospSource").innerHTML = `IČ ${h.ico} · zdroj: <a href="${h.sourceUrl}" target="_blank" rel="noopener">${h.source}</a>`;
 
     const f = hospForecast(h, state.opt), fd = hospForecast(h, M.DEFAULTS);
     const last = h.history[h.history.length - 1];
     const changed = Math.abs(f.t27 - fd.t27) > 1;
+    const g27 = growth(f.t27, f.t25);
+    const scen = changed ? ` Nastavený scénář to mění o <b>${f.t27 >= fd.t27 ? "+" : "−"}${nf(0).format(Math.abs(f.t27 - fd.t27) / 1e3)} mil. Kč</b> proti vyhlášce.` : "";
+    document.getElementById("hospHero").innerHTML = `
+      <div>
+        <div class="eyebrow"><span class="status ${cls(last.result)}">${last.result < 0 ? "Ztráta" : "Zisk"} ${last.year}</span>Úhrady pojišťoven ${Y0} · ${h.short}</div>
+        <div class="big"><span id="hospNum">${nf(2).format(f.t27 / 1e6)}</span><span class="unit">mld. Kč</span></div>
+        <p class="verdict">${h.name} dostane v roce ${Y0} od všech pojišťoven odhadem <b>${bn(f.t27, 2)}</b>, o ${nf(1).format(Math.abs(g27))} % ${g27 >= 0 ? "víc" : "méně"} než v roce ${h.year}. Úhrady pojišťoven tvoří ${nf(1).format(h.zpShare)} % jejích výnosů.${scen}</p>
+        <div class="hero-actions">
+          <button class="btn-light" data-go="scenare">Upravit růst ve Scénářích →</button>
+          <a class="btn-ghost" href="${h.sourceUrl}" target="_blank" rel="noopener">Výroční zpráva ${h.year} ↗</a>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="l">Úhrady pojišťoven ${h.year}</div><div class="v">${bn(h.zp, 2)}</div><div class="d">skutečnost · IČ ${h.ico}</div></div>
+        <div class="hero-stat"><div class="l">Výsledek hospodaření ${last.year}</div><div class="v"><span class="${cls(last.result)}">${nf(1).format(last.result / 1e3)} mil.</span></div><div class="d">${nf(1).format((last.result / last.revenue) * 100)} % výnosů</div></div>
+      </div>`;
+    countTo(document.getElementById("hospNum"), "hosp" + h.key, f.t27, (v) => nf(2).format(v / 1e6), 0);
     document.getElementById("hospKpis").innerHTML = [
-      kpi(`Úhrady pojišťoven ${h.year}`, bn(h.zp, 2), `${nf(1).format(h.zpShare)} % výnosů nemocnice`),
       kpi(`Odhad úhrad ${Ym1}`, bn(f.t26, 2), pct(growth(f.t26, f.t25)) + ` proti ${h.year}`),
-      kpi(`Odhad úhrad ${Y0}`, bn(f.t27, 2), pct(growth(f.t27, f.t26)) + ` proti ${Ym1}` + (changed ? ` · scénář ${f.t27 >= fd.t27 ? "+" : ""}${nf(0).format((f.t27 - fd.t27) / 1e3)} mil. Kč` : "")),
       h.centreDrugs == null
         ? kpi(`Z toho centrové léky ${Y0}`, "neuvádí", "výroční zpráva je nemá zvlášť", "warn")
         : kpi(`Z toho centrové léky ${Y0}`, bn(f.v27.cl, 2), pct(growth(f.v27.cl, f.v25.cl)) + ` proti ${h.year}`),
-      kpi(`Výsledek hospodaření ${last.year}`, `<span class="${cls(last.result)}">${nf(1).format(last.result / 1e3)} mil. Kč</span>`, `${nf(1).format((last.result / last.revenue) * 100)} % výnosů`),
       kpi("Podíl na úhradách nemocnicím v ČR", nf(2).format(f.sysShare) + " %", `vs. segmenty nemocnice + centrové léky ${Ym2}, orientačně`, "warn"),
     ].join("");
 
@@ -797,10 +968,11 @@
 
   const RENDERERS = { prehled: renderOverview, struktury: renderStruct, pojistovny: renderInsurers, scenare: renderScen, overeni: renderCheck, nemocnice: renderHospitals, metodika: renderMethod };
   function render() {
+    paintIns();
     const active = document.querySelector(".tab.active").id;
     // záložka Nemocnice počítá za všechny pojišťovny dohromady, výběr pojišťovny tam nemá smysl
     const noIns = active === "nemocnice";
-    document.getElementById("insLabel").hidden = noIns;
+    document.body.classList.toggle("no-ins", noIns);
     sel.disabled = noIns;
     const fn = RENDERERS[active];
     if (fn) fn();
@@ -853,7 +1025,7 @@
     syncControls();
     render();
   }
-  function showTab(id) { document.querySelector(`#tabs button[data-tab="${id}"]`).click(); }
+  function showTab(id) { activateTab(id, { push: true }); }
 
   // Statické texty v index.html jsou napsané pro ÚV 2027. Při jiném cílovém roku se všechny roky
   // v textech a popiscích posunou o stejný počet let (kromě míst s data-noshift, např. patička).
@@ -881,7 +1053,10 @@
   // Používá tisk prohlížeče („Uložit jako PDF“): grafy jsou ostré, text zůstane text a nic se neinstaluje.
   // "tab" = aktuální záložka, "all" = všechny záložky kromě AI pod sebou, každá od nové stránky.
   const pdfBtn = document.getElementById("pdfBtn"), pdfMenu = document.getElementById("pdfMenu");
-  const tabTitle = (id) => (document.querySelector(`#tabs button[data-tab="${id}"]`) || {}).textContent || id;
+  const tabTitle = (id) => {
+    const b = document.querySelector(`#tabs button[data-tab="${id}"]`);
+    return b ? (b.querySelector(".lbl") || b).textContent : id;
+  };
   function scenarioSummary() {
     const o = state.opt, parts = [];
     const preset = PRESETS.find((p) => p.id === state.preset);
@@ -949,7 +1124,19 @@
 
   window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };
   // otevřený odkaz na scénář: nastavit ho a rovnou ukázat záložku Scénáře
-  if (scenarioFromHash()) { syncControls(); showTab("scenare"); } else render();
+  const startHash = location.hash.slice(1);
+  if (scenarioFromHash()) { syncControls(); activateTab("scenare"); }
+  else if (TAB_IDS.includes(startHash) && startHash !== "prehled") {
+    activateTab(startHash);
+    // prohlížeč by jinak skočil na kotvu #záložka a nadpis s výběrem by byl mimo obrazovku
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    // skok na kotvu přijde až po načtení stránky: první takový posun vrátíme nahoru
+    const t0 = Date.now();
+    const undo = () => { window.removeEventListener("scroll", undo); if (Date.now() - t0 < 3000) window.scrollTo(0, 0); };
+    window.addEventListener("scroll", undo);
+    setTimeout(() => window.removeEventListener("scroll", undo), 3000);
+  }
+  else render();
   // grafy měří popisky písmem; po načtení webového písma je překreslíme, aby se neusekly
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
     if (window.Chart) Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
