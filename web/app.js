@@ -1093,13 +1093,16 @@
     const done = () => {
       window.removeEventListener("afterprint", done);
       document.body.classList.remove("print-all", "printing");
+      clearSnapshots();
       if (window.Chart) Chart.defaults.animation = anim;
       document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === active));
       render();
     };
     window.addEventListener("afterprint", done);
     // počkat na vykreslení grafů (bez animace), pak otevřít tisk
-    setTimeout(() => window.print(), 50);
+    // Grafy do tisku jako obrázky: Chart.js při přepnutí do tisku mění velikost plátna a stihne ho
+    // vymazat dřív, než se překreslí, takže v PDF by grafy chyběly. Obrázek se už nemění.
+    requestAnimationFrame(() => requestAnimationFrame(() => { snapshotCharts(); window.print(); }));
   }
   pdfBtn.onclick = (e) => {
     e.stopPropagation();
@@ -1111,15 +1114,34 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pdfMenu.hidden) { pdfMenu.hidden = true; pdfBtn.focus(); } });
   // grafy přizpůsobit šířce stránky i při tisku přes Ctrl+P
   // tisk přes Ctrl+P (bez tlačítka): grafy přepočítat na šířku stránky a po tisku vrátit
+  function snapshotCharts() {
+    clearSnapshots();
+    document.querySelectorAll("main .chart canvas").forEach((cv) => {
+      if (!cv.width || !cv.height) return;
+      try {
+        const img = new Image();
+        img.className = "print-img";
+        img.alt = "";
+        img.src = cv.toDataURL("image/png");
+        cv.after(img);
+      } catch (e) { /* plátno nejde přečíst – v tisku zůstane samo plátno */ }
+    });
+    document.body.classList.add("has-snapshots");
+  }
+  function clearSnapshots() {
+    document.querySelectorAll("img.print-img").forEach((i) => i.remove());
+    document.body.classList.remove("has-snapshots");
+  }
+  // tisk přes Ctrl+P (bez tlačítka): grafy se vytisknou jako obrázky v aktuální podobě
   window.addEventListener("beforeprint", () => {
     if (document.body.classList.contains("printing")) return; // řeší exportPdf
-    document.body.classList.add("printing", "printing-ctrlp");
-    Object.values(charts).forEach((c) => c && c.resize && c.resize());
+    document.body.classList.add("printing-ctrlp");
+    snapshotCharts();
   });
   window.addEventListener("afterprint", () => {
     if (!document.body.classList.contains("printing-ctrlp")) return;
-    document.body.classList.remove("printing", "printing-ctrlp");
-    Object.values(charts).forEach((c) => c && c.resize && c.resize());
+    document.body.classList.remove("printing-ctrlp");
+    clearSnapshots();
   });
 
   window.APP = { state, render, applyScenario, showTab, sectionText, exportPdf, GROUPS, fmt: { bn, pct, nf, cls, mil } };

@@ -763,6 +763,7 @@ body.no-ins #insPicker, body:not(.no-ins) #hospPicker { display: none; }
 .export-menu button:hover, .export-menu button:focus-visible { background: var(--accent-soft); outline: none; }
 .export-menu .hint { margin: 4px 10px 6px; font-size: 12px; }
 .print-head { display: none; }
+.print-img { display: none; }
 body.printing main { width: 700px; max-width: 700px; margin: 0; padding: 0; }
 body.printing .grid2 { grid-template-columns: minmax(0, 1fr); }
 body.printing .chart { height: 240px; }
@@ -793,6 +794,10 @@ body.printing .chart { height: 240px; }
   .chart { height: 240px !important; }
   /* pojistka: plátno grafu nikdy nepřeteče kartu a nezdeformuje se */
   .chart canvas { max-width: 100% !important; height: auto !important; }
+  /* grafy jako obrázky (snapshotCharts): plátno schovat, obrázek ukázat v plné šířce karty */
+  body.has-snapshots .chart { height: auto !important; }
+  body.has-snapshots .chart canvas { display: none !important; }
+  body.has-snapshots .print-img { display: block !important; width: 100% !important; height: auto !important; max-height: 260px; object-fit: contain; object-position: left top; }
   /* dlouhé tabulky a texty se smí zalomit přes stránku, jinak by po nadpisu zůstala prázdná stránka */
   .card:has(.tablewrap), .card.prose, .card:has(table) { break-inside: auto; page-break-inside: auto; }
   tr { break-inside: avoid; }
