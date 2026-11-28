@@ -751,7 +751,8 @@
   function renderStruct() {
     const chips = document.getElementById("groupChips");
     chips.innerHTML = [`<button data-g="" class="${state.group ? "" : "on"}">Vše</button>`, ...GROUPS.map((g) => `<button data-g="${g}" class="${state.group === g ? "on" : ""}">${g}</button>`)].join("");
-    chips.querySelectorAll("button").forEach((b) => (b.onclick = () => { state.group = b.dataset.g || null; renderStruct(); }));
+    // výběr skupiny nahoře zároveň přepne graf na celou skupinu („Vše“ = všechny náklady)
+    chips.querySelectorAll("button").forEach((b) => (b.onclick = () => { state.group = b.dataset.g || null; state.seg = state.group ? "g:" + state.group : "all"; renderStruct(); }));
 
     const s = M.series(state.ins, state.opt);
     const cols = s.slice(0, 4);
@@ -794,7 +795,7 @@
         body += `<tr class="seg ${state.seg === x.key ? "sel" : ""}" data-k="${x.key}"><td>${x.name}<div class="ref">${x.ref}</div></td>${valCells(v, [x.key])}<td>${mil(v[3] - v[2])}</td><td class="${cls(v[3] - v[2])}">${pct(growth(v[3], v[2]))}</td>${mzCells(growth(v[3], v[2]), [x.key], `index ÚV ${Y0} ve výpočtu: ${nf(4).format(M.segIndexT(x.key, state.opt))}`)}<td>${nf(1).format((v[3] / s[3].health) * 100)} %</td></tr>`;
       });
     });
-    if (!state.group) body += `<tr class="total"><td>Náklady na zdravotní služby celkem</td>${valCells(tot, groups.flatMap((g) => SEGS.filter((x) => x.group === g).map((x) => x.key)))}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
+    if (!state.group) body += `<tr class="total seg ${state.seg === "all" ? "sel" : ""}" data-k="all" title="Zobrazit vývoj všech nákladů"><td>Náklady na zdravotní služby celkem</td>${valCells(tot, groups.flatMap((g) => SEGS.filter((x) => x.group === g).map((x) => x.key)))}<td>${mil(tot[3] - tot[2])}</td><td>${pct(growth(tot[3], tot[2]))}</td>${mzCells(growth(tot[3], tot[2]), SEGS.map((x) => x.key), "součet všech segmentů")}<td>100 %</td></tr>`;
     document.getElementById("segMzNote").innerHTML = `<b>Δ % z dat</b> = naše prognóza ${Y0} proti plánu ${Ym1} pro ${insName(state.ins)}. <b>Růst dle MZ</b> = tabulka ${mzSrc} za celý systém (odhad ${Y0} / očekávaná skutečnost ${Ym1}), u skupin a celku ze součtu segmentů. ` +
       `Rozdíl vzniká hlavně tím, že MZ měří růst od očekávané skutečnosti ${Ym1}, kdežto pojišťovny plánovaly jinak (korekce OS / ZPP), a u jednotlivé pojišťovny jinou skladbou péče. Úpravy ve Scénářích se promítnou jen do Δ % z dat.`;
     if (oe) document.getElementById("segMzNote").innerHTML += `<br><b>${Ym1} oček. skutečnost MZ</b> = plán pojišťovny opravený ministerstvem po segmentech (z plánů). <b>${Ym1} nezávislý odhad</b> = skutečnost ${oe.baseYear} z výročních zpráv × indexy ÚV ${oe.indexYear} × (1 + ${nf(2).format(oe.biasPct)} %); přirážka je systematické podhodnocení stejného postupu v testu na roce ${oe.baseYear}. ` +
@@ -812,9 +813,9 @@
     // vybraný řádek: segment (klíč) nebo celá skupina ("g:Primární péče") = součet jejích segmentů
     const k = state.seg;
     const grpName = k.startsWith("g:") ? k.slice(2) : null;
-    const keys = grpName ? SEGS.filter((x) => x.group === grpName).map((x) => x.key) : [k];
+    const keys = k === "all" ? SEGS.map((x) => x.key) : grpName ? SEGS.filter((x) => x.group === grpName).map((x) => x.key) : [k];
     const val = (p) => keys.reduce((a, kk) => a + (p.seg[kk] || 0), 0);
-    document.getElementById("segTitle").textContent = `Vývoj: ${grpName ? grpName + " (celá skupina)" : segName(k)} (${insName(state.ins)})`;
+    document.getElementById("segTitle").textContent = `Vývoj: ${k === "all" ? "Náklady na zdravotní služby celkem" : grpName ? grpName + " (celá skupina)" : segName(k)} (${insName(state.ins)})`;
     chart("chSeg", {
       type: "bar",
       data: {
@@ -1171,8 +1172,11 @@
       data: {
         labels: [`${h.year} skutečnost`, `${Ym1} odhad`, `${Y0} odhad`],
         datasets: [
-          { label: "Akutní péče a ostatní úhrady", data: [f.v25.acute, f.v26.acute, f.v27.acute].map((v) => v / 1e6), backgroundColor: C.ink },
-          { label: "Centrové léky", data: [f.v25.cl, f.v26.cl, f.v27.cl].map((v) => v / 1e6), backgroundColor: C.accent },
+          // skládaný sloupec: centrové léky nahoře zaoblené jen shora, akutní péče pod nimi bez zaoblení nahoře
+          { label: "Akutní péče a ostatní úhrady", data: [f.v25.acute, f.v26.acute, f.v27.acute].map((v) => v / 1e6), backgroundColor: C.accent, barPercentage: 0.55,
+            borderRadius: h.centreDrugs != null ? { topLeft: 0, topRight: 0, bottomLeft: 8, bottomRight: 8 } : 8 },
+          { label: "Centrové léky", data: [f.v25.cl, f.v26.cl, f.v27.cl].map((v) => v / 1e6), backgroundColor: C.ink, barPercentage: 0.55,
+            borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 } },
         ].filter((ds) => h.centreDrugs != null || ds.label !== "Centrové léky"),
       },
       options: {
