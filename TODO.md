@@ -105,12 +105,14 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - [x] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
 - [x] posuvník výhľadu nákladov ukazuje hodnotu a dopad (matkurbel-cmd)
 - [x] AI asistent je jeden chat (otázka vpravo, odpoveď vľavo, psacie pole dole, „Nový chat“) namiesto okien, ktoré pribúdali pri každom kliknutí (Peter)
-- [x] **scenáre pre nemocnice** (lolo6prsty): karta „Provoz nemocnice“ v Scenároch: mzdy, úväzky, objem péče, koľko péče navíc poisťovne preplatia, ceny liekov a materiálu, energie a prevádzka, ostatné výnosy. Šrafovaný úsek posuvníka = nemocnica by tam skončila v strate (pri ostatných posuvníkoch, ako sú); Hlavné číslo vo výsledku je výsledok hospodárenia 2027: pri strate sčervenie a pri zmene ukáže šípku, o koľko sa pohol (aj v spodnej lište na mobile). Výsledok hospodárenia 2027 a „mzdy unesú rast najviac X % ročne“. Výpočet `web/hospital.js`, testy `tests/hospital.test.js`.
+- [x] **scenáre pre nemocnice** (lolo6prsty): karta „Provoz nemocnice“ v Scenároch: ceny liekov a materiálu, energie a prevádzka, ostatné výnosy (posuvníky miezd, úväzkov, objemu péče a preplatenia péče navyše boli odstránené; model ich v `web/hospital.js` stále má). Šrafovaný úsek posuvníka = nemocnica by tam skončila v strate (pri ostatných posuvníkoch, ako sú); Hlavné číslo vo výsledku je výsledok hospodárenia 2027: pri strate sčervenie a pri zmene ukáže šípku, o koľko sa pohol (aj v spodnej lište na mobile). Výsledok hospodárenia 2027 a „mzdy unesú rast najviac X % ročne“. Výpočet `web/hospital.js`, testy `tests/hospital.test.js`.
 - [x] **prevádzkové údaje z výročných správ** (lolo6prsty): hospitalizácie, lôžka, obložnosť, doba hospitalizácie, úväzky, platy, mzdový fond, operácie, case-mix MOÚ, so stranou v `data/<nemocnica>/<nemocnica>-prevadzka.csv`
-- [x] **podmienky úhrady nemocnici** (lolo6prsty): v Scenároch voľba „Vyhláška / Podle pojišťovny / Údaje od pojišťovny“. Pri poisťovni sa hranice riadia jej platbami za nemocničnú starostlivosť (plán 2026 × indexy vyhlášky), pri údajoch od poisťovne nemocnica zadá dohodnutý rast úhrady, rast centrových liekov a do koľko % starostlivosti navyše platí poisťovňa plne
-- [ ] **nemocnice: overiť čísla z výročných správ** proti PDF (vyťažené automaticky, pri FN Brno sú na s. 34 prehodené popisky riadkov) a rozhodnúť, koľko péče navíc poisťovne naozaj preplácajú (dnes predvolene 50 %)
+- [x] **podmienky úhrady nemocnici** (lolo6prsty): voľba „Vyhláška / Podle pojišťovny / Údaje od pojišťovny“ bola odstránená, úhrady nemocnici sa počítajú vždy podľa vyhlášky
+- [ ] **nemocnice: overiť čísla z výročných správ** proti PDF (vyťažené automaticky, pri FN Brno sú na s. 34 prehodené popisky riadkov)
 - [x] **odstrániť horné banery** pod nadpisom stránky (hotové v main, merge/tim-1640)
 - [x] AI panel vpravo (Legersky0) odstránený, AI asistent je len chat v záložke AI (rozhodnutie Peter)
+- [x] **import zjednodušený** (matkurbel): v menu „Přidat vyhlášku“ / „Přidat data“ len rok (predvyplnený rok ÚV, ktorú simulátor počíta) a jedno nahratie; „Vrátit původní“ je odkaz v hlásení po nahratí
+- [ ] **posuvník miezd v scenári nemocnice:** rozhodnúť, či vrátiť (výsledok stále ukazuje „Mzdy unesú růst nejvýš X % ročně“, ale vyskúšať sa to nedá)
 ---
 
 ## 4. Ďalšie nápady
@@ -126,7 +128,7 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 **Kto:** _________
 - [ ] **Test demo režimu:** čísla v pripravených odpovediach (`web/demo.js`) sedia s modelom. Dnes ich nikto automaticky nekontroluje.
 - [ ] **Export PDF po prémiovom vzhľade:** skontrolovať, že škála pásma, mini grafy a pruh dôvery vyzerajú v tlači dobre.
-- [x] **Import:** formát JSON/CSV aj zošitov .xlsx je popísaný v `SIMULATOR.md`, vzory sa dajú stiahnuť z menu Import, nahrávanie zošitov stráži `tests/test_import.py` (5 kontrol)
+- [x] **Import:** formát JSON/CSV aj zošitov .xlsx je popísaný v `SIMULATOR.md`, nahrávanie zošitov stráži `tests/test_import.py` (8 kontrol)
 - [ ] **Test importu JSON/CSV v prehliadači** (scenár, parametre MZ, indexy): dnes overené len ručne
 - [ ] **Nezávislý odhad pri prezentácii:** prirážka 1,15 % stojí na jedinom teste roku 2025, rovnako ako pásmo neistoty (#21)
 
