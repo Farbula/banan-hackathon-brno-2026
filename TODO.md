@@ -98,13 +98,7 @@ Zoradené podľa dôležitosti. Kto si niečo berie, napíše sa do riadku.
 - Ako spustiť lokálne: `SIMULATOR.md` → „Kontrola (testy)“.
 
 ### 3.4 Pripomienky lolo6prsty
-- [x] karta s poisťovňou pod logom sa ukáže až po odjazde hlavného výberu z obrazovky
-- [x] Přehled premenovaný na Pojišťovny, nové poradie menu
-- [x] Srovnání pojišťoven bez horného výberu
-- [x] štítok „2027“ pri logu preč
-- [x] Export PDF rozbalí „Co znamenají pojmy“
-- [x] scenáre pre nemocnice (režim pre nemocnicu v Scénároch)
-- [x] Struktury péče bez „,0“ na osiach
+- [x] scenáre pre nemocnice (režim pre nemocnicu v 
 - [ ] zvýraznenie položky pod kurzorom: v menu hotové, inde (karty, riadky tabuliek) ešte nie
 - [ ] **grafy prejsť podrobne:** osi, jednotky, popisky a legendy na všetkých záložkách (zatiaľ opravené Struktury péče a náklady na std. poistenca)
 - [ ] **posuvník výhľadu nákladov nič nerobí,** kým je zaškrtnuté „jako ÚV“. Zaškrtávadlo pri pohybe posuvníka samo odškrtnúť, alebo ho nahradiť prepínačom.
