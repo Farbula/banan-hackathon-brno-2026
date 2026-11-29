@@ -36,6 +36,7 @@
 
 /* šedé vysvětlivky jen v bublině při najetí (web/tips.js) */
 .tip-src { display: none !important; }
+#kontakt .hint { display: block; }
 @media print { .tip-src { display: block !important; } #tipPop { display: none !important; } }
 .has-tip:not(.tip-empty) { cursor: help; }
 button.has-tip, label.has-tip, .row.has-tip { cursor: inherit; }

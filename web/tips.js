@@ -23,7 +23,7 @@
   function tag() {
     queued = false;
     document.querySelectorAll(NOTE).forEach((n) => {
-      if (n.closest("#tipPop, .import-menu, .ins-menu, .side-menu, .cmdk")) return;
+      if (n.closest("#tipPop, #kontakt, .import-menu, .ins-menu, .side-menu, .cmdk")) return; // Kontakty: text týmu nechat vidět
       n.classList.add("tip-src");
       const a = anchorOf(n);
       if (!a || a === document.body) return;
